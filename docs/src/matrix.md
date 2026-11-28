@@ -12,6 +12,19 @@ nav_order: 6
 carriers, the parser's structural dispatch, and decompositions that answer a row. This page is
 the reference.*
 
+**A [matrix](https://en.wikipedia.org/wiki/Matrix_(mathematics)) has two carriers, and which one a
+result is follows from its cells.** `_Matrix` holds any expressions — names, functions, other
+nodes — and stays symbolic while one of them does; `_MatrixValue` is the dense, row-major array
+of `Double`s the numeric kernels run on. A `_Matrix` whose cells all reduce to `Double`s collapses
+to a `_MatrixValue` when evaluated. **An exact matrix never collapses**: in exact mode its cells
+are [rationals](https://en.wikipedia.org/wiki/Rational_number) or surds `a + b√d`, the dense array
+would round them away, so it stays a `_Matrix` and the exact kernels (`det`, `inv`, `lu`, `A^n`,
+`chol`, `jordan`) work over it. Three more conventions cannot be inferred and run through the whole
+page: indices are **1-based** (`at(A, i, j)`, `submatrix`), a decomposition answers its factors as
+one `1×n` **row** of matrices, and a computation that cannot give a correct answer — a singular
+inverse, dependent columns for `qr`, a defective matrix for `eig` — **leaves the call unevaluated
+rather than return an approximate factor**, with a REPL note saying why.
+
 ```scala mdoc:silent
 import it.grypho.scala.leonardo.core.*
 import it.grypho.scala.leonardo.scalar.*
@@ -43,7 +56,17 @@ The parser accepts the same structure as a `[[…], […]]` literal:
 Parser.parse("[[1, 0], [0, 1]]").get.toString
 ```
 
-A row vector uses double brackets: `[[1, 2, 3]]`.
+A row vector uses double brackets: `[[1, 2, 3]]`, and a column is `[[1], [2], [3]]`.
+
+The constructors are `eye(n)` (the [identity matrix](https://en.wikipedia.org/wiki/Identity_matrix)),
+`zeros(r, c)` and `ones(r, c)` (a single argument gives a square matrix); their cells are exact
+when the dimensions are, so in exact mode `A - 2*eye(3)` keeps an exact `A` exact. `at(A, i, j)`
+reads one cell, 1-based:
+
+```scala mdoc
+Parser.parse("at([[1, 2], [3, 4]], 2, 1)").get.eval(env)
+Parser.parse("eye(2) + ones(2)").get.eval(env)
+```
 
 ## Element types
 
@@ -71,8 +94,13 @@ symM.eval(envX)
 
 ## Arithmetic
 
-Standard `+`, `*`, scalar multiplication, transpose, determinant and inverse
-work on both symbolic and concrete matrices:
+Standard `+`, `*`, scalar multiplication, [transpose](https://en.wikipedia.org/wiki/Transpose),
+[determinant](https://en.wikipedia.org/wiki/Determinant) and
+[inverse](https://en.wikipedia.org/wiki/Invertible_matrix) work on both symbolic and concrete
+matrices. In the grammar `*` between two matrices is the
+[matrix product](https://en.wikipedia.org/wiki/Matrix_multiplication), never an element-wise one;
+the parser picks the matrix node from the operands' *shape*, and a name later bound to a matrix is
+multiplied in the order written, since a matrix product does not commute:
 
 ```scala mdoc:silent
 val A = Parser.parse("[[1, 2], [3, 4]]").get
@@ -112,26 +140,41 @@ Inverse(A).eval(env)
 `det(A)` reduces to a scalar `_Number`; a non-square or (for the inverse) singular
 matrix has no result and stays symbolic, the same `x/0` contract used elsewhere.
 The reciprocal spellings `1 / A` and `M / N` (= `M · N⁻¹`) route through the same
-`Inverse` node. Small symbolic matrices expand by
+`Inverse` node. Symbolic matrices up to 6×6 expand by
 [cofactors](https://en.wikipedia.org/wiki/Laplace_expansion) (determinant) and
-[adjugate](https://en.wikipedia.org/wiki/Adjugate_matrix)/det (inverse). Algorithm
+[adjugate](https://en.wikipedia.org/wiki/Adjugate_matrix)/det (inverse), so `det([[a, b], [c, d]])`
+is `a·d − b·c` with the letters free. Algorithm
 references:
 [LU decomposition](https://en.wikipedia.org/wiki/LU_decomposition),
 [Gauss–Jordan elimination](https://en.wikipedia.org/wiki/Gaussian_elimination#Gauss%E2%80%93Jordan_elimination).
 
+`A^n` (or `pow(A, n)`) is the integer power of a square matrix by
+[binary exponentiation](https://en.wikipedia.org/wiki/Exponentiation_by_squaring): `A^0` is the
+identity and `A^-n` is `(A⁻¹)^n`, so a negative power of a singular matrix stays unevaluated, as
+does a fractional exponent (`expm` below is the exponential, a different operation):
+
+```scala mdoc
+Parser.parse("[[1, 1], [1, 0]]^10").get.eval(env)
+```
+
+`=` and `==` compare two matrices cell by cell under the session's tolerance (`0.5·10⁻ᵖ` at
+precision `p`), exact matrices included; a symbolic cell leaves the relation symbolic. Solving a
+matrix equation — `A·X = B`, `A·X·D = B`, a Sylvester or Lyapunov equation, exactly over exact
+matrices — is on the [equations](equations.md) page.
+
 ## Products, trace and norms
 
-`dot(u, v)` is the number `Σ uᵢvᵢ` of two rows or columns of one length, in any mix — where
+`dot(u, v)` is the [dot product](https://en.wikipedia.org/wiki/Dot_product), the number `Σ uᵢvᵢ` of two rows or columns of one length, in any mix — where
 `transpose(u) * v` is a `1×1` matrix, which does not add to a number. It takes **no
 conjugate**, so a complex vector stays unevaluated rather than meeting one convention or the
-other. `cross(u, v)` is the **right-handed** product of two 3-vectors, in the first one's shape:
+other. `cross(u, v)` is the **right-handed** [cross product](https://en.wikipedia.org/wiki/Cross_product) of two 3-vectors, in the first one's shape:
 
 ```scala mdoc
 Parser.parse("dot([[1], [2], [3]], [[4], [5], [6]])").get.eval(env)
 Parser.parse("cross([[1], [0], [0]], [[0], [1], [0]])").get.eval(env)
 ```
 
-`trace(A)` sums a square matrix's diagonal, and equals the sum of its eigenvalues:
+`trace(A)` sums a square matrix's diagonal (its [trace](https://en.wikipedia.org/wiki/Trace_(linear_algebra))), and equals the sum of its eigenvalues:
 
 ```scala mdoc
 Parser.parse("trace([[2, 1], [1, 3]])").get.eval(env)
@@ -145,10 +188,10 @@ Parser.parse("size([[1, 2, 3], [4, 5, 6]])").get.eval(env)
 Parser.parse("size([[1, 2, 3], [4, 5, 6]], 2)").get.eval(env)
 ```
 
-`norm(x)` and `norm(x, kind)` read **the operand's shape** (MATLAB's rule): a row or a column is
+`norm(x)` and `norm(x, kind)` — a vector [norm](https://en.wikipedia.org/wiki/Norm_(mathematics)) or a [matrix norm](https://en.wikipedia.org/wiki/Matrix_norm) — read **the operand's shape** (MATLAB's rule): a row or a column is
 a vector, anything else a matrix. The default is the 2-norm either way — for a matrix the
 largest singular value, which the vector 2-norm equals on a column — and `kind` is `1`, `2`,
-`inf` or `fro`, or for a vector any `p ≥ 1`. On a vector `1` and `inf` are the sum and the largest
+`inf` or `fro` (the [Frobenius norm](https://en.wikipedia.org/wiki/Matrix_norm#Frobenius_norm)), or for a vector any `p ≥ 1`. On a vector `1` and `inf` are the sum and the largest
 modulus; on a matrix the largest column and row sums:
 
 ```scala mdoc
@@ -229,8 +272,8 @@ mechanism (`at(result, 1, k)`, or tuple assignment in the REPL) serves them all:
 |---|---|---|
 | `lu(A)` | `[[L, U, P]]`, `P·A = L·U` | [LU decomposition](https://en.wikipedia.org/wiki/LU_decomposition) with partial pivoting; over the rationals for an exact `A`, where a singular matrix factors too (a zero on `U`'s diagonal) |
 | `qr(A)` | `[[Q, R]]`, `A = Q·R` | [QR decomposition](https://en.wikipedia.org/wiki/QR_decomposition) by modified [Gram–Schmidt](https://en.wikipedia.org/wiki/Gram%E2%80%93Schmidt_process); dependent columns stay unevaluated, since that refusal is the rank test `regress` relies on |
-| `eigen(A)` | `[[λ₁, …, λₙ]]` | [QR algorithm](https://en.wikipedia.org/wiki/QR_algorithm): balancing, Hessenberg reduction and the Francis double shift; complex pairs come back as `_Complex`; sorted by real part, then imaginary part, as `tfpoles` sorts its roots |
-| `eig(A)` | `[[V, D]]`, `A·V = V·D` | [Eigendecomposition](https://en.wikipedia.org/wiki/Eigendecomposition_of_a_matrix): eigenvector columns and the diagonal eigenvalue matrix; a repeated eigenvalue gets independent eigenvectors when its eigenspace allows, and a defective matrix stays symbolic |
+| `eigen(A)` | `[[λ₁, …, λₙ]]` | [Eigenvalues](https://en.wikipedia.org/wiki/Eigenvalues_and_eigenvectors) by the [QR algorithm](https://en.wikipedia.org/wiki/QR_algorithm): balancing, [Hessenberg](https://en.wikipedia.org/wiki/Hessenberg_matrix) reduction and the Francis double shift; complex pairs come back as `_Complex`; sorted by real part, then imaginary part, as `tfpoles` sorts its roots; an exact operand is read as dense |
+| `eig(A)` | `[[V, D]]`, `A·V = V·D` | [Eigendecomposition](https://en.wikipedia.org/wiki/Eigendecomposition_of_a_matrix): eigenvector columns and the diagonal eigenvalue matrix; a repeated eigenvalue gets independent eigenvectors when its eigenspace allows, and a [defective](https://en.wikipedia.org/wiki/Defective_matrix) matrix stays symbolic, since its eigenvectors are not a basis and two equal columns would not satisfy `A = V·D·V⁻¹` |
 | `jordan(A)` | `[[P, J]]`, `A = P·J·P⁻¹` | [Jordan normal form](https://en.wikipedia.org/wiki/Jordan_normal_form): exact, Jordan blocks included, for an exact matrix whose eigenvalues are all rational (eigenvalues ascending, blocks by decreasing size, the `1`s above the diagonal); otherwise the diagonal case, and a defective numeric matrix stays symbolic, since a numeric Jordan block is not computable |
 
 ```scala mdoc
@@ -241,13 +284,69 @@ Parser.parse("eigen([[2, 1], [1, 2]])").get.eval(env).toExpression.toString
 Parser.parse("lu([[4, 3], [6, 3]])").get.eval(env).toExpression.toString
 ```
 
+A singular `Double` matrix has no `lu` here (the dense kernel needs a non-zero pivot), and `qr` of
+dependent columns stays unevaluated too: at the prompt the note reads *qr declined: the columns are
+linearly dependent, so R would be singular; rank and nullspace show the dependence*. `svd` below
+decomposes any matrix.
+
+## Exact linear algebra
+
+In exact mode (`exact on` at the prompt; `Parser.parse(text, Some(digits))` in code, the digits
+being the working precision) a matrix of fractions is computed **over the rationals**, with no
+rounding at any step. Gaussian elimination needs no tolerance there — a pivot is zero or it is
+not — so `det` and `inv` are uncapped `O(n³)` and exact; the
+[Hilbert matrix](https://en.wikipedia.org/wiki/Hilbert_matrix), the textbook ill-conditioned case,
+has determinant exactly `1/2160`:
+
+```scala mdoc
+Parser.parse("det([[1, 1/2, 1/3], [1/2, 1/3, 1/4], [1/3, 1/4, 1/5]])", Some(30)).get.eval(env)
+```
+
+`lu` factors an exact matrix over the rationals with the same pivot choice as the dense kernel, so
+`P` agrees, and it factors a **singular** one too, leaving a zero on `U`'s diagonal; `A^n` is exact,
+held to a bit budget rather than demoted:
+
+```scala mdoc
+Parser.parse("lu([[1, 2], [2, 4]])", Some(30)).get.eval(env).toExpression.toString
+Parser.parse("[[1, 1/2], [0, 1]]^10", Some(30)).get.eval(env).toExpression.toString
+```
+
+**`jordan` is exact when every eigenvalue is rational**: the characteristic polynomial is computed
+exactly, its rational roots found exactly, and the Jordan chains built from the null spaces of
+`(A − λI)ᵏ`, then certified by `A·P = P·J` with `P` invertible. This is the one route to a
+non-diagonal Jordan form: numerically a defective eigenvalue splits by about `√ε`, so a numeric
+Jordan block cannot be computed and a defective `Double` matrix stays unevaluated:
+
+```scala mdoc
+Parser.parse("jordan([[3, 1], [-1, 1]])", Some(30)).get.eval(env).toExpression.toString
+```
+
+**Surds of one radical are exact too**: `det`, `inv`, `lu`, `A^n`, `norm` and `chol` work over
+`ℚ(√d)` ([quadratic irrationals](https://en.wikipedia.org/wiki/Quadratic_irrational_number)) when
+the cells' roots combine, so in exact mode `det([[√2, 1], [1, √2]])` is `1` and its inverse
+`[[√2, -1], [-1, √2]]`; two radicals that do not combine are read at the working precision. The
+iterative kernels — `qr`, `eigen`, `eig`, `svd`, `expm` — cannot be exact and **demote** an exact
+operand to `Double` rather than refuse it; at the prompt such an answer carries the note *a
+decimal approximation — no exact method answers this here*, or, when every decimal looks like a
+small fraction, an offer of `rationalize`.
+
+`rationalize(x[, digits])` is the way back, and only on request: every decimal of `x` becomes the
+nearest fraction good for `digits` digits, a dense matrix becoming an exact one. Left out, `digits`
+is the fewest that turn every decimal into the small fraction it looks like, so a computed
+`1.9999999999999991` becomes `2`; a complex or interval cell has no exact form and the call
+declines:
+
+```scala mdoc
+Parser.parse("rationalize([[0.5, 0.25], [1.9999999999999991, 0.1]])").get.eval(env).toExpression.toString
+```
+
 ## Matrix exponential
 
 `expm(A)` computes `e^A` — the
 [matrix exponential](https://en.wikipedia.org/wiki/Matrix_exponential), a different
 operation from the integer power `A^n`. It uses
 [scaling and squaring](https://en.wikipedia.org/wiki/Matrix_exponential#Computing_the_matrix_exponential)
-with a degree-13 Padé approximant, which is why it also works for **defective** matrices —
+with a degree-13 [Padé approximant](https://en.wikipedia.org/wiki/Pad%C3%A9_approximant), which is why it also works for **defective** matrices —
 input the eigendecomposition route has no basis for:
 
 ```scala mdoc
@@ -264,7 +363,7 @@ Parser.parse("expm([[0, -1], [1, 0]])").get.eval(env).toExpression.toString
 
 `chol(A)` returns the lower-triangular `L` with a positive diagonal and `A = L·Lᵀ` — the
 [Cholesky factorisation](https://en.wikipedia.org/wiki/Cholesky_decomposition) of a symmetric
-positive-definite matrix. Like `expm` it is a single matrix, not a row, so `chol(A) * x` is an
+[positive-definite](https://en.wikipedia.org/wiki/Definite_matrix) matrix. Like `expm` it is a single matrix, not a row, so `chol(A) * x` is an
 ordinary matrix product.
 
 ```scala mdoc
@@ -305,9 +404,11 @@ Parser.parse("svd([[3, 0], [4, 5]])").get.eval(env).toExpression.toString
 The kernel is one-sided Jacobi, which works on `A`'s columns and never forms `AᵀA` (that would
 square the condition number), and its answer is **certified**: a decomposition that does not
 reconstruct `A` with orthonormal `U` and `V` stays unevaluated. An exact matrix is decomposed in
-`Double`, as `lu` and `qr` are; a symbolic one stays symbolic.
+`Double`, as `qr` and `eigen` are; a symbolic one stays symbolic. Each refusal — the work cap, a
+non-finite entry, no certified convergence — is named by a REPL note (`svd declined: …`, and
+likewise for `pinv`, `rank` and `cond`).
 
-Three answers are read off the singular values. `rank(A)` counts those above
+Three answers are read off the singular values. `rank(A)` (the [rank](https://en.wikipedia.org/wiki/Rank_(linear_algebra))) counts those above
 `0.5·10⁻ᵖ·σ_max` at session precision `p` — the tolerance of `=` applied to the spectrum, and
 **relative to the largest singular value**, so rescaling `A` never changes its rank;
 `rank(A, tol)` takes a tolerance in `[0, 1)`, relative in the same way. `pinv(A)` is the
@@ -323,7 +424,7 @@ Parser.parse("rank([[1, 2], [2, 4]])").get.eval(env).toExpression.toString
 Parser.parse("pinv([[1, 2], [2, 4]])").get.eval(env).toExpression.toString
 ```
 
-`cond(A)` is the 2-norm condition number `σ_max/σ_min`, and `inf` for a singular matrix. It
+`cond(A)` is the 2-norm [condition number](https://en.wikipedia.org/wiki/Condition_number) `σ_max/σ_min`, and `inf` for a singular matrix. It
 takes a different cut-off from `rank`, on purpose: it reports how close to singular `A` is, so it
 stays finite until the smallest singular value is lost in rounding (`max(m, n)·ε·σ_max`).
 
@@ -332,7 +433,7 @@ Parser.parse("cond([[1, 0], [0, 0.001]])").get.eval(env).toExpression.toString
 ```
 
 Two bases are read off the same decomposition, at the same rank. `nullspace(A)` returns an
-orthonormal basis of the null space `{x : A·x = 0}` as the columns of an `n×(n − rank)` matrix,
+[orthonormal basis](https://en.wikipedia.org/wiki/Orthonormal_basis) of the [null space](https://en.wikipedia.org/wiki/Kernel_(linear_algebra)) `{x : A·x = 0}` as the columns of an `n×(n − rank)` matrix,
 and `orth(A)` an orthonormal basis of the range as an `m×rank` one; both take `rank`'s optional
 tolerance, so `size(nullspace(A), 2) + size(orth(A), 2) = n` always holds. A subspace with no basis —
 the null space of a full-column-rank matrix, the range of the zero matrix — answers `false`, since
@@ -352,7 +453,7 @@ checked before any work; past it the call stays unevaluated and the REPL says wh
 
 ## Block matrices
 
-`hcat` and `vcat` join any number of blocks side by side and stacked, `blkdiag` puts them on the
+[Block matrices](https://en.wikipedia.org/wiki/Block_matrix): `hcat` and `vcat` join any number of blocks side by side and stacked, `blkdiag` puts them on the
 diagonal, `repmat(A, m, n)` tiles one, `kron(A, B)` is the
 [Kronecker product](https://en.wikipedia.org/wiki/Kronecker_product), and `ones(m, n)` is the
 all-ones counterpart of `zeros`:

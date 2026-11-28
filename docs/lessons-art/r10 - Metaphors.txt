@@ -1,0 +1,94 @@
+R10 - The terminal REPL
+Lesson file: docs/src/lessons/r10.md
+Side material for the lesson's comic. Nothing here is published.
+
+CONCEPTS THE LESSON TEACHES
+
+- The REPL also runs in a terminal, offline: sbt repl in the repository, or the published
+  leonardo-repl artifact. It speaks the same command language as the browser page: every
+  command, setting and answer is the same.
+- leonardo is the library (what a program depends on); leonardo-repl adds the prompt on top of
+  it, and is the only part that needs the terminal library JLine.
+- Difference 1: the terminal cannot draw. plot and the other figure commands are browser-only;
+  samples prints the same data as a table.
+- Difference 2: :save and :load use real file paths there, browser storage in the page.
+- Difference 3: line editing, history, the colors setting and the Greek-letter key chords are
+  the terminal's own comforts.
+- help and help <topic> answer most questions without leaving the session.
+
+The central idea: the same language in another place, minus the drawing.
+
+THREE METAPHORS
+
+A. The pocket edition  [GENERATED]  (idea: same language, no pictures)
+   On a train, a commuter shows a child his pocket paperback of the very book the child is
+   reading in a big illustrated edition.
+   Why faithful: the text is identical word for word, as the terminal's command language is
+   identical to the browser's; the only thing missing is the pictures, as the terminal cannot
+   plot. It fits in a pocket and goes anywhere, as the terminal REPL runs offline.
+   Caption: "Same story, word for word. Mine just has no pictures."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. Inside a railway carriage, seen from the aisle. On the left, by the window, a
+   commuter in a raincoat holds open a tiny pocket paperback whose two open pages are filled
+   only with neat rows of small grey squiggly lines, no pictures at all. On the right, across
+   the aisle, a small child holds open a huge picture book with the very same green cover,
+   its two open pages covered with a big colourful painting of a friendly dragon. The
+   commuter leans across to the child, showing his little book. The commuter is speaking.
+   Below the panel, a typewritten caption, spelled exactly: "Same story, word for word. Mine
+   just has no pictures." All characters smile; the one speaking has the mouth open. Muted
+   colours, a wide frame, a plain background, a very cartoonish appearance, and no other text
+   in the image.
+
+B. The engine and the car  (idea: leonardo is the library, leonardo-repl adds the prompt)
+   In a garage, a mechanic shows a customer the same engine twice: once on a stand, once in a
+   car with a seat and a steering wheel.
+   Why faithful: the library is the engine, the part that does the work, which a program
+   mounts in its own vehicle; the REPL artifact is that same engine with a seat and a wheel
+   for a person to drive it directly. A program that only needs the engine does not carry the
+   seat (the REPL's terminal dependency).
+   Caption: "Same engine. This one comes with a seat."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A tidy garage. On the left, a shiny engine sits alone on a metal stand. On
+   the right, a small open-top car with the very same engine visible under its raised bonnet,
+   a comfortable seat and a steering wheel. In the middle, a cheerful mechanic in overalls
+   wipes his hands on a rag and nods from one to the other, talking to a customer. The
+   mechanic is speaking. Below the panel, a typewritten caption, spelled exactly: "Same
+   engine. This one comes with a seat." All characters smile; the one speaking has the mouth
+   open. Muted colours, a wide frame, a plain background, a very cartoonish appearance, and
+   no other text in the image.
+
+C. Directions by telephone  (idea: the terminal cannot draw, but it can give the numbers)
+   A man on the telephone cannot show his friend the map, so he reads out the turns and
+   distances while the friend sketches the route himself.
+   Why faithful: where no picture can be shown, the same information still arrives as
+   numbers - samples prints the table a plot would have drawn.
+   Caption: "I can't show you the map. I can read you every turn."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A split scene in one panel. On the left, a man at home holds an old
+   telephone receiver to his ear and holds a big folded road map in his other hand, reading
+   from it. On the right, in another room, his friend holds a telephone between ear and
+   shoulder and draws a winding line with a pencil on a blank sheet of paper. The man on the
+   left is speaking. Below the panel, a typewritten caption, spelled exactly: "I can't show
+   you the map. I can read you every turn." All characters smile; the one speaking has the
+   mouth open. Muted colours, a wide frame, a plain background, a very cartoonish appearance,
+   and no other text in the image.
+
+GENERATED
+
+Option A, saved as "r10 - Comic.png". Outcome: good, first attempt. The commuter's tiny book
+shows only squiggly lines, the child's big green book a colourful dragon. Minor: the pocket
+book's cover is not visible, so "the same book" rests on the caption.
+Placed in r10.md, section "Difference 1 — it cannot draw", at the end of the section, after
+samples is named as the same computation without the picture; web copy art/r10-comic.jpg.
+
+WHAT THE PICTURE MUST TEACH
+
+The terminal REPL is the same book in a pocket edition: the same command language, word for
+word, running anywhere without a browser. What it leaves out is the pictures - it cannot
+plot - and samples gives you the numbers instead. The lesson's text states the same idea, so
+the picture supports it and never carries it alone.
+
+Check the generator's terms of use before publishing anything it produces.

@@ -1,0 +1,94 @@
+R6 - Matrices
+Lesson file: docs/src/lessons/r6.md
+Side material for the lesson's comic. Nothing here is published.
+
+CONCEPTS THE LESSON TEACHES
+
+- A matrix is written as rows of rows: [[1, 2], [3, 4]]. The outer brackets hold the matrix,
+  each inner pair one row; a vector is a matrix with one row or one column.
+- +, *, det, inv and transpose work as written; 1/A is the inverse.
+- Order matters in a product: A*B and B*A are in general different matrices (and one may exist
+  when the other does not fit). Multiplying matrices is composing the operations they stand
+  for, and doing two operations in the other order is a different operation.
+- A singular matrix has no inverse, and a product of non-conforming shapes is not defined:
+  both are declined (left as written) rather than raised as errors - R4's convention.
+- pretty on stacks the rows; tuple assignment unpacks the results of lu, qr and eig; complex
+  eigenvalues are kept.
+
+The central idea: matrix multiplication is not commutative, because it is composition.
+
+THREE METAPHORS
+
+A. Socks over the shoes  [GENERATED]  (idea: order matters in a product)
+   A man ready for work has pulled his socks on over his shoes; his flatmate, wearing the
+   very same socks and shoes in the usual order, points at his feet.
+   Why faithful: "put on socks" and "put on shoes" are two operations; doing them in the other
+   order gives a different outcome from the same two ingredients, exactly as A*B and B*A, the
+   two compositions of the same two linear maps, are in general different. (Undoing them also
+   goes in reverse order, as (AB)^-1 = B^-1 A^-1.)
+   Caption: "Same socks, same shoes. The order is the whole trick."
+   Prompt (second attempt, the one kept):
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A small hallway by a front door, in the morning. On the left, a man in a
+   business suit with a briefcase stands proudly ready for work, but his feet are wrapped in
+   two huge stretched red woollen socks pulled on OVER his shoes: the black shoes are
+   completely hidden inside the red socks, and the socks bulge in the shape of the shoes, with
+   the laces making little lumps under the wool, so his feet look like two lumpy red bags. On
+   the right, his flatmate in an identical suit wears ordinary shiny black shoes with a
+   glimpse of red sock at the ankle, and he points down at the lumpy red feet with a grin. The
+   flatmate is speaking. Below the panel, a typewritten caption, spelled exactly: "Same socks,
+   same shoes. The order is the whole trick." All characters smile; the one speaking has the
+   mouth open. Muted colours, a wide frame, a plain background, a very cartoonish appearance,
+   and no other text in the image.
+
+B. The flattened hat  (idea: a singular matrix has no inverse)
+   A steamroller has flattened a top hat into a disc; its owner hands the disc to a hatter and
+   asks for the hat back.
+   Why faithful: a singular matrix squashes space into fewer dimensions, and from the flat
+   result there is no way to know what height to restore, so no inverse exists; the hatter
+   declines rather than guessing a hat.
+   Caption: "Flat is easy. Back is impossible."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A hat shop with hats on stands. On the left, a gentleman in a tailcoat holds
+   out a perfectly flat black disc with a brim, all that is left of his top hat; through the
+   shop window behind him, a road roller drives slowly away. On the right, behind the counter,
+   the hatter examines the disc through a monocle and gently shakes his head. The hatter is
+   speaking. Below the panel, a typewritten caption, spelled exactly: "Flat is easy. Back is
+   impossible." All characters smile; the one speaking has the mouth open. Muted colours, a
+   wide frame, a plain background, a very cartoonish appearance, and no other text in the
+   image.
+
+C. The egg box  (idea: a matrix is rows of rows)
+   A grocer shows a child that an egg box is a box of rows, and every row a row of eggs.
+   Why faithful: [[1, 2], [3, 4]] is exactly that nesting - the outer brackets hold the rows,
+   each inner pair holds the entries of one row - and every row must have the same length, as
+   every row of an egg box holds the same number of eggs.
+   Caption: "A box of rows, and every row holds the same."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A village grocery. On the right, a smiling grocer opens a large egg box on the
+   counter, holding up one cardboard row of eggs separately in his other hand like a little
+   train. On the left, a small child on tiptoe peers over the counter at the neat rows of eggs.
+   The grocer is speaking. Below the panel, a typewritten caption, spelled exactly: "A box of
+   rows, and every row holds the same." All characters smile; the one speaking has the mouth
+   open. Muted colours, a wide frame, a plain background, a very cartoonish appearance, and no
+   other text in the image.
+
+GENERATED
+
+Option A, saved as "r6 - Comic.png". First attempt missed: both men wore their socks inside
+their shoes, so there was no difference to see. The prompt was rewritten to describe the
+shoes hidden inside bulging red socks; the second attempt is good (lumpy red feet with laces
+showing through, beside ordinary shoes) and is the one kept.
+Placed in r6.md, section "Arithmetic uses the ordinary operators", right after the B * A
+transcript that shows order matters; web copy art/r6-comic.jpg.
+
+WHAT THE PICTURE MUST TEACH
+
+The same two steps done in the other order give a different result. A product of matrices is
+two operations done one after the other, so A*B and B*A are in general different - unlike the
+product of two numbers, where order never matters. The lesson's text states the same idea, so
+the picture supports it and never carries it alone.
+
+Check the generator's terms of use before publishing anything it produces.

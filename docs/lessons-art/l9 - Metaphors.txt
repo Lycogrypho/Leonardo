@@ -1,0 +1,102 @@
+L9 - Refusals
+Lesson file: docs/src/lessons/l9.md
+Side material for the lesson's comic. Nothing here is published.
+
+CONCEPTS THE LESSON TEACHES
+
+- The principle: a refusal is better than a confident wrong answer. The bad outcome is not an
+  error but a plausible reply to a question nobody asked - and since nothing throws, an
+  unchecked refusal flows downstream looking like a result.
+- Five shapes of "no": Left (it stayed symbolic, which is progress, not an error); the node
+  returned unchanged by derive or integrate (no type-level signal, so it needs a traversal);
+  None (collect of a non-polynomial, compile of a structure it cannot reduce, the inverse of a
+  singular matrix); an empty collection (solve with no solutions, a good answer, not a
+  failure); and a parse failure, the only genuine error and the only foreign type.
+- The one that is not a refusal: an unknown name such as sqrt(x) parses as a product of two
+  variables - the library succeeding at something you did not ask for, and the only case that
+  can silently give a wrong number. Validate names against Parser.ReservedWords.
+- Collapse the shapes into one outcome type at your boundary (an Outcome enum: Value,
+  Symbolic, Declined), remembering that most outcomes are not errors.
+- Do not "fix" a refusal: no default coefficients for a None from collect, no zero for an
+  unsolved integral, no real part taken from a complex value. If you need a number anyway,
+  take it by a route that says so.
+
+The central idea: an honest gap is better than a filler that looks like an answer.
+
+THREE METAPHORS
+
+A. The piece from another box  [GENERATED]  (idea: do not paper over a refusal)
+   A grandfather is about to hammer a red jigsaw piece from another puzzle, half a cat, into
+   the one gap of a nearly finished lake landscape; his granddaughter stops him.
+   Why faithful: the gap is the refusal - visible, honest, and telling you exactly where the
+   picture is incomplete. The foreign piece is the default, the zero or the discarded
+   imaginary part: it fills the hole and the puzzle looks finished, but it is a picture of
+   something else, the confident wrong answer the library declined to give. Forcing it in
+   with a mallet is what a caller does to make a refusal go away.
+   Caption: "A missing piece is better than one from another box."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A living-room table with an almost finished jigsaw puzzle of a calm blue lake
+   with green hills; exactly one piece is missing near the middle, leaving a clear empty gap.
+   On the left, a cheerful grandfather holds a small wooden mallet in one hand and, in the
+   other, a bright red jigsaw piece obviously from a different puzzle, showing half of a
+   striped cat, ready to hammer it into the gap. On the right, his cheerful granddaughter
+   gently holds up her hand to stop him, pointing at the empty gap. The granddaughter is
+   speaking. Below the panel, a typewritten caption, spelled exactly: "A missing piece is
+   better than one from another box." All characters smile; the one speaking has the mouth
+   open. Muted colours, a wide frame, a plain background, a very cartoonish appearance, and
+   no other text in the image.
+
+B. The local who says "I don't know"  (idea: a refusal beats a confident wrong answer)
+   A lost tourist asks two locals the way: one shrugs honestly, the other points firmly
+   towards a cliff.
+   Why faithful: the shrug costs the tourist a moment; the confident pointing costs him the
+   journey. The library is built to be the first local - and since it never shouts, the
+   tourist has to notice the shrug.
+   Caption: "I don't know the way. He does - confidently."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A village crossroads. In the middle, a lost tourist with a backpack and an
+   unfolded map. On the left, a cheerful old villager shrugs with both palms up. On the
+   right, a second villager points firmly and proudly down a path that ends, clearly visible
+   in the distance, at the edge of a cliff. The shrugging villager is speaking. Below the
+   panel, a typewritten caption, spelled exactly: "I don't know the way. He does -
+   confidently." All characters smile; the one speaking has the mouth open. Muted colours, a
+   wide frame, a plain background, a very cartoonish appearance, and no other text in the
+   image.
+
+C. The dog with the wrong stick  (idea: an unknown name is not a refusal)
+   A dog, told to fetch a ball, proudly returns with a garden rake.
+   Why faithful: sqrt(x) is not refused; it is answered, enthusiastically, as the product of
+   a variable called sqrt with x. Every other shape on the page is the library saying no;
+   this one is the library saying yes to the wrong thing, and only checking the name catches
+   it.
+   Caption: "He never says no. That's the trouble."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A park lawn. In the middle, a proud, wagging dog carries a long garden rake
+   in its mouth, dragging it across the grass. On the left, its owner holds out a hand
+   expecting a small red ball. On the right, a cheerful neighbour leans on a fence, watching.
+   The neighbour is speaking. Below the panel, a typewritten caption, spelled exactly: "He
+   never says no. That's the trouble." All characters smile; the one speaking has the mouth
+   open. Muted colours, a wide frame, a plain background, a very cartoonish appearance, and
+   no other text in the image.
+
+GENERATED
+
+Option A, saved as "l9 - Comic.png". Outcome: good, first attempt. The caption is spelled
+right. The lake puzzle has one clear empty gap; the grandfather holds the mallet and a red
+piece with a cat on it, the granddaughter points at the gap and speaks.
+Placed in l9.md, section 'Refusals you should not "fix"', at the end of the section, after
+the paragraph on taking a number by a route that says so; web copy art/l9-comic.jpg.
+
+WHAT THE PICTURE MUST TEACH
+
+When the library cannot answer it leaves a visible gap - a symbolic Left, an unsolved node, a
+None, an empty list - rather than a plausible filler. A caller who fills that gap with a
+default, a zero or a real part throws the honesty away and gets the confident wrong answer
+the refusal existed to prevent; if a number is needed anyway, it must come by a route that
+says so. The lesson's text states the same idea, so the picture supports it and never
+carries it alone.
+
+Check the generator's terms of use before publishing anything it produces.

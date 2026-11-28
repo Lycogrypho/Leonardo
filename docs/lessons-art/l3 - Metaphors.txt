@@ -1,0 +1,103 @@
+L3 - Environment
+Lesson file: docs/src/lessons/l3.md
+Side material for the lesson's comic. Nothing here is published.
+
+CONCEPTS THE LESSON TEACHES
+
+- The Environment is the whole context of an evaluation: the bindings (name -> value) plus a
+  few numeric settings. There is no global state; withBinding returns a new environment and
+  leaves the old one untouched.
+- A binding is a _Value, never an expression. Named symbolic definitions live above the
+  environment: in substitute, or in a Session.
+- Parse once, evaluate many times: the parsed tree is immutable, so the same tree can be
+  evaluated under any number of environments, and a missing binding leaves that part
+  symbolic rather than failing.
+- precision is display precision and eval never rounds; it does not even change toString,
+  which is fixed so that serialisation cannot drift. Call display(p) to show a value rounded.
+- precision does change two things: the tolerance of = (0.5 * 10^-p) and how hard the numeric
+  integrator and ODE solver work - the places where it means "how right do you need this?".
+- workingPrecision is a different quantity, the digits of the exact tier, kept separate on
+  purpose.
+
+The central idea: one immutable tree, many environments.
+
+THREE METAPHORS
+
+A. The cookie cutter  [GENERATED]  (idea: one tree, many environments)
+   A grandmother holds up one star-shaped cutter beside three sheets of dough - chocolate,
+   gingerbread, plain - each with an identical star cut from it.
+   Why faithful: the cutter is the parsed expression, a fixed shape that using does not
+   change; the dough is the environment, the material the values come from. The same shape
+   pressed into different dough gives different cookies, as the same tree evaluated under
+   different bindings gives different values.
+   Caption: "One cutter, any dough."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A warm kitchen with a big wooden table. On the table, three sheets of
+   rolled-out dough side by side: on the left a dark brown chocolate dough, in the middle an
+   orange-brown gingerbread dough, on the right a pale plain dough. On each sheet lies one
+   freshly cut star-shaped cookie, all three stars exactly the same shape and size. On the
+   right, a cheerful grandmother in an apron holds up one shiny metal star-shaped cookie
+   cutter between two fingers. On the left, a small grandchild with flour on his nose looks
+   from the cutter to the three stars. The grandmother is speaking. Below the panel, a
+   typewritten caption, spelled exactly: "One cutter, any dough." All characters smile; the
+   one speaking has the mouth open. Muted colours, a wide frame, a plain background, a very
+   cartoonish appearance, and no other text in the image.
+
+B. The label and the cheese  (idea: precision is display, eval never rounds)
+   A deli scale prints a label with a short rounded weight, while the wedge of cheese on it is
+   exactly as heavy as it is.
+   Why faithful: the printed label is display(p): a rounding for the eye. The cheese, like the
+   value eval computed, keeps its full weight however the label is printed.
+   Caption: "The label rounds. The cheese doesn't."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A delicatessen counter. On the right, a cheerful grocer peels a small blank
+   sticky label off a weighing scale on which sits a big wedge of yellow cheese. On the left,
+   a customer peers at the cheese through a magnifying glass, very close, as if checking every
+   crumb. The grocer is speaking. Below the panel, a typewritten caption, spelled exactly:
+   "The label rounds. The cheese doesn't." All characters smile; the one speaking has the
+   mouth open. Muted colours, a wide frame, a plain background, a very cartoonish appearance,
+   and no other text in the image.
+
+C. The theatre script  (idea: immutable tree, the environment supplies the cast)
+   The same script is performed by two different casts on two stages; the words never change,
+   only who speaks them.
+   Why faithful: the expression is the script, shared and unchanged; the environment is the
+   cast, supplying the values that fill each role. A role nobody plays (an unbound name) is
+   simply read out as its name.
+   Caption: "Same script every night. Only the cast changes."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. Backstage in a theatre. On a table in the middle lies one thick bound script.
+   On the left, a tall actor in a king's crown; on the right, a short actress in the very same
+   crown and robe, both reaching for the same script. Behind them, a cheerful stage manager
+   with a headset holds the script up between them. The stage manager is speaking. Below the
+   panel, a typewritten caption, spelled exactly: "Same script every night. Only the cast
+   changes." All characters smile; the one speaking has the mouth open. Muted colours, a wide
+   frame, a plain background, a very cartoonish appearance, and no other text in the image.
+
+GENERATED
+
+Option A, saved as "l3 - Comic.png". Outcome: good, first attempt. Three doughs in three
+colours, an identical star cut from each, the grandmother holding up the one cutter.
+Placed in l3.md, section "One tree, many environments", after the table of five Rights from
+one parse; web copy art/l3-comic.jpg.
+
+Second picture: option B, saved as "l3 - Comic 2.png" (seed 11, 16:9). It teaches a different
+concept from the first - precision is display only and eval never rounds - which the lesson's
+goal singles out as "less, and stranger, than you would guess". Outcome: good, first attempt.
+The grocer peels a blank label off the scale, the customer inspects the cheese through a
+magnifying glass; the caption is spelled correctly. Placed in l3.md, section "`precision` is
+about display - and `eval` never rounds", after "Nothing was rounded away, so nothing is
+lost"; web copy art/l3-comic-2.jpg.
+
+WHAT THE PICTURE MUST TEACH
+
+A parsed expression is a fixed shape, like a cookie cutter: parse it once and use it as
+often as you like. The environment supplies the material - the values bound to the names -
+so the same tree evaluated under different environments gives different results, and using
+it never changes it. The lesson's text states the same idea, so the picture supports it and
+never carries it alone.
+
+Check the generator's terms of use before publishing anything it produces.

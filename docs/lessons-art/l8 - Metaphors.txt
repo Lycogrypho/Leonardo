@@ -1,0 +1,109 @@
+L8 - Embedding a Session
+Lesson file: docs/src/lessons/l8.md
+Side material for the lesson's comic. Nothing here is published.
+
+CONCEPTS THE LESSON TEACHES
+
+- leonardo-repl is a second artifact; the split is why a library consumer never resolves
+  JLine. Take it only for the command language.
+- execute(line): String is the whole interface - string in, string out, exactly the text a
+  prompt would print - and it brings a namespace, := assignment, late-bound definitions,
+  settings and diagnostics with it.
+- Session is the one stateful, mutable thing in the library: one session per user, and the
+  order of the lines matters.
+- Persistence is script and load. script is not a dump but input: settings first, in replay
+  order, then the bindings, every value written through its own serialising path at full
+  precision (not the displayed five decimals), so a fresh session that loads it answers digit
+  for digit the same. Session does no IO; the file-backed loadFile/saveFile live in the
+  companion.
+- settings is the same state as (command, argument) pairs - the list script's header is
+  written from - so a settings panel and a saved script cannot disagree.
+- Session.step is the read loop's dispatcher (None in is end of input, None out means stop;
+  it intercepts :load and :save).
+- Two surprises: solve binds its answer, and derive at the prompt takes one variable where the
+  library's takes many - the grammar is not a transcription of the API.
+- The library when expressions come from your program; a Session when they come from a
+  person. A session also reports a name written as a call the grammar does not know.
+
+The central idea: a saved session is a list of commands that replays it, not a picture of it.
+
+THREE METAPHORS
+
+A. The player-piano roll  [GENERATED]  (idea: script is input, and load replays it)
+   A shop owner threads a punched paper roll into a player piano, which plays the tune by
+   itself.
+   Why faithful: the roll is not a recording of the sound but the instructions that produce
+   it, so any piano that reads it plays the same tune - as script is the commands that rebuild
+   the session, and load into a fresh Session reproduces it digit for digit. The holes are
+   punched for the notes the piano must play, not for how they sounded in the room, as script
+   writes the full value rather than the displayed one. Where the roll is kept is not the
+   piano's business, as Session does no IO.
+   Caption: "It's not a recording. Feed it to any piano and it plays the same tune."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A music shop. In the middle, one old upright player piano with its small
+   front panel open above the keys, showing a long paper roll punched with rows of small
+   holes threaded inside it; the end of the same punched roll trails out across the floor
+   from a second, silent piano standing behind it. The front piano is playing by itself, its
+   keys pressing down on their own and little musical notes floating above it, with nobody
+   on the bench. On the left, a cheerful shop owner in a waistcoat is threading the punched
+   paper roll into the front piano with both hands. On the right, a delighted customer
+   listens with her hand on her heart. The shop owner is speaking. Below the panel, a
+   typewritten caption, spelled exactly: "It's not a recording. Feed it to any piano and it
+   plays the same tune." All characters smile; the one speaking has the mouth open. Muted
+   colours, a wide frame, a plain background, a very cartoonish appearance, and no other text
+   in the image.
+
+B. The clerk who remembers  (idea: one stateful conversation per user)
+   A clerk at a single counter window keeps a ledger of everything one customer has told her,
+   while a second customer tries to join in.
+   Why faithful: execute is one window - a sentence in, a sentence out - but behind it the
+   session remembers every binding and setting, in order. Two people talking through one
+   window would mix their accounts, which is why it is one session per user.
+   Caption: "One window, one conversation. I remember everything you've told me."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. An old-fashioned office with one small counter window. Behind it, a cheerful
+   clerk with spectacles writes in a huge open ledger full of neat lines. In front of the
+   window, a customer in a hat leans in, and a second customer behind him tries to squeeze
+   his head into the same window. The clerk is speaking. Below the panel, a typewritten
+   caption, spelled exactly: "One window, one conversation. I remember everything you've told
+   me." All characters smile; the one speaking has the mouth open. Muted colours, a wide
+   frame, a plain background, a very cartoonish appearance, and no other text in the image.
+
+C. The waiter who brings the estimate  (idea: solve binds its answer)
+   A diner asks a waiter what two coffees would cost; the waiter arrives with two coffees.
+   Why faithful: solve at the prompt is not a report - it assigns the root, so the next line
+   is computed with x already bound. A script that solves twice must unset in between, as the
+   diner who only asked must now send the coffees back.
+   Caption: "You asked what it would be. Now it is."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A small cafe. On the right, a cheerful waiter sets down two steaming cups of
+   coffee on a table with a flourish. On the left, a diner at the table holds up two fingers
+   as if asking a question, looking at the cups in surprise. The waiter is speaking. Below
+   the panel, a typewritten caption, spelled exactly: "You asked what it would be. Now it
+   is." All characters smile; the one speaking has the mouth open. Muted colours, a wide
+   frame, a plain background, a very cartoonish appearance, and no other text in the image.
+
+GENERATED
+
+Option A, saved as "l8 - Comic.png". Outcome: good, second attempt. The first attempt
+(two pianos side by side, the owner holding the roll over the silent one while the other
+played) spelled the caption right but never showed the roll going into the playing piano;
+the prompt above is the second one, with a fixed seed. The generator drew a single piano with
+the punched roll threaded across it, the owner feeding it in by hand while the piano plays by
+itself, and no second piano; the caption, spelled right, carries "any piano".
+Placed in l8.md, section "Persistence is two methods", after the paragraph explaining that
+script writes the full value rather than the displayed one ("Digit for digit the same");
+web copy art/l8-comic.jpg.
+
+WHAT THE PICTURE MUST TEACH
+
+A Session's save is not a snapshot of what it showed you but the list of commands that
+rebuilds it: script writes them, load plays them into any fresh session, and the result
+answers exactly as the original did. Where the list is kept is the caller's choice, because
+the session itself touches no disk. The lesson's text states the same idea, so the picture
+supports it and never carries it alone.
+
+Check the generator's terms of use before publishing anything it produces.

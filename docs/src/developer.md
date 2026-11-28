@@ -10,7 +10,8 @@ nav_order: 15
 
 This guide is a complete onboarding reference for developers new to the Leonardo codebase.
 It covers architectural decisions, recurring programming patterns, algorithm references, code
-conventions, and a step-by-step recipe for adding new features.
+conventions, the platform traps, the build and release steps, and a step-by-step recipe for
+adding new features.
 
 ---
 
@@ -35,17 +36,30 @@ conventions, and a step-by-step recipe for adding new features.
 17. [How to add a new domain package](#how-to-add-a-new-domain-package)
 18. [Test conventions](#test-conventions)
 19. [Build system](#build-system)
+20. [Releasing](#releasing)
 
 ---
 
 ## Project overview
 
-Leonardo is a Scala 3 symbolic math library.  It parses a string into an abstract syntax
-tree (AST), then either evaluates the tree numerically (when all variables are bound) or
-returns a simplified symbolic expression.  The library covers scalar algebra and calculus,
-matrix algebra, equation and inequality solving, integral transforms (Laplace, Fourier,
-z-transform), first-order ODEs, logic (boolean through fuzzy), probability and statistics,
-domain analysis, vector calculus, control systems, and an opt-in exact-arithmetic tier.
+Leonardo is a [Scala 3](https://en.wikipedia.org/wiki/Scala_(programming_language))
+[computer algebra system](https://en.wikipedia.org/wiki/Computer_algebra_system).  It parses a
+string into an [abstract syntax tree](https://en.wikipedia.org/wiki/Abstract_syntax_tree) (AST),
+then either evaluates the tree (when all variables are bound) or returns a simplified symbolic
+expression.  The library covers scalar algebra and calculus, series and limits, matrix algebra,
+equation and inequality solving, integral transforms (Laplace, Fourier, z-transform, the DFT),
+ODEs and ODE systems, logic (boolean through fuzzy), probability and statistics, domain analysis,
+vector calculus, optimization, control systems, sequences, [interval
+arithmetic](https://en.wikipedia.org/wiki/Interval_arithmetic), and an opt-in exact tier over the
+rationals and quadratic surds.
+
+Three artifacts publish: `it.grypho:leonardo` (the library, sources in `core/`),
+`it.grypho:leonardo-repl` (the `cli` package, sources in `repl/`, the only module with JLine)
+and `it.grypho:leonardo-mcp` (the [Model Context
+Protocol](https://en.wikipedia.org/wiki/Model_Context_Protocol) server, sources in `mcp/`, JVM
+only; it publishes from the release after 3.8.3).  The library and the REPL cross-build for the
+[JVM](https://en.wikipedia.org/wiki/Java_virtual_machine) and Scala.js; the `web`, `docs` and
+`tools` projects publish nothing.
 
 Read the [architecture page](architecture.md) for the high-level layering diagram and the
 [expressions page](expressions.md) for user-facing usage examples.
@@ -66,20 +80,24 @@ matrix         _Matrix, MatSum, MatProduct, decompositions, expm, chol, svd, nor
 equation       _Equation, _Comparison, _Solve, SolveSystem     (also imports matrix, logic)
 transform      Laplace, Fourier, inverse Laplace, z-transform, dft, conv  (also imports matrix)
 ode            _ODE, SolveODE, SolveODESymbolic
-logic          connectives, Kleene/fuzzy rule table, CNF/DNF, defuzzification
-probability    distributions, moments by linearity
+logic          connectives, Kleene/fuzzy rule table, CNF/DNF, minimal forms, defuzzification
+probability    distributions, moments by linearity, Bayes  (also imports equation, logic)
 statistics     descriptive stats, regression, inference        (also imports matrix, probability)
-domain         rendering of the domain analysis into relations (also imports equation, logic)
+domain         rendering of the domain analysis into relations (also imports matrix, equation,
+                                                                 logic)
 vector         grad/div/curl/laplacian/jacobian/hessian        (also imports matrix)
+optimize       stationary points, convexity, qp, lsqfit, nlp,  (also imports matrix, equation,
+               nsolve, lp                                        vector, logic)
 control        transfer functions, state space, MPC, ARX, LQR   (also imports matrix, transform,
-                                                                 vector, statistics; a leaf)
-optimize       stationary points, convexity, qp, lsqfit, nlp, lp (also imports matrix, equation,
-                                                                 vector, logic)
+                                                                 vector, statistics, optimize;
+                                                                 a leaf)
   ↑
 parser         Parser — string → AST; imports every domain
-latex          ToLatex — AST → LaTeX source; display only, nothing reads it back
+latex          ToLatex — AST → LaTeX source; display only     (also imports transform, matrix)
   ↑
-cli            Repl, Session; leaf, nothing imports it
+cli            Session, the REPL; the leonardo-repl module      imported only by mcp
+  ↑
+mcp            the MCP server; the leonardo-mcp module          nothing imports it
 ```
 
 **`latex` sits beside `parser` for the same reason `parser` is there.**  A renderer that has
@@ -88,9 +106,19 @@ So a domain-aware renderer is *above* every package, as `parser` is, or *distrib
 the nodes, as `toString` is — there is no third place, and a `toLatex` extension in `core`
 beside `toExpression` is therefore impossible however obvious it sounds.
 
-This graph is a strict DAG: every cross-domain arrow is one-way (`equation` imports
-`logic`, never the reverse; `statistics` imports `probability`, never the reverse).  Adding
-an import against an arrow is a design violation and creates a circular dependency in sbt.
+Every cross-domain arrow is one-way (`equation` imports `logic`, never the reverse;
+`statistics` imports `probability`, never the reverse; `optimize` never imports `control`).
+The library is **one sbt module**, so the compiler does not enforce this — a cycle between two
+packages of `core/` compiles — and the arrows are kept by review and by the layering diagram.
+There is exactly one exception, recorded rather than imitated: `scalar`'s `tabulate` builds its
+row as a `matrix._Matrix` while `matrix` imports `scalar`.  Only the module boundaries are
+enforced by sbt: `core/` cannot see `cli`, so a test that needs a `Session` lives in `repl/`.
+
+When a lower layer needs a higher one, the answer is never a new import.  Either the
+capability is **injected** (pattern 5 below), or the lower layer computes a **neutral result**
+that the higher one renders: the domain analysis in `scalar` returns a `DomainSet`, and the
+`domain` package turns it into `_Comparison`/`and`/`or` nodes, because a relation node lives in
+`equation`, which `scalar` cannot import.
 
 ---
 
@@ -120,8 +148,15 @@ trait _Value extends _Expression
 ```
 
 Concrete, fully-reduced results: `_Number(d)`, `_Complex(re, im)`, `_MatrixValue(…)`,
-`_Bool(b)`.  A free variable like `_Variable("x")` is **not** a `_Value`; it is a symbolic
-atom.
+`_Bool(b)`, and the richer siblings `_Truth`, `_Rational`, `_Surd`, `_Based`, `_Interval` and
+the distributions.  A free variable like `_Variable("x")` is **not** a `_Value`; it is a
+symbolic atom.  Nor is a named constant: `_Constant` (`pi`, `e`, `eulergamma`, `goldenratio`)
+is an expression that evaluates to its `Double` outside exact mode and stays a symbol inside
+it, so `pi/2` keeps its exact meaning.
+
+`_Expression` is **not sealed** — nodes live in twelve packages — so a package may define a
+node private to itself (the REPL's display-only `Rendered`, below) without adding published
+surface.
 
 ---
 
@@ -217,15 +252,38 @@ integrate) that they may legally distribute over `children` and `rebuild` the sa
 Only mathematically linear containers qualify — `_Equation` is linear (`d/dx (lhs = rhs)` =
 `d/dx(lhs) = d/dx(rhs)`); `Product` is not (it requires the product rule).
 
+The members today are the matrix literal `_Matrix`, `MatSum`, `Transpose`, `_Equation` and
+`_EqualityCheck`.  **`_Comparison` is deliberately not one**: distributing `2 * (x < 1)` is
+valid only for a positive multiplier, and a negative one flips the relation.
+
 ### `_MatrixShaped`
 
-A subset of `_ElementWise` for symbolic matrix literals.  Exposes `rows` and `cols` in
-addition to `children`/`rebuild`.  This lets `scalar._Function` distribute `exp(A)`, `sin(A)`,
-… over a symbolic matrix argument without importing the `matrix` package.
+Narrower than `_ElementWise`, on purpose: only the symbolic matrix literal mixes it in.
+Exposes `rows` and `cols`, its `children` being the cells in row-major order.  This lets
+`scalar._Function` distribute `exp(A)`, `sin(A)`, … over a symbolic matrix argument, and
+`latex` render one, without importing the `matrix` package.
+
+### `_MatrixProductShaped`, `_MatrixSumShaped`
+
+Shape traits exposing `left`/`right`, mixed into `matrix.MatProduct` and `MatSum` so that `ode`
+recognises a literal system `A·y + b` without importing `matrix`.  A trait was chosen over a
+registered recogniser, which would have been the library's first global mutable registry and
+would fail silently when not installed.
+
+### `NamedFunction` (in `scalar`)
+
+Carries a function node's `name` and one inherited `toString`, `name(child, child, …)`.  The
+name is stated per node, never derived: `Exp` prints `exp`, `Gamma` prints `Gamma`, `Tg` prints
+`tan`, so no rule on the class name is right for all three.
 
 ### Design rule
 
 Marker traits live in `core` so all domain packages can opt in without circular imports.
+**To give a published hierarchy a new obligation, add a trait and mix it in — never an
+abstract member on the base class**: an abstract member obliges every external subclass to
+supply it, which is a [binary](https://en.wikipedia.org/wiki/Binary-code_compatibility) break
+MiMa reports, and an abstract `val` is no escape, since it compiles to the same abstract
+accessor.
 
 ---
 
@@ -242,13 +300,15 @@ val env2 = env.withBinding("x", _Number(3.14))   // scoped copy — original unc
 `withBinding` into recursive `eval` calls is how binder variables are scoped during
 `_DefIntegral`, `_ODE`, etc.
 
-`Environment` carries six fields — `precision`, the variable bindings, `symmetricLogic`,
+`Environment` carries seven fields — `precision`, the variable bindings, `symmetricLogic`,
 `semantics`, `workingPrecision` (the digits an irrational is approximated to in exact
-mode, a different quantity from the display precision) and `limits` (the work and size
-budgets, pattern 6) — all but the first two added as *defaulted* parameters so existing call
-sites keep compiling (see [Recurring design patterns](#recurring-design-patterns), pattern 4).
-The last one also kept the published five-argument constructor as an auxiliary one: a new
-parameter on a published constructor is a binary break, which MiMa reports.
+mode, a different quantity from the display precision), `limits` (the work and size
+budgets, pattern 6) and `exactMode` (the session's exact mode, so a pass working on letters
+alone builds exact constants) — all but the first two added as *defaulted* parameters so
+existing call sites keep compiling (see [Recurring design patterns](#recurring-design-patterns),
+pattern 4).  The last two also kept the published five- and six-argument constructors as
+auxiliary ones: a new parameter on a published constructor removes the old signature, a binary
+break MiMa reports.
 
 `Environment.DefaultPrecision = 5` is the single source of truth for rounding, and one
 point is easy to get wrong: **rounding is a display concern only**.  `_Number.eval` is
@@ -257,9 +317,18 @@ and `display(p)`, and the same holds for `_Complex` and `_Truth`.  A computation
 therefore carries full `Double` precision from end to end; `precision` decides only how a
 result is *shown*.
 
-The single place `precision` changes **semantics** is the equality tolerance in
-`equation.compareSides` (`0.5 · 10⁻ᵖ`), which is what makes `sin(pi) = 0` evaluate to
-`true` despite the floating-point residue.
+Where `precision` changes **semantics** is in tolerances and accuracy requests, never in
+rounding a computed value:
+
+- the equality tolerance in `equation.compareSides` (`0.5 · 10⁻ᵖ`), which is what makes
+  `sin(pi) = 0` evaluate to `true` despite the floating-point residue;
+- the numeric definite integral, certified to `10⁻⁽ᵖ⁺⁵⁾` of `∫|f|`, and the scalar ODE
+  step count, scaled by `precision / DefaultPrecision`;
+- the certificates of the numeric solvers (`minimize`, `qp`, `nlp`, `lsqfit`, `nsolve`), each
+  checked against `0.5 · 10⁻ᵖ` of the problem's own magnitudes.
+
+So raising `precision` can make a numeric answer more accurate or make a solver decline; it
+never truncates a value already computed.
 
 A related trap: `_Number.toString` is fixed at `DefaultPrecision` and ignores the session
 setting, so anything rendered through it — rather than through `Session.formatExpression`
@@ -332,10 +401,13 @@ New evaluation modes are added as **defaulted** fields on `Environment`, never a
 types or forked packages:
 
 ```scala
-class Environment(precision:      Int             = DefaultPrecision,
-                  variables:      Map[String, _Value] = Map(),
-                  symmetricLogic: Boolean         = false,
-                  semantics:      LogicSemantics  = MinMax)
+class Environment(val precision:        Int                 = Environment.DefaultPrecision,
+                  private val variables: Map[String, _Value] = Map(),
+                  val symmetricLogic:   Boolean             = false,
+                  val semantics:        LogicSemantics      = LogicSemantics.MinMax,
+                  val workingPrecision: Int                 = Environment.DefaultWorkingPrecision,
+                  val limits:           Limits              = Limits.Default,
+                  val exactMode:        Boolean             = false)
 ```
 
 Defaulting keeps roughly 500 existing positional call sites compiling untouched, and the
@@ -387,12 +459,21 @@ The published constant (`optimize.MaxQpVariables`) stays as the default, defined
 tolerances**: raising a budget only lets a slow case finish, and every answer is still
 certified; the one tolerance a caller sets, the certificate's, comes from `precision`. The
 REPL and the browser keep the defaults. **Add a new cap as a `Limit`**, never as a fresh
-hard-coded `Max…`. Every package reads its budgets this way. Where a public function has no
+hard-coded `Max…`. Every package reads its budgets this way (65 cases of `enum Limit` in
+`core/Limits.scala` today; a new one is appended, so no ordinal moves). Where a public function has no
 `Environment` it gains an overload taking `Limits` (`expand(e, limits)`, `taylorSeries(…,
 limits)`, `dlsim(…, limits)`), never a defaulted parameter. A few caps stay fixed by design,
 each with its reason beside it: `collect`'s power cap and `MaxRationalDegree`, the integrator's
-search parameters, the transform tables' power caps, `MaxRewriteSteps`. `DesignNotes.md` keeps
-the inventory.
+search parameters, the transform tables' power caps, `MaxRewriteSteps`. The maintainer's design
+notes keep the inventory.
+
+**A budget is checked against the work the operation actually does**, which is rarely its
+output size.  `conv` once checked only its `n + m − 1` output cells while its products are
+`n·m`; an exact fraction's cost is its gcd reduction, not its size (two 2¹⁸-bit integers
+multiply in 0.15 s on Node where two fractions of that size take 64 s), so exact arithmetic is
+held to an estimate of the unreduced result each operation builds; a kernel over the
+rationals is held *cumulatively* (`core.ExactBudget`), since each of its steps can be within a
+per-operation budget while the whole run is not.
 
 Alongside the size caps sit **content** guards, which abort when a sub-result is not good
 enough to build on: `hasDerivative` in `Series.scala` refuses to emit a Taylor polynomial
@@ -469,8 +550,15 @@ They do not form a class or object hierarchy — they are imported where needed:
 | File | Entry points |
 |---|---|
 | `Derive.scala` | `derive(e, v)`, `deriveN(e, v, n)`, `derive(e, v1, v2, ...)` |
-| `Integrate.scala` | `integrate(e, v)` (dispatcher; tiers in `IntegrateParts`/`IntegrateRational`/`IntegrateSubstitution`) |
-| `Simplify.scala` | `simplify(e)`, `simplifyFully(e)` |
+| `Integrate.scala` | `integrate(e, v)` (dispatcher; tiers in `IntegrateParts`, `IntegrateRational`, `IntegrateExactRational`, `IntegrateSubstitution`, `IntegrateNormalize`) |
+| `Simplify.scala`, `SimplifyAlgebra.scala` | `simplify(e)`, `simplifyFully(e)`; like terms and common factors for the REPL's `simplify` |
+| `Series.scala`, `PowerSeries.scala` | `taylorSeries`, `maclaurinSeries`, `fourierSeries`, `padeApproximant`, Laurent series |
+| `Limit.scala`, `LimitAlgebra.scala` | the limit tiers, and the algebra of extended values they fall back on |
+| `Domain.scala`, `Singularity.scala`, `Sign.scala` | where an expression is defined and differentiable, its poles, the sign of an expression |
+| `Polynomial.scala`, `Factored.scala`, `ExactRealRoots.scala` | polynomial arithmetic and square-free factorisation; real roots read from the written factors; exact roots by [Sturm sequences](https://en.wikipedia.org/wiki/Sturm%27s_theorem) |
+| `Rounding.scala`, `Staircase.scala` | `floor`/`ceil`/`round`/`mod`, and the definite integral of a staircase by its pieces |
+| `Sequences.scala`, `ClosedSums.scala`, `MinMax.scala` | sequence kernels; `sum` in closed form ([Faulhaber](https://en.wikipedia.org/wiki/Faulhaber%27s_formula), geometric); the order functions |
+| `Rewrite.scala`, `IntegralRules.scala` | the pattern unifier and the data-driven table of integrals |
 | `Expand.scala` | `expand(e)` — over a term map, like terms folded; bounded by `MaxExpandWork` and `core.MaxExpressionDepth` |
 | `Normalize.scala` | `collect(e, v)`, `normalize(e, v)` |
 | `Analysis.scala` | `dependsOn(e, v)` |
@@ -490,22 +578,28 @@ They do not form a class or object hierarchy — they are imported where needed:
 with clear-on-overflow eviction.
 
 ```scala
-private val deriveMemo = new Memo[(_Expression, String), _Expression](10000)
+private val deriveMemo = new Memo[(_Expression, String, Boolean), _Expression](10000)
 ```
 
-Memoisation is semantically transparent because:
-- Both functions are **pure** in their arguments.
-- `_Expression` nodes are immutable `case class` instances — structural equality and
-  hashCode are correct by default.
-- Results never depend on `Environment` (algorithms do not take one).
+The `Boolean` is the numeric tier: one subterm differentiates to different constants inside an
+exact and an inexact expression, so the tier is part of the key (`simplify`'s memo is keyed
+the same way).  Memoisation is semantically transparent because:
+- Both functions are **pure** in their arguments, the tier included.
+- `_Expression` nodes are [immutable](https://en.wikipedia.org/wiki/Immutable_object) `case class`
+  instances — structural equality and hashCode are correct by default.
+- Results depend on no bindings: the algorithms take no `Environment`, only the tier decided
+  from one.
 
-The cache is `private[scalar]`, so it is invisible to callers outside the package.
+**A key's hash is not free**: the synthesized `hashCode`/`equals` recurse through the whole
+subtree and are not cached (only `_MatrixValue` and `_Rational` override them), so a lookup costs
+`O(size)`.  The cache is `private[leonardo]`, invisible to library callers.
 
 ---
 
 ## The parser
 
-`parser/Parser.scala` extends `JavaTokenParsers` (scala-parser-combinators).  It uses
+`parser/Parser.scala` extends `JavaTokenParsers` (scala-parser-combinators, a
+[parser combinator](https://en.wikipedia.org/wiki/Parser_combinator) library).  It uses
 [recursive descent](https://en.wikipedia.org/wiki/Recursive_descent_parser) with explicit
 priority levels — the logic connectives bind loosest, then the relations, then arithmetic:
 
@@ -516,7 +610,7 @@ expr       → ["+" | "-"] simpleExpr
 simpleExpr → term (("+"|"-") term)*
 term       → signedPower (("*"|"/") signedPower | implicit signedPower)*
 power      → factor ["^" signedPower]
-factor     → function | functional | matrix | value | "(" expr ")"
+factor     → function | functional | matrix | interval | value | "(" expr ")" | "√" factor
 ```
 
 Key parser decisions:
@@ -534,8 +628,30 @@ Key parser decisions:
   `+`/`-`/`*` build `MatSum`/`MatProduct`/`MatScale` instead of scalar nodes.  This is
   purely structural at parse time; runtime dispatch handles the remaining ambiguity.
 
-Adding a new function to the parser: add a `def newFun` combinator in the `function`
-alternative of `factor`, then wire it into `function` with `|`.
+- **A leading sign belongs to the first term**: `-1 - 1` is `-2` and `-x + y` is `(-x) + y`.
+  Until 3.8.2 the sign applied to the whole sum, and a test pinned the wrong answer as though
+  it were the design — which is how it survived three years.  A test that pins surprising
+  behaviour must say whether it is the design or a defect being tolerated.
+- **There is no "unknown identifier" error.**  An unrecognised name is a perfectly good
+  variable and juxtaposition is multiplication, so `sqrt(x)` parses as the product of a free
+  `sqrt` with `x` — the same tree as `sqrt * x`.  Anything that wants to know whether a name
+  was written as a call must read the input text, and any reader of another notation must
+  validate names against `ReservedWords` itself.
+
+**Adding a new function to the parser.**  The grammar is a tree of `lazy val`s on the `Parser`
+singleton; a function is one more alternative in `function`, a binder-carrying construct one
+more in `functional`:
+
+```scala
+"sinh("  ~> guardedExpr <~ ")"   ^^ Sinh.apply   |
+```
+
+Read every argument with `guardedExpr`, which carries the nesting-depth guard.  Where two
+arities share a keyword, list the longer form first, or the shorter matches and then chokes on
+the comma.  A keyword must start with a letter: `factor` tries the ~330 keyword productions
+only when a letter comes next (`letterAhead`), which made a large matrix literal parse several
+times faster.  And add the word to `ReservedWords` — the `CheckReservedWords` guard fails
+otherwise — weighing pattern 8 first: a released reservation cannot be taken back.
 
 ---
 
@@ -545,12 +661,22 @@ alternative of `factor`, then wire it into `function` with `|`.
 `Session.execute(line: String): String` — a pure function with no IO — so it is fully
 testable without starting the REPL.
 
-Session state is held in two mutable references inside `Session`:
-- `env: Environment` — `_Value` bindings (numbers, matrices, booleans)
-- `definitions: Map[String, _Expression]` — symbolic expressions, late-bound
+Session state is a handful of private fields inside `Session`, and an `Environment` is built
+from them for each evaluation:
+- `bindings: Map[String, _Value]` — value bindings (numbers, matrices, booleans);
+- `definitions: Map[String, _Expression]` — symbolic expressions, late-bound, which
+  `Environment` cannot hold since it holds only `_Value`s;
+- `parameters` — the parameter lists of definitions written `f(x, y) := …`;
+- the settings (`precision`, `pretty`, `latex`, `exact`, `logic`, `colors`, `names`).
 
-Late-bound definitions are substituted via `scalar.Substitute` at use time, so redefining
-a dependency retroactively changes all late-bound expressions that mention it.
+Assignment is `:=`; a bare `=` is always an equation.  Late-bound definitions are substituted
+via `scalar.substitute` at use time, so redefining a dependency retroactively changes all
+late-bound expressions that mention it.  After substitution the tree is re-dispatched through
+the parser's own `+` and `*` builders (`Parser.redispatch`), because the parser chooses matrix
+or scalar nodes by operand *shape*, which a substituted matrix literal only now reveals.  An
+application `f(a, b)` of a parameterised definition is rewritten in the input **text** before
+parsing, since the parsed tree keeps no trace of a call.
+
 `consolidate(expr)` is the explicit freeze operation: it substitutes current definitions,
 simplifies, and stores the result as a frozen expression body that no later redefinition
 can change.
@@ -559,6 +685,21 @@ can change.
 operands into `MatSum`/`MatProduct`/`MatScale` before simplify/expand.  This is necessary
 because the parser cannot always determine at parse time whether a variable will be bound
 to a matrix.
+
+**`simplify e` is never less reduced than `e`.**  `simplifyFully` is structural — it folds
+constants and identities but never calls `eval`, where a node computes itself — so the
+command first evaluates every node bottom-up in an environment carrying the session's
+precisions but **no bindings**.  `simplify` therefore differs from evaluation only in ignoring
+bindings; without that pass `derive(sin(x), x)` answered `cos(x)` while `simplify derive(sin(x),
+x)` answered itself.
+
+**`script` serialises losslessly, and display never reaches it.**  `toString` is fixed at the
+default precision, which is right for `:save` only for values that print in full.  `script`
+rebuilds each definition with every leaf value replaced by its lossless serialisation (all of a
+`Double`'s digits, an exact rational as `n/d`, bracketed where a bare fraction would re-parse
+differently), and writes each value under the `exact` mode it must be re-parsed in.  The same
+script is the `:save` file, the browser's stored session and the share link, so a lossy one
+would silently reproduce a session computing different numbers.
 
 **`Session.settings` is `script`'s header as data.**  Both read one `settingPairs` list of
 `(command, argument)` pairs, so a `:save` script and the browser's settings panel cannot
@@ -650,19 +791,22 @@ in `Derive.scala`; memoised per `(expression, variable-name)` pair.
 
 ### Indefinite integration
 
-Multi-tier, split across four files.  `Integrate.scala` holds the entry point, the `resolve`
-dispatcher and the compiled `integrateImpl` table; the tiers themselves live beside it:
+Multi-tier, split across six files.  `Integrate.scala` holds the entry point, the `resolve`
+dispatcher and the compiled `integrateImpl` table; the tiers themselves live beside it.  Like
+`derive`, the integrator threads a numeric tier, so exact input gets exact constants:
 
 | Tier | Technique | Lives in |
 |---|---|---|
 | Linear chain rule | `∫f(a·v+b)dv = F(a·v+b)/a` | `Integrate.scala` |
 | Integration by parts | `∫u dv = u·V − ∫V du`, [LIATE heuristic](https://en.wikipedia.org/wiki/Integration_by_parts#LIATE_rule) | `IntegrateParts.scala` |
 | Power reduction | `∫sinⁿ`/`∫cosⁿ`, `∫tanⁿ`/`∫secⁿ`/`∫cscⁿ`/`∫cotⁿ`, `∫sinhⁿ`/`∫coshⁿ` | `IntegrateParts.scala` |
+| Rational functions, exactly | The same decomposition over the rationals (spire's `Rational`), radicals kept exact; tried first | `IntegrateExactRational.scala` |
 | Rational functions | Long division → square-free factorisation → undetermined coefficients | `IntegrateRational.scala` |
 | u-substitution | `∫f(g(v))·g'(v)dv`, via the decidable "free of v" test | `IntegrateSubstitution.scala` |
 | Trig/hyperbolic substitution | `√(a²−v²)`, `√(a²+v²)`, `√(v²−a²)` at any half-integer power | `IntegrateSubstitution.scala` |
 | Weierstrass | `t = tan(v/2)` for a rational function of `sin`/`cos` | `IntegrateSubstitution.scala` |
 | Data-driven table | Pattern-matched `RewriteRule`s | `IntegralRules.scala` |
+| Standard forms after give-up | Normalise (fold constants, merge powers, expand), then the textbook substitutions term by term | `IntegrateNormalize.scala` |
 
 References: [integration by parts](https://en.wikipedia.org/wiki/Integration_by_parts),
 [reduction formulas](https://en.wikipedia.org/wiki/Reduction_formula),
@@ -701,12 +845,15 @@ so the rule never emits a `1/0`-shaped result.
 
 `_DefIntegral.eval` tries, in order (F_0281):
 
-1. **The fundamental theorem** — when `integrate` closes and the antiderivative `F` is
+1. **A staircase by its pieces** — an integrand holding `floor`/`ceil`/`round`/`mod` of a
+   linear argument is split at its jumps and each piece integrated by the tiers below
+   (`Staircase.scala`), exact on exact input.
+2. **The fundamental theorem** — when `integrate` closes and the antiderivative `F` is
    differentiable on the open interval (`differentiableDomainOf(F)` covers it) and continuous at
    both ends, `F(b) − F(a)`; exact on exact input.
-2. **A domain check** — when the integrand's real domain resolves to intervals and `[a, b]` is not
+3. **A domain check** — when the integrand's real domain resolves to intervals and `[a, b]` is not
    inside one (a pole, a gap), the integral declines.
-3. **Certified adaptive Simpson** —
+4. **Certified adaptive Simpson** —
    [Wikipedia — adaptive Simpson's method](https://en.wikipedia.org/wiki/Adaptive_Simpson%27s_method),
    each panel refined until it agrees with its halves to `10⁻⁽ᵖ⁺⁵⁾` of `∫|f|` (floored at
    `10⁻¹³`), run from two incommensurate grids (32 and 43 panels) that must agree — a local
@@ -714,11 +861,14 @@ so the rule never emits a `1/0`-shaped result.
    `Limit.MaxQuadratureEvaluations`, shared with every integral nested inside.
 
 The numeric path compiles the integrand to a `Double => Double` closure via `Compile.compile`
-where it can (a tree-evaluated sample is charged 40 evaluations).
+where it can (a tree-evaluated sample is charged 40 evaluations).  An infinite endpoint, or one
+the antiderivative is undefined at, is read as the antiderivative's one-sided limit from inside,
+and a complex-valued integrand (a principal value such as `x^(1/3)` for negative `x`) is
+answered by an antiderivative certified against the integrand at interior points.
 
-### Limit computation (`Limit.scala`)
+### Limit computation (`Limit.scala`, `LimitAlgebra.scala`)
 
-Four-tier engine, most specific first:
+Four tiers, most specific first, then two fallbacks:
 
 1. **Direct substitution** — bind `v = point` and evaluate.
 2. **L'Hôpital's rule** — for 0/0 or ∞/∞ forms, differentiate numerator and denominator
@@ -731,12 +881,22 @@ Four-tier engine, most specific first:
    as well.  `ε` is capped six decades below the smallest scale written in the expression,
    and the samples at ±∞ start beyond its largest one (F_0257): where a numeric tier samples
    is a claim about the units, and a fixed `ε` steps over a feature narrower than itself.
+5. **The algebra of limits** (`LimitAlgebra.scala`), when every tier declines: extended values
+   (a finite limit with the side it is approached from, or `±∞`) combined while determinate,
+   `0/0` from the leading terms of two Taylor series, growth classes at infinity.  A function's
+   value at the limit of its argument is taken only for the functions known to be continuous
+   where defined — an allowlist, because `limit(floor(x), x, 2)` once answered `2.0`.  An answer
+   that assumed something (that `2 - a != 0`) records it, and the REPL notes it.
+6. **A principal complex value**, where the real tiers declined: `limit(ln(x), x, -1)` is `iπ`.
 
 ### Simplification
 
 Single-pass bottom-up structural rewriting (`simplify`); fixpoint iteration (`simplifyFully`).
 No Knuth–Bendix completion — rules are hard-coded and termination is guaranteed by the
-fixed rule set.
+fixed rule set.  `SimplifyAlgebra.scala` collects like terms, reads `sin² + cos²` and cancels
+common factors; it is applied only by the REPL's `simplify` command and to the answer of a
+`derive`, never inside `simplifyFully`, whose fixpoint every pass runs, so no existing printed
+form moves.
 
 ### Expression compilation (`Compile.scala`)
 
@@ -763,20 +923,42 @@ Tiers, most specific first:
 | Matrix unknown — structured forms (`A·X=B`, etc.) | Inverse kernel or cofactor expansion (symbolic ≤ 6×6) |
 | Matrix unknown — general linear (`A·X + X·B = C`) | Kronecker vectorization:  `vec(L·X·R) = (Rᵀ ⊗ L)·vec(X)` |
 | Scalar linear | `collect` → `v = −c₀/c₁` |
-| Scalar quadratic | Discriminant |
-| Scalar transcendental / degree ≥ 3 | Sign-change scan + bisection |
+| Scalar quadratic | Discriminant, in the stable form (below) |
+| An invertible function of the unknown | Constant terms and factors peeled, `exp`/`ln`/`log_b`/`b^w` inverted, the inner equation solved again |
+| Scalar polynomial, exact coefficients | Its rational roots exactly, the surds of the quadratic left after them |
+| Scalar transcendental / degree ≥ 3 | Sign-change scan + bisection, the roots nearest 0 kept |
+
+When every scalar tier declines, they run once more on the sides as `eval` reduces them, since
+`collect` cannot see through a node such as `det` that evaluates to a polynomial.
 
 Kronecker vectorization reference:
 [Wikipedia — Vectorization (mathematics)](https://en.wikipedia.org/wiki/Vectorization_(mathematics))
 
-Linear system solver uses Gaussian elimination with partial pivoting.
+**Inequalities** (`SolveInequality.scala`) are answered in the language itself — a
+`_Comparison`, an `or` of two, an `and` for a range, or `true`/`false` — so no solution-set type
+was needed.  Past the linear tier, a rational function is charted by sign over **the factors it
+is written with** (`scalar.factoredIn`): each factor's roots found alone, two factors' roots
+merged only when closer than their error bounds, the sign of an interval read from the
+factors' own roots, never from a value evaluated beside a root.  The roots of
+`(x - 1)*(x - 1.00001)` are exact in its factors and a cancellation in its expanded
+coefficients.  In exact mode an exact rational function is charted with no floating point at
+all (`ExactSignChart.scala`): real roots isolated by Sturm sequences on `BigInt`s, a rational
+root read as the fraction of smallest denominator in an interval narrow enough to prove it.
+
+**Linear systems** (`SolveSystem.scala`): over the rationals (or `Q(√d)` for surds of one
+radical) when every coefficient is exact, by Gaussian elimination with a pivot test relative
+to the largest entry otherwise; more equations than unknowns are solved when consistent —
+exactly, or by QR least squares after an SVD rank test, each equation checked against its own
+terms — and an inconsistent system declines naming the equation.
 
 ### Matrix decompositions (`_MatrixValue.scala`)
 
 | Decomposition | Algorithm | Reference |
 |---|---|---|
 | LU | Partial pivoting (Doolittle) | [Wikipedia — LU decomposition](https://en.wikipedia.org/wiki/LU_decomposition) |
-| QR | Modified Gram–Schmidt | [Wikipedia — QR decomposition](https://en.wikipedia.org/wiki/QR_decomposition) |
+| QR | Modified Gram–Schmidt; `None` is the rank test (a column dependent at `10·max(m,n)·ε` of the largest column norm) | [Wikipedia — QR decomposition](https://en.wikipedia.org/wiki/QR_decomposition) |
+| Cholesky | `A = L·Lᵀ`, symmetry and definiteness tested relative to the largest entry; its refusal is the convexity test `qp` builds on | [Wikipedia — Cholesky decomposition](https://en.wikipedia.org/wiki/Cholesky_decomposition) |
+| SVD | One-sided Jacobi (Hestenes) on the columns, certified against its own reconstruction; never `eig(AᵀA)`, which squares the condition number | [Wikipedia — Singular value decomposition](https://en.wikipedia.org/wiki/Singular_value_decomposition) |
 | Eigenvalues | Balancing, Hessenberg reduction and the Francis double-shift QR iteration (EISPACK `balanc`/`elmhes`/`hqr`); trailing 1x1 and 2x2 blocks solved directly | [Wikipedia — QR algorithm](https://en.wikipedia.org/wiki/QR_algorithm) |
 | Eigenvectors | Null-space RREF for each eigenvalue | [Wikipedia — Eigendecomposition](https://en.wikipedia.org/wiki/Eigendecomposition_of_a_matrix) |
 | Jordan | An exact matrix whose eigenvalues are all rational: the exact Jordan form, blocks included (chains from the null spaces of `(A − λI)ᵏ`). Otherwise the spectral decomposition (diagonalizable case); a defective numeric matrix stays symbolic | [Wikipedia — Jordan normal form](https://en.wikipedia.org/wiki/Jordan_normal_form) |
@@ -813,11 +995,21 @@ Closed-form tier recognises the linear shape `y' = a(t)·y + b(t)`:
 - **Variable coefficients**: integrating-factor method `μ = e^{−∫a dt}`.
   Reference: [Wikipedia — Integrating factor](https://en.wikipedia.org/wiki/Integrating_factor)
 
+A **separable** equation `y' = f(t)·g(y)` is separated and integrated, after an equilibrium
+check (`g(y₀) = 0` means `y ≡ y₀`, and the separated form would divide by zero), and the
+final equation is solved by a root-find bracketing outward from `y₀`, which selects the
+branch the initial condition lies on.
+
 Numeric fallback: classic 4th-order Runge–Kutta.
 Reference: [Wikipedia — Runge–Kutta methods](https://en.wikipedia.org/wiki/Runge%E2%80%93Kutta_methods)
 
 The step count scales with interval length so accuracy is maintained across arbitrarily
-long integration spans.
+long integration spans.  A vector system (`VectorODE.scala`) is integrated by RK4 with `n` and
+`2n` steps and answered only when the two agree — step doubling triples the work and turns a
+stiff problem's finite wrong number into a refusal.  The public `odeStep`/`odeSolve` are
+uncertified by design (the step is the caller's) and take the method as a visible argument:
+`euler`, `rk4`, or the adaptive
+[Dormand–Prince](https://en.wikipedia.org/wiki/Dormand%E2%80%93Prince_method) `rk45`.
 
 Linear **systems** (`SolveODESystem.scala`, tried first whenever `y0` is a column):
 `y' = A·y + b` is solved as `exp([[A, b], [0, 0]]·τ) = [[Φ, Γ], [0, 1]]`,
@@ -941,16 +1133,23 @@ precision, are the problem.
 | Gibbs phenomenon (why a truncated series overshoots at a jump) | [Wikipedia — Gibbs phenomenon](https://en.wikipedia.org/wiki/Gibbs_phenomenon) |
 | Pade approximant | [Wikipedia — Padé approximant](https://en.wikipedia.org/wiki/Pad%C3%A9_approximant) |
 
-`taylorSeries` folds
+`taylorSeries` builds
 
 ```
-Σ(k = 0 .. n)  f⁽ᵏ⁾(point) / k! · (v − point)ᵏ
+Σ(k = 0 .. n)  cₖ · (v − point)ᵏ
 ```
 
-over the **memoised** `deriveN`, so the k-th derivative reuses the (k−1)-th; each
-coefficient is instantiated at the centre with `substitute`, and `simplifyFully` collapses
-the `k = 0` term's `(v − point)⁰`.  The centre need not be numeric — expanding about a
-symbolic `a` gives a genuine polynomial in `(v − a)`.
+by **truncated power-series arithmetic** (`PowerSeries.scala`): every subexpression is carried
+as its first `n + 1` coefficients and combined by recurrences — the Cauchy product, series
+division, constant powers, `exp`/`ln`/`sin`/`cos` by the differential equations they satisfy,
+the inverse functions by integrating their algebraic derivatives — at `O(n²)` per node.
+Repeated differentiation, the textbook definition, is exponential in the order (the derivative
+of `tan` doubles in size each step), so it survives only as a per-subtree fallback for what the
+recurrences do not cover, held to a node budget measured on Node.  A coefficient is an
+expression folded at each step, so one engine serves numeric, exact and symbolic input, and a
+quotient that is `0/0` at the centre cancels its common power first (`sin(x)/x` is
+`1 − x²/6 + …`).  The centre need not be numeric — expanding about a symbolic `a` gives a
+genuine polynomial in `(v − a)`.
 
 `fourierSeries` is the **numeric** counterpart, and the contrast is instructive.  Taylor
 coefficients come from differentiation, which is symbolic and exact; Fourier coefficients
@@ -969,8 +1168,11 @@ error.  Two consequences a newcomer should expect rather than treat as bugs:
 
 ### Numerical stability
 
-Floating-point pitfalls the library has already been bitten by, worth recognising before
-adding a numeric routine:
+[Floating-point](https://en.wikipedia.org/wiki/Floating-point_arithmetic) pitfalls the library
+has already been bitten by, worth recognising before adding a numeric routine.  The general
+rule is that of [numerical stability](https://en.wikipedia.org/wiki/Numerical_stability): **the
+textbook algebraic form is usually the badly conditioned one, so prefer the form that never
+builds the intermediate quantity whose error dominates.**
 
 | Pitfall | Reference |
 |---|---|
@@ -1012,6 +1214,13 @@ scales like `‖M‖^(2n)`, so the fixed `1e-9` silently encoded an assumption a
 of a perfectly controllable two-state plant to `1e-12` and reported it uncontrollable.
 Controllability is invariant under that scaling; the threshold was not.
 
+A distance read off a map means nothing until the map's scale is known: two centimetres are a
+stroll on a street plan and a month's walk on a map of the world. A fixed threshold on a quantity
+that scales with the input is that distance read without the scale; the test must be relative to
+the terms the quantity is made of.
+
+![A single-panel cartoon at a mountain trailhead. A cheerful guide in a hiking hat holds up a small map of the whole world and points at a spot on it, while a smiling hiker with an enormous backpack and a walking stick listens; behind them a vast range of mountains stretches away to the horizon. The caption reads: "Only two centimetres. We'll be there by lunch."](art/developer-comic.jpg)
+
 The fix needed no new algorithm, only the recognition that one already existed:
 `qrDecompose` returns `None` exactly when its input is rank-deficient, so
 `Mᵀ.qrDecompose.isDefined` *is* the full-row-rank test (transposed because QR wants
@@ -1034,6 +1243,24 @@ moderate factors; with `B` in units of `1e-15` it reported a controllable plant 
 near `2e13`.  The threshold is now relative to the largest column norm, at `10·max(m, n)·ε` —
 a factor measured on collinear-as-typed data rather than chosen.  Reusing a kernel moves the
 question; it does not settle it.
+
+The same two questions have found the rest of the project's numeric defects, and the forms
+that replaced them are worth knowing before writing a new routine:
+
+| Do not | Use instead |
+|---|---|
+| `E[X²] − E[X]²` | two-pass variance |
+| `β = (XᵀX)⁻¹Xᵀy` | QR, `Rβ = Qᵀy` |
+| `2·(1 − cdf(\|t\|))`, `1 − erf(x)` | `2·cdf(−\|t\|)`, `erfc` as an upper incomplete gamma |
+| `\|pivot\| < 1e-12` | `\|pivot\| ≤ tol · max\|Aᵢⱼ\|` |
+| a certificate with a `1 +` floor (`slack / (1 + \|rhs\|)`) | each row's terms at its own variables' scales |
+| the roots of an expanded product | the roots of each written factor, merged only within their error bounds |
+| `disc ≤ 10⁻⁹·(b² + \|4ac\|)` for a double root | the discriminant against its rounding level, after scaling the coefficients to unit size |
+| sampling a limit at fixed offsets (`10⁻⁸`, `10¹⁰`) | samples beyond the smallest and largest scales written in the expression |
+
+**Where a numeric tier samples is a claim about the units as surely as what it compares
+against** — `limit(exp(-1e-20/x), x, 0, +)` once read `1.0` because its fixed offsets were
+wider than the feature.
 
 ### Exact arithmetic — the rational tier (`core/_Rational.scala`)
 
@@ -1062,7 +1289,23 @@ until the answer stops moving.
 and integer powers, with an `exact on | off` mode in the REPL (slice A); exact matrices and
 an unbounded factorial family followed (slice B); and the transcendentals are
 arbitrary-precision through spire (tier 2).  Off by default, so the `Double` path is
-unchanged.
+unchanged.  Four later pieces complete the picture:
+
+- **`_Surd`**, `a + b√d`, a [quadratic irrational](https://en.wikipedia.org/wiki/Quadratic_irrational_number)
+  kept exact: a quadratic's roots, a 2-norm and `stddev` come back exact, and `det`/`inv`/`lu`
+  run over `Q(√d)` through one set of kernels written over a field (`core/ExactField.scala`), of
+  which the rational kernels are the `Q` instance.  Only one radical is carried; two that do not
+  combine fall back to the working precision.
+- **Named constants as symbols** (`_Constant`): in exact mode `pi/2` stays `pi/2`, and
+  `sin(pi/6)` is `1/2`, rather than a 30-digit reading of `π`.
+- **`Environment.exactMode`**: the session's mode reaches `eval`, so a pass working on letters
+  alone (`derive(cos(x), x)`) builds exact constants.
+- **Readings of grid points** (`core/Readings.scala`): a value that is an integer only as a
+  working-precision reading (`(3^(1/3))^3`) is that integer to `floor`, `round`, `mod`, `step`
+  and a summation bound, decided by reading the expression again at twice the precision and
+  seeing it move towards the integer.
+
+The way back from a decimal is `rationalize(x)`, asked for and never automatic.
 
 #### The irrational engine, and why it is eager
 
@@ -1153,6 +1396,8 @@ and matches a `_Rational` as well, reading it as a `Double`:
 def unapply(e: _Expression): Option[Double] = e match
   case n: _Number   => Some(n.d)
   case r: _Rational => Some(r.toDouble)
+  case s: _Surd     => Some(s.toDouble)
+  case b: _Based    => Some(b.value)
   case _            => None
 ```
 
@@ -1166,8 +1411,10 @@ missed opt-in degrades a result to the `Double` behaviour it already had, never 
 wrong one.  And it cannot disturb existing code at all — outside exact mode no `_Rational` is
 ever constructed, so the extra arm is unreachable.
 
-The cost is that ordering became load-bearing in the four arithmetic operations and the
-fourteen functions, which is exactly the kind of invariant that rots.  `ExactModeTest` pins
+The cost is that ordering became load-bearing in the four arithmetic operations and every
+function, which is exactly the kind of invariant that rots.  For the one-argument functions it
+is now written once: each evaluates through `_Function.evalUnary`, whose arm order (exact, then
+real, dense matrix, complex, symbolic matrix, interval) a new function cannot get wrong.  `ExactModeTest` pins
 it from the outside: *turning exact mode on must not make any expression less reducible, and
 must not change any number it produces.*  Both bugs above were found by that test, not by
 reading the code.
@@ -1238,8 +1485,11 @@ implementations it needs cost twenty lines.
 ### `Option` not `null`
 
 `null` must never appear in Scala code.  Wrap nullable Java APIs at the boundary:
-`Option(javaMap.get(k))`, `Option(...).getOrElse(...)`.  The commit hooks fail on any
-`null` usage in Scala files.
+`Option(javaMap.get(k))`, `Option(...).getOrElse(...)`.  The IDE's commit inspections fail on
+any `null` usage in Scala files.  The rule earns its keep on paths a live run never reaches:
+the REPL long read a JLine key map unwrapped, and only a stub could provoke the
+crash — an unwrapped `get` is a latent failure whether or not today's callers trigger it, and
+degrading (a REPL without Greek chords) beats failing to start.
 
 ### `Option` accessors
 
@@ -1252,10 +1502,62 @@ implementations it needs cost twenty lines.
 `.toList` on a value already typed as `List` is flagged and fails the push hooks.  Check
 the static type before adding any `.toXxx` call.
 
-### Tail recursion
+### Tail recursion and depth
 
 Long recursions over potentially large expression trees should be `@annotation.tailrec`.
-Example: `flattenSum` in `Solve.scala` uses an explicit accumulator pattern.
+Example: `flattenSum` in `Solve.scala` uses an explicit accumulator pattern.  A walker that
+cannot be tail-recursive is bounded instead: every tree the library accepts or builds is held
+to `core.MaxExpressionDepth = 200`, the depth at which Node's `simplify` was measured to
+overflow its [stack](https://en.wikipedia.org/wiki/Stack_overflow) (between 250 and 300).
+Depth, not nesting, is what a walker pays for — a flat sum of 300 terms is a 300-deep left
+spine.  Measure such a limit with fresh names: `simplify` and `derive` are memoised, so a chain
+extending one already walked hits the cache part-way down and flatters the figure.
+
+### Binary compatibility
+
+The published modules are checked by MiMa on every push, so a patch release cannot break a
+compiled consumer.  Four habits keep ordinary changes additive:
+
+- **A new parameter is an overload, never a defaulted parameter** on a published method: a
+  default changes the method's signature and removes the old one.
+- **A new obligation is a trait mixed in, never an abstract member** on a published class.
+- **A published record is never widened**: a new field on a case class is a break, so the new
+  data arrives as a new node or an accessor beside it (`Session.requestedSampleCount` beside
+  `Session.Samples`; `_RidgeRegress` beside `_Regress`).  A set meant to grow is a non-case
+  class (`Limits`), so a new member is additive.
+- **Moving a top-level `def` or `val` to a differently named file is a binary change in
+  Scala 3**: top-level members compile into a synthetic class named after the file
+  (`Repl$package`).  Members private to a class or object are invisible to MiMa, so moving them
+  is free — read the visibility before costing a split.
+
+### Platform rules (Scala.js)
+
+The library and the REPL run the same source on the JVM and in
+[JavaScript](https://en.wikipedia.org/wiki/JavaScript), and must answer the same on both.  The
+traps are all of one shape — code that compiles on both platforms and diverges at run time:
+
+- **Render a `Double` through `_Number.render`, never by interpolation.**  Scala.js renders it
+  the JavaScript way (`1` for `1.0`, `0.00003` for `3.0E-5`), and naming the Java method does
+  not help.  Printed text is what `:save` writes and the round trip re-parses, so this is a
+  correctness rule; a test expectation built with `s"${d}"` is platform-dependent too.
+- **Never convert a `Double` with `new java.math.BigDecimal(d)`**: Scala.js's emulation answers
+  a wrong, positive value for a negative `Double` past about `2⁶³`.  Use
+  `_Rational.fromDouble`, which reads the IEEE bits.
+- **A [regular expression](https://en.wikipedia.org/wiki/Regular_expression) lookbehind is not
+  portable.**  Scala.js refuses one when the pattern is first compiled, at run time, so a
+  lookbehind in a shared `val` passes every JVM suite and breaks the browser.  Lookahead is
+  fine; do the lookbehind's work outside the pattern.
+- **A limit is set by the shallowest or slowest platform, and stays uniform**: stack depths and
+  time budgets are measured on Node.  A platform-specific limit would make an expression that
+  works on the JVM fail in the browser.
+- **Hand-roll what a platform library might not support uniformly**: the share-link encoder
+  builds UTF-8 from code points rather than trusting a charset, and `_Surd` has its own integer
+  square root because Scala.js has no `BigInteger.sqrt`.
+- **A Scala.js test may not assign to a bare global**: the linker's output is strict-mode, where
+  that is a `ReferenceError`; go through `globalThis`.
+- **A `@main` may not be named after an object in its package** that differs only in case:
+  the two class files collide on a case-insensitive file system, and the next compilation fails
+  against an object that plainly has the member.
 
 ### Comments
 
@@ -1305,42 +1607,45 @@ for the full documentation convention.
 
 ## How to add a new AST node
 
-Follow these steps using `_Heaviside` as a worked example.
+Follow these steps using the hyperbolic sine, `Sinh`, as a worked example.
 
 ### Step 1 — Define the case class
 
-Place it in the appropriate package file.  Simple unary functions go in `_Function.scala`:
+A one-argument function goes in `scalar/_Function.scala`, extends `_Function`, mixes in
+`NamedFunction` (which supplies `toString` as `name(arg)`), and evaluates through `evalUnary`:
 
 ```scala
-/** Unit step function.  Evaluates to 1 when `a ≥ 0`, 0 otherwise.
- *  Stays symbolic when `a` contains free variables.
- *
- *  @param a the argument expression
- */
-case class _Heaviside(a: _Expression) extends _Expression:
-  override def eval(env: Environment): Either[_Expression, _Value] =
-    a.eval(env) match
-      case Right(_Number(d)) => Right(_Number(if d >= 0.0 then 1.0 else 0.0))
-      case result            => Left(_Heaviside(result.toExpression))
+/** The hyperbolic sine `sinh(e)`.  Entire; accepts `_MatrixValue` and `_Complex` arguments. */
+case class Sinh(e: _Expression) extends _Function with NamedFunction:
+  override def name: String = "sinh"
+  override def children: List[_Expression] = List(e)
+  override def rebuild(c: List[_Expression]): _Expression = Sinh(c.head)
 
-  override def children: List[_Expression] = List(a)
-  override def rebuild(c: List[_Expression]): _Expression = _Heaviside(c.head)
-  override def toString: String = s"step($a)"
+  /** Entire; its rational zero is built exact. */
+  override protected def exactKernel: Option[_Rational => Option[Real]] =
+    Some(r => Some(if r.isZero then Real.zero else sinhR(r)))
+
+  override def eval(env: Environment): Either[_Expression, _Value] =
+    evalUnary(e, env)(x => realAny(math.sinh(x)), _Complex.sinhc)
 ```
+
+`evalUnary` takes the real kernel (`None` where the function is undefined, so the node stays
+unevaluated), an optional complex kernel and an optional exact arm, and supplies the rest: an
+exact argument goes to the exact arm or to `exactKernel` at the working precision **before** the
+real arm (the widening-extractor rule), a dense matrix is mapped element-wise, a symbolic matrix
+cell by cell, an interval through `core._Interval` where it has a rule.  Further hooks —
+`surdKernel`, `constantValue` — are concrete members with empty defaults, so a node overrides
+only what it has.  A node of another shape (a binder, several arguments, a matrix result)
+extends `_Expression` or `_Functional` directly and writes its own `eval`; the unit step
+`_Heaviside` in `core` is such a hand-written node.
 
 ### Step 2 — Add a parser rule
 
-In `Parser.scala`, add a combinator inside the `function` parser:
+In `Parser.scala`, add an alternative to the `function` production and the word to
+`ReservedWords` (see [The parser](#the-parser)):
 
 ```scala
-def heaviside: Parser[_Expression] =
-  "step(" ~> expr <~ ")" ^^ { e => _Heaviside(e) }
-```
-
-Wire it into `function`:
-
-```scala
-def function: Parser[_Expression] = heaviside | exp | ln | ...
+"sinh("  ~> guardedExpr <~ ")"   ^^ Sinh.apply   |
 ```
 
 ### Step 3 — Handle it in algorithm modules
@@ -1353,15 +1658,24 @@ unchanged (fixpoint = stays symbolic).
 - `IntegralRules.scala` — add the antiderivative as a table rule (preferred), or a compiled
   arm in `Integrate.scala` when it needs a recursion or an algorithm.
 - `Compile.scala` — add a compilation rule if numeric sampling should work.
+- `scalar/Domain.scala` — the function's domain requirement, if it has one, so `domain` and
+  `differentiable` report it.
+- `latex/ToLatex.scala` — its notation; without a rule it falls back to `\mathrm{…}`, correct
+  but plain.
+- `cli.Conventional` — only if the node prints infix without its own brackets.
+- `docs/src/cheatsheet.md` — a row, whose *Result* cell `docs/test` executes.
 
 ### Step 4 — Add tests
 
 Add test cases to the most relevant test file.  For a new function the usual coverage is:
-- Constant-folding (each branch of `eval`)
+- Constant-folding (each branch of `eval`, the exact arm included)
 - Symbolic round-trip (`parse → toString → parse`)
 - Derivative (if defined)
 - Integral (if defined)
 - Sampling (if compilable)
+
+The suites run on the JVM and on Node, so a platform divergence fails there rather than in a
+browser.  A case that drives a `Session` goes in `repl/src/test`.
 
 ---
 
@@ -1687,3 +2001,34 @@ forks, whose tokens are read-only — the same privilege split `release.yml` mak
 And it submits **everything**, with no `modules-ignore`: narrowing it to the published modules
 would mean a hand-maintained list of exclusions that a new module must be remembered into,
 which is the drift `Files.GuardedRoots` exists to prevent.
+
+---
+
+## Releasing
+
+A release is a tag and nothing else: `git tag N.N.N && git push origin N.N.N` triggers
+`.github/workflows/release.yml`, and sbt-dynver derives the version from the tag, so the tag and
+the artifacts cannot disagree.  In order:
+
+1. **Write the release's section in `CHANGELOG.md` first**, as `## <version>` or
+   `## <version> - <date>`.  `release.yml` reads the file at the tagged commit; a missing section
+   degrades to auto-generated notes, since by then the artifacts are already on Central.
+2. **Pick the number from MiMa's verdict**, not in advance: `sbt mimaReportBinaryIssues` green
+   means the release may be a patch ([semantic versioning](https://en.wikipedia.org/wiki/Software_versioning#Semantic_versioning),
+   `early-semver`); an intended break means a minor, with its reason filed in
+   `mimaBinaryIssueFilters`.  Moving the JDK floor is a break MiMa cannot see and costs at least a
+   minor too.
+3. **Update the version in `README.md` by hand** — it hardcodes it in three places, the one site
+   that can drift; `getting-started.md` uses `@VERSION@`.
+4. Run `sbt osvPlugins` by hand, which asks osv.dev about the build's own plugin tree (never run
+   in CI).
+5. Tag and push.  `release.yml` publishes the three modules to Maven Central, then a separate job
+   with no access to the signing key creates the GitHub Release from the changelog section and
+   attaches `leonardo-app-<version>.zip` (the browser REPL) and `leonardo-mcp-<version>.jar`.
+6. **Once the release resolves from Central, bump `mimaBaseline` in `build.sbt` in a separate
+   commit** — a baseline naming a version Central does not serve yet turns `ci.yml` red.
+
+**A maintenance release is cut from a branch** `release/<major>.<minor>.x`, created at the last
+release's tag: tag the release on that branch, then **merge** the branch into `main` (a merge,
+not a cherry-pick, so later patches merge the same way).  `pages.yml` deploys from `main` only,
+so a branch release reaches Central and its GitHub Release but not the site until the merge.

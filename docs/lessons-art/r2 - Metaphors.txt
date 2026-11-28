@@ -1,0 +1,103 @@
+R2 - Expressions and free variables
+Lesson file: docs/src/lessons/r2.md
+Side material for the lesson's comic. Nothing here is published.
+
+CONCEPTS THE LESSON TEACHES
+
+- A name you have not defined is a free variable, and an answer containing one is an ordinary
+  answer, not an error: x + 1 stays x + 1, ready to become a number when x is given.
+- Answers are printed fully parenthesised because every answer is valid input: you can paste
+  it back at the prompt and get the same expression.
+- simplify applies structural rules and expand multiplies out; neither produces a normal form,
+  and simplify does not collect 2x + 3x.
+- Trap 1: a space between two names is load-bearing. theta phi is a product of two variables;
+  thetaphi is one variable.
+- Trap 2: a function name the grammar does not know becomes a variable. sqrt(x) parses as the
+  free variable sqrt multiplied by x; the REPL warns when a name is written like a call. The
+  square root is written x^(1/2).
+
+The lesson's central idea is the first: an unknown name is a placeholder, not a mistake.
+
+THREE METAPHORS
+
+A. The invitations with a blank line  [GENERATED]  (idea: a free variable is a placeholder)
+   A printer proudly hands over a stack of party invitations whose name line is left blank.
+   Why faithful: the invitations are finished and usable; the one thing not yet known is left
+   as a space to be filled in later, and filling it in turns each card into a particular one,
+   as binding x turns x + 1 into a number. The blank is part of the design, not a defect.
+   Caption: "No name yet? I left room for one."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A small print shop with an old printing press at the back. On the left,
+   behind a wooden counter, a cheerful printer in an ink-stained apron proudly holds up one
+   large party invitation card decorated with balloons and a few wavy lines, and across the
+   middle of the card a long empty blank line where a guest's name will be written later.
+   Beside him on the counter stands a tall stack of identical cards, each with the same empty
+   blank line. On the right, a customer holding a fountain pen beams at the card, ready to
+   fill in names. The printer is speaking. Below the panel, a typewritten caption, spelled
+   exactly: "No name yet? I left room for one." All characters smile; the one speaking has the
+   mouth open. Muted colours, a wide frame, a plain background, a very cartoonish appearance,
+   and no other text in the image.
+
+B. The new waiter and the grate cheese  (idea: an unknown function name becomes a variable)
+   A customer's note asks for "grate cheese"; the new waiter, who does not know the verb,
+   serves a fireplace grate beside a wedge of cheese, quite satisfied.
+   Why faithful: a word he does not know as an action is read as one more thing set beside
+   the other, without a word of complaint, exactly as sqrt(x) is read as a variable named
+   sqrt multiplied by x. The order arrives, valid, and wrong.
+   Caption: "Grate cheese, sir: one grate, one cheese."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A small restaurant. On the left, a diner sits at a table with a plate of
+   spaghetti, holding up a small handwritten note. On the right, a young waiter in a white
+   jacket proudly sets down on the table, beside the spaghetti, a black iron fireplace grate,
+   and next to it a whole wedge of yellow cheese on a board. The waiter is speaking. Below the
+   panel, a typewritten caption, spelled exactly: "Grate cheese, sir: one grate, one cheese."
+   All characters smile; the one speaking has the mouth open. Muted colours, a wide frame, a
+   plain background, a very cartoonish appearance, and no other text in the image.
+
+C. The secretary who reads back every bracket  (idea: an answer is valid input)
+   A secretary reads a dictated sentence back aloud, saying "open bracket" and "close
+   bracket" each time, so the boss could dictate it again word for word.
+   Why faithful: the read-back is the exact text that reproduces what was dictated, brackets
+   included; Leonardo's fully parenthesised answer is likewise the exact input that rebuilds
+   the same expression. It looks fussy because it leaves nothing to be guessed.
+   Caption: "Open bracket, open bracket... shall I go on?"
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. An old-fashioned office. On the right, a secretary with spectacles sits very
+   upright at a desk, reading aloud from a shorthand notepad and tracing curved brackets in
+   the air with one finger. On the left, her boss leans back in a leather chair with his eyes
+   closed and his hands folded, patiently listening. The secretary is speaking. Below the
+   panel, a typewritten caption, spelled exactly: "Open bracket, open bracket... shall I go
+   on?" All characters smile; the one speaking has the mouth open. Muted colours, a wide
+   frame, a plain background, a very cartoonish appearance, and no other text in the image.
+
+GENERATED
+
+Option A, saved as "r2 - Comic.png". Outcome: good, first attempt. The printer holds up a
+card whose middle is one empty line, the stack beside him shows the same line on every card,
+and the customer stands ready with a fountain pen. Plain rather than funny; B is the funnier
+option and the one to try if a second picture is wanted for Trap 2.
+Placed in r2.md, section "A name you have not defined is not an error", at the end of the
+section; web copy art/r2-comic.jpg.
+
+Second picture: option B, saved as "r2 - Comic 2.png" (seed 29, 16:9, prompt as above with
+the diner made a moustached gentleman, the grate "heavy black iron ... with bars and a
+little soot", the note card blank and "no other text" extended to it). It teaches a different
+concept from the first - Trap 2, an unknown function name read as a variable, the silent
+wrong answer the library otherwise declines everywhere. First attempt (seed 11) rejected: the
+diner was a woman, so the caption's "sir" did not fit, and the note carried gibberish lines.
+Second attempt good: the caption is spelled correctly, the note is blank, the grate reads as
+a fireplace grate beside the cheese. Placed in r2.md, section "Trap 2 - an unknown function
+name becomes a variable", after "That is sqrt * 9"; web copy art/r2-comic-2.jpg.
+
+WHAT THE PICTURE MUST TEACH
+
+A name nobody has defined is not an error: it is a placeholder in a perfectly good answer,
+the way a blank line is part of a printed invitation. Everything that can be done without
+the name is already done; the name is filled in later, and only then does the answer become
+one particular value. The lesson's text states the same idea, so the picture supports it and
+never carries it alone.
+
+Check the generator's terms of use before publishing anything it produces.

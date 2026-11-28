@@ -1,0 +1,95 @@
+L4 - Building trees without the parser
+Lesson file: docs/src/lessons/l4.md
+Side material for the lesson's comic. Nothing here is published.
+
+CONCEPTS THE LESSON TEACHES
+
+- A program that generates mathematics should build the expression tree directly from its
+  node classes, not write a string and hand it to the parser. The parser is for text you did
+  not write; a generated tree cannot fail to parse, because it never was text.
+- The atoms are _Number, _Variable and the other values; Sum, Product, Ratio and Power are
+  binary nodes, so a long sum is a chain of them.
+- Printing is fully parenthesised so the output re-parses to the same tree:
+  parse(e.toString) == e is the cheapest test of a generated tree.
+- Functions and binders are nodes too; a binder (the variable of a derivative or integral)
+  takes a _Variable, which the compiler enforces.
+- _Derivative(e, x) is the derivative as an unevaluated tree; derive(e, x) computes it.
+  Syntax adds method-call sugar for the algorithms; nothing gives expressions arithmetic
+  operators.
+- Generating from data is the point: a coefficient vector, a list of roots, a row per term.
+  expand multiplies out and collects; normalize(v) orders the result as a polynomial in v.
+- A constant the algorithm invents carries a tier: use _Rational.literalLike when the input
+  may be exact, or the result is silently demoted to a decimal.
+
+The central idea: hold the pieces, hand over the pieces - not a description of them.
+
+THREE METAPHORS
+
+A. The note about the salt  [GENERATED]  (idea: build the node, not a string)
+   At dinner, a man holding the salt shaker solemnly hands his neighbour a written note
+   instead; she laughs and points at the salt in his hand.
+   Why faithful: a program that has the pieces of an expression in hand and writes them into
+   a string for the parser to rebuild is passing a note about the salt: a detour through text
+   that adds a chance to be misread (precedence, spacing, an unknown name) and gains nothing.
+   Building the node is handing over the salt.
+   Caption: "You're holding the salt. Hand me that, not a note about it."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A family dinner table set with plates of food. On the left, a man holds a
+   glass salt shaker firmly in one hand and, with the other hand, solemnly passes a paper
+   napkin with a few scribbled lines on it to the woman sitting right next to him. On the
+   right, the woman, her empty hand held out, laughs and points at the salt shaker in his
+   hand. The woman is speaking. Below the panel, a typewritten caption, spelled exactly:
+   "You're holding the salt. Hand me that, not a note about it." All characters smile; the
+   one speaking has the mouth open. Muted colours, a wide frame, a plain background, a very
+   cartoonish appearance, and no other text in the image.
+
+B. The train coupled two by two  (idea: the operations are binary)
+   A child builds a long toy train in which every coupling joins exactly two cars.
+   Why faithful: Sum and Product take exactly two operands, so a + b + c + d is a chain of
+   binary nodes, as a long train is a chain of two-car couplings; generating a sum from a list
+   is coupling the next car on, one at a time.
+   Caption: "Every hook holds two. That's how it gets long."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A living-room floor. A small child kneels and hooks one more wooden toy
+   carriage onto the end of a very long toy train that winds across the whole rug, each
+   carriage joined to the next by one small hook. On the right, a parent sits in an armchair
+   with a newspaper, smiling down at the train. The parent is speaking. Below the panel, a
+   typewritten caption, spelled exactly: "Every hook holds two. That's how it gets long." All
+   characters smile; the one speaking has the mouth open. Muted colours, a wide frame, a
+   plain background, a very cartoonish appearance, and no other text in the image.
+
+C. The bead necklace from a list  (idea: generating an expression from data)
+   A child threads a necklace by reading a list of colours, one bead per line.
+   Why faithful: a program walks its data (coefficients, roots) and adds one node per item,
+   as the child adds one bead per line; the necklace is produced by the list, not drawn by
+   hand.
+   Caption: "I don't design it. The list does."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A kitchen table covered with little bowls of coloured beads. On the left, a
+   small girl threads a bead onto a long string, her eyes on a strip of paper beside her
+   showing a column of coloured dots. On the right, her grandfather, wearing the finished
+   necklace of colourful beads around his neck, beams. The girl is speaking. Below the panel,
+   a typewritten caption, spelled exactly: "I don't design it. The list does." All characters
+   smile; the one speaking has the mouth open. Muted colours, a wide frame, a plain
+   background, a very cartoonish appearance, and no other text in the image.
+
+GENERATED
+
+Option A, saved as "l4 - Comic.png". Outcome: good, first attempt. The man holds the salt
+shaker up in one hand and hands over the scribbled note with the other; the woman laughs and
+points at the shaker.
+Placed in l4.md, section "Why not just build a string?", at the end of the section, after "the
+parser exists for text you did not write"; web copy art/l4-comic.jpg.
+
+WHAT THE PICTURE MUST TEACH
+
+When your program already holds the pieces of an expression, build the tree from them
+directly. Writing them into a string and parsing it back is a note about the salt: a detour
+that can only add mistakes - a misplaced bracket, a misspelt name - and never adds anything.
+The lesson's text states the same idea, so the picture supports it and never carries it
+alone.
+
+Check the generator's terms of use before publishing anything it produces.

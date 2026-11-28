@@ -1,0 +1,98 @@
+L6 - The calculus API
+Lesson file: docs/src/lessons/l6.md
+Side material for the lesson's comic. Nothing here is published.
+
+CONCEPTS THE LESSON TEACHES
+
+- derive, integrate, simplify, expand and normalize all have the same shape: expression in,
+  expression out. No environment and no Either; they transform trees, they do not evaluate
+  them.
+- Derivatives and integrals come back untidy; derive then simplifyFully is the usual pair,
+  and derive is memoised, so repeating it is free.
+- The give-up convention: when derive or integrate has no rule, it returns the unsolved node
+  itself (an _Integral or _Derivative still inside the result). Nothing throws and nothing
+  returns None, so the caller must check - with a short traversal over children, the same one
+  the library uses to guard its own series expansions.
+- integrate yields an antiderivative, with no + C; differentiating the result back and
+  comparing numerically is the cheapest test of it (comparing trees with == is not, since two
+  equal functions can be different trees).
+- simplify is structural: no common-factor cancellation, no evaluation of functionals, no
+  knowledge of bindings. Use eval when you want the arithmetic done.
+- expand multiplies out and collects; normalize(v) orders the result as a polynomial in v;
+  collect(v) gives the coefficient vector as an Option, the one refusal here that is not a
+  node.
+
+The central idea: a refusal comes back looking like a result, so you must look inside.
+
+THREE METAPHORS
+
+A. The lunchbox that came home full  [GENERATED]  (idea: the give-up convention)
+   A mother opens her son's lunchbox after school: the sandwich, the apple and the biscuit are
+   exactly as she packed them.
+   Why faithful: the box comes home either way and looks the same from outside; only opening
+   it shows whether anything was done. An integral that integrate could not solve comes back
+   inside the result just as it went in, with no exception and no None - the caller has to
+   look (traverse) to find it.
+   Caption: "It came home just as it left. You only find out if you open it."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A family kitchen in the afternoon. On the table in the middle, an open child's
+   lunchbox: inside it, a neat sandwich still wrapped, a whole shiny apple and a biscuit, all
+   exactly as they were packed that morning, untouched. On the right, a cheerful mother leans
+   over the open lunchbox, holding its lid. On the left, her small son has just come home from
+   school, his satchel still on his back and grass stains on his knees, and smiles
+   innocently. The mother is speaking. Below the panel, a typewritten caption, spelled
+   exactly: "It came home just as it left. You only find out if you open it." All characters
+   smile; the one speaking has the mouth open. Muted colours, a wide frame, a plain
+   background, a very cartoonish appearance, and no other text in the image.
+
+B. The mechanic's leftover parts  (idea: answers come back untidy; tidy them)
+   A mechanic returns a car that runs perfectly, with a neat heap of spare washers and screws
+   on the passenger seat.
+   Why faithful: derive's raw answer is correct but cluttered - factors of 1, terms of 0,
+   nested brackets - and simplifyFully is the tidying pass. Nothing is wrong, only untidy.
+   Caption: "It runs. Tidying is extra."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A garage forecourt. In the middle, a small car with its engine humming, and on
+   its passenger seat a neat little pile of leftover screws, washers and one spring. On the
+   right, a cheerful mechanic in overalls hands the car keys to the owner. On the left, the
+   owner peers through the window at the pile on the seat. The mechanic is speaking. Below
+   the panel, a typewritten caption, spelled exactly: "It runs. Tidying is extra." All
+   characters smile; the one speaking has the mouth open. Muted colours, a wide frame, a
+   plain background, a very cartoonish appearance, and no other text in the image.
+
+C. Checking a division by multiplying back  (idea: test an antiderivative by differentiating)
+   A child shares out sweets; the teacher checks by multiplying the share back, not by
+   comparing the child's working with the answer book's.
+   Why faithful: an antiderivative is checked by differentiating it and comparing values with
+   the integrand, because two correct answers can be written differently; comparing the
+   working symbol by symbol would reject a correct one.
+   Caption: "Don't compare the working. Put it back together and count."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A classroom. On a desk, small piles of sweets laid out in equal heaps. On the
+   left, a proud child points at the heaps. On the right, a cheerful teacher sweeps all the
+   heaps back together into one big pile with her hands, counting with her eyes. The teacher
+   is speaking. Below the panel, a typewritten caption, spelled exactly: "Don't compare the
+   working. Put it back together and count." All characters smile; the one speaking has the
+   mouth open. Muted colours, a wide frame, a plain background, a very cartoonish appearance,
+   and no other text in the image.
+
+GENERATED
+
+Option A, saved as "l6 - Comic.png". Outcome: good, first attempt. The open lunchbox shows
+the untouched sandwich, apple and biscuit; the mother holds the lid, the boy with a grass-
+stained shirt smiles innocently.
+Placed in l6.md, section "The give-up convention", after the paragraph ending "a fixpoint
+rather than a failure"; web copy art/l6-comic.jpg.
+
+WHAT THE PICTURE MUST TEACH
+
+When derive or integrate cannot do its job, it does not throw and does not return "nothing":
+it hands back the unsolved node, inside an answer that looks like any other. Like a lunchbox
+that comes home full, you only know by opening it - a short traversal looking for an
+unsolved integral or derivative. The lesson's text states the same idea, so the picture
+supports it and never carries it alone.
+
+Check the generator's terms of use before publishing anything it produces.

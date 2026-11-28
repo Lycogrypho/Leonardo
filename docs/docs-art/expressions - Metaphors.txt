@@ -1,0 +1,78 @@
+Expressions & Evaluation
+Page file: docs/src/expressions.md
+Side material for the page's comic. Nothing here is published.
+
+CONCEPTS THE PAGE TEACHES
+
+- The expression hierarchy; the dual eval model (Right of a value, Left of an expression).
+- Free variables and named constants (symbols, not decimals).
+- Exact arithmetic: a literal read as written; + - * / and integer powers on rationals stay
+  rational; square roots as exact surds; other irrationals carried to the working precision.
+- Integer parts, simplification, expansion, environment and precision, intervals.
+
+The central idea chosen: an exact value is the quantity itself, a decimal is a close reading
+of it. (The dual eval model was already pictured by R1 and L2.)
+
+THREE METAPHORS
+
+A. The pizza in thirds  [GENERATED]  (idea: exact rational versus decimal)
+   Three friends share a pizza; the waiter cuts it with a ruler into pieces of 0.333, and a
+   thin sliver is left on the tray.
+   Why faithful: three thirds are exactly the whole, three times 0.333 is not; the decimal is
+   close enough for most purposes and still never the whole, which is what the exact tier
+   keeps.
+   Caption: "Three pieces of 0.333, as ordered. The sliver is on the house."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A small pizzeria table. In the middle of the table, an open round pizza tray: it
+   is empty except for one extremely thin strip of pizza, no wider than a pencil, left lying
+   along the edge of the tray. On the left, three friends sit side by side, each happily
+   holding one large slice of pizza. On the right, a cheerful waiter in a white apron stands by
+   the table holding a long wooden ruler in one hand and a pizza cutter in the other. The
+   waiter is speaking. Below the panel, a typewritten caption, spelled exactly: "Three pieces
+   of 0.333, as ordered. The sliver is on the house." All characters smile; the one speaking
+   has the mouth open. Muted colours, a wide frame, a plain background, a very cartoonish
+   appearance, and no other text in the image.
+
+B. The symbol on the door  (idea: named constants stay symbols)
+   A sign painter writes the house number as a word, not as a rounded figure.
+   Why faithful: pi stays pi in exact mode, and is read as a number only where one is needed.
+   Rejected: it needs lettering in the image, which the style forbids.
+   Caption: "I paint what it is. You can measure it later."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A painter on a ladder paints a large Greek letter pi on a shop sign, while a
+   customer below holds up a tape measure. The painter is speaking. Below the panel, a
+   typewritten caption, spelled exactly: "I paint what it is. You can measure it later." All
+   characters smile; the one speaking has the mouth open. Muted colours, a wide frame, a plain
+   background, a very cartoonish appearance, and no other text in the image.
+
+C. The two jugs  (idea: working precision versus display precision)
+   A barman measures with a lab cylinder but serves in a tankard with one mark.
+   Why faithful: the computation is carried to thirty digits, the display shows five.
+   Caption: "Measured to the drop. Served to the line."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A pub counter. On the right, a cheerful barman carefully pours from a tall
+   laboratory measuring cylinder into a plain tankard with a single line on it. On the left, a
+   customer waits with a coin. The barman is speaking. Below the panel, a typewritten caption,
+   spelled exactly: "Measured to the drop. Served to the line." All characters smile; the one
+   speaking has the mouth open. Muted colours, a wide frame, a plain background, a very
+   cartoonish appearance, and no other text in the image.
+
+GENERATED
+
+Option A, saved as "expressions - Comic.png". Outcome: good on the second attempt (seed 29).
+The first (seed 11) left a full-size slice in the box, which read as a fourth portion rather
+than a sliver; the second shows a pencil-thin strip on an empty tray, the waiter with ruler
+and cutter. Caption spelled correctly. Placed in expressions.md, section "Exact arithmetic",
+after its first paragraph; web copy art/expressions-comic.jpg.
+
+WHAT THE PICTURE MUST TEACH
+
+An exact rational is the quantity itself, so exact pieces add back to exactly the whole; a
+decimal is a reading, close but never the whole, and the difference is what the exact tier
+exists to keep. The page's text states the same idea, so the picture supports it and never
+carries it alone.
+
+Check the generator's terms of use before publishing anything it produces.

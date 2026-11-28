@@ -11,6 +11,15 @@ nav_order: 7
 *New to solving at the prompt? **[R5 — Equations](lessons/r5.md)** walks through `solve` and
 its answers in one short lesson. This page is the reference.*
 
+**A relation is an expression like any other, and `solve` answers in the language.** `x = 2*x + 1`
+is an [equation](https://en.wikipedia.org/wiki/Equation) node, `x^2 > 4` an
+[inequality](https://en.wikipedia.org/wiki/Inequality_(mathematics)); both evaluate to `true` or
+`false` once their sides are concrete, and stay symbolic otherwise. `solve(relation, x)` returns
+the solution set written as relations — `x = 2`, a row of them for several roots, `x < -2 or x > 2`
+for an inequality — and leaves the call unevaluated when it cannot give the whole set: a root list
+that could be missing a root is either completed, annotated as partial, or not given. Assignment
+is `:=`; a bare `=` is always a relation.
+
 ```scala mdoc:silent
 import it.grypho.scala.leonardo.core.*
 import it.grypho.scala.leonardo.scalar.*
@@ -19,6 +28,12 @@ import it.grypho.scala.leonardo.parser.Parser
 
 val x = _Variable("x")
 val env = new Environment()
+```
+
+```scala mdoc:invisible
+// BUILD-TIME SCAFFOLDING: executes the REPL transcripts below, so they are the REPL's own output.
+import it.grypho.scala.leonardo.docs.Lesson
+val lesson = Lesson()
 ```
 
 ## Equations
@@ -46,6 +61,11 @@ Equations with free variables stay symbolic:
 eq1.eval(env)
 ```
 
+Two **exact** values are equal when they agree to the working precision rather than exactly,
+because every irrational in the exact tier is a reading at that precision: `(2^(1/2))^2 == 2` is
+`true` in exact mode, and the REPL notes when the working precision, not exact equality, decided.
+Matrices compare cell by cell under the same rules.
+
 ### Equality check (`==`)
 
 `_EqualityCheck` has the same semantics as `_Equation` but is not accepted by
@@ -55,10 +75,29 @@ eq1.eval(env)
 Parser.parse("x^2 == x * x").get.eval(envX3)
 ```
 
+### Comparisons
+
+`<`, `>`, `<=`, `>=` and `!=` build `_Comparison` nodes, which reduce to `true` or `false` and
+compose with `and`, `or` and `not` like any truth value. They use the same tolerance as `=`, so
+exactly one of `<`, `==` and `>` holds for any two real numbers. They do not chain — `0 < x < 1`
+is a parse error; write `0 < x and x < 1` — and complex numbers and matrices have no order, so a
+comparison of them stays as written (`!=` still answers).
+
+```scala mdoc
+Parser.parse("x^2 > 8 and x != 4").get.eval(envX3)
+```
+
 ## Solving equations
 
 All solve examples use the `solve(…, v)` grammar, which builds a `_Solve` node
-evaluated by calling the underlying `solve` algorithm:
+evaluated by calling the underlying `solve` algorithm. One solution is an equation `x = …`,
+several a row of them, none the call itself. **At the REPL `solve` binds its answer**: one root is
+assigned to the variable, so a following line substitutes it, and several bind as `x_1`, `x_2`, …;
+a script that solves for the same name twice must `unset` it in between:
+
+```scala mdoc:passthrough
+lesson.show("solve(2*x + 6 = 0, x)", "x^2", "unset x", "solve(x^2 - 5*x + 6 = 0, x)", "x_2")
+```
 
 ### Linear equations
 
@@ -74,7 +113,8 @@ Parser.parse("solve(3*x - 6 = 0, x)").get.eval(env)
 
 ### Quadratic equations
 
-The [discriminant](https://en.wikipedia.org/wiki/Discriminant) decides the case; 0, 1, or 2
+For a [quadratic equation](https://en.wikipedia.org/wiki/Quadratic_equation) the
+[discriminant](https://en.wikipedia.org/wiki/Discriminant) decides the case; 0, 1, or 2
 real roots are returned, computed by the
 [numerically stable form](https://en.wikipedia.org/wiki/Quadratic_equation#Avoiding_loss_of_significance)
 of the quadratic formula rather than the textbook `(-b ± √Δ)/2a`:
@@ -109,12 +149,30 @@ cancellation in its coefficients.  An inequality, `domain` and `singularities` r
 the same way, so `solve((x - 1)*(x - 1.00001) > 0, x)` is `x < 1 or x > 1.00001`.  **What this does
 not cover**: a polynomial of degree three or more typed already multiplied out, whose repeated roots
 are found by a square-free factorisation with a tolerance — two of its roots closer than about
-`10⁻⁵` of their size read as one.  Under `exact on` there is no such limit: the roots are isolated
-exactly.
+`10⁻⁵` of their size read as one.  Under `exact on` there is no such limit: the real roots of an
+exact polynomial are counted and isolated with no floating point, a rational root or a quadratic
+factor's [surd](https://en.wikipedia.org/wiki/Quadratic_irrational_number) comes back exact, and
+any other root as a decimal read from its exact isolation:
+
+```scala mdoc:passthrough
+lesson.show("exact on", "solve(x^2 - 2*x - 1 = 0, x)", "solve(x^3 - 2*x^2 - x + 2 = 0, x)", "exact off")
+```
+
+### Equations an inverse function solves
+
+An [invertible function](https://en.wikipedia.org/wiki/Inverse_function) of the unknown — `exp`,
+`ln`, `log(…, b)`, a power `b^w` — is inverted after its constant terms and factors are peeled
+off, and the inner equation goes back through the tiers. This finds roots far outside the numeric
+scan below:
+
+```scala mdoc:passthrough
+lesson.show("solve(exp(-t/1000) = 1/2, t)", "unset t", "solve(3*2^(w + 1) = 48, w)", "unset w")
+```
 
 ### Numeric fallback
 
-Transcendental equations fall back to a sign-change scan over
+[Transcendental equations](https://en.wikipedia.org/wiki/Transcendental_equation) that no tier
+above solves fall back to a sign-change scan over
 `[-100, 100]` followed by the
 [bisection method](https://en.wikipedia.org/wiki/Bisection_method), keeping the 8 roots
 **nearest 0**, in ascending order:
@@ -128,6 +186,10 @@ Such a list is never all of them, and at the prompt `solve` says so: a periodic 
 unknown only inside `sin`/`cos`/`tan`/… of linear arguments with one slope) gets a note naming its
 period, and any other equation with more roots in the scan than were kept gets a note saying how
 many were found.
+
+When every tier declines, they are tried once more on the sides as they evaluate, so an equation
+written through a node that computes a polynomial — `solve(det([[k, 1], [1, k]]) = 0, k)` — is
+solved as that polynomial.
 
 ### Matrix equations (scalar unknown)
 
@@ -207,7 +269,8 @@ exact, up to 36 vectorized unknowns; numeric ones go through the dense kernel, u
 
 ### Linear systems
 
-`solveSystem(equations, v₁, v₂, …)` solves a linear system via
+`solveSystem(equations, v₁, v₂, …)` solves a
+[system of linear equations](https://en.wikipedia.org/wiki/System_of_linear_equations) via
 [Gaussian elimination](https://en.wikipedia.org/wiki/Gaussian_elimination)
 ([partial pivoting](https://en.wikipedia.org/wiki/Pivot_element#Partial,_rook,_and_complete_pivoting)
 for concrete coefficients, symbolic row reduction otherwise, and exact elimination over the
@@ -228,8 +291,9 @@ the REPL names the equation that contradicts the ones before it:
 Parser.parse("solveSystem([[u = 1], [v = 2], [u + v = 3]], u, v)").get.eval(env)
 ```
 
-With numeric coefficients, consistency is decided against each equation's own terms at the
-display precision, so the verdict does not depend on the units the equations are written in.
+An over-determined system with numeric coefficients is solved by
+[least squares](https://en.wikipedia.org/wiki/Least_squares) through a QR factorisation, and
+consistency is decided against each equation's own terms at the display precision, so the verdict does not depend on the units the equations are written in.
 Coefficients whose columns are **nearly dependent** at that precision are declined first: there
 the least-squares fit has huge terms that cancel, and a residual the size of a real
 contradiction would pass as small against them.  Exact coefficients holding surds of one radical
@@ -237,6 +301,40 @@ are eliminated over that radical, so `x = √2` beside `2x = √8` is solved, no
 contradiction.  Fewer equations than unknowns, a system that does not determine every unknown, a non-linear
 one, and a symbolic system with more equations than unknowns all stay unevaluated, each with
 its reason at the prompt.
+
+## Inequalities
+
+`solve` accepts the comparisons too, and the solution set is written in the language: a
+comparison, an `and` for a bounded range, an `or` of two pieces, `true` for every real number or
+`false` for none. The tiers are a constant relation, a linear one, an absolute value against a
+bound, and a sign chart for every [rational function](https://en.wikipedia.org/wiki/Rational_function)
+with numeric coefficients, its critical points being the zeros **and** the poles. A conjunction or
+disjunction of relations is solved side by side and recombined:
+
+```scala mdoc:passthrough
+lesson.show("solve(-3*x + 6 >= 0, x)", "solve(x^2 - 4 > 0, x)", "solve(x^2 + 1 > 0, x)", "solve((x - 1)^2/(x - 2) >= 0, x)", "solve(abs(x - 3) < 2, x)", "solve(2*x > 2 and x < 5, x)")
+```
+
+**Dividing by a negative coefficient flips the relation**, so the coefficient's sign must be
+known. It is read by a sign analysis rather than a literal test: `exp(a)*x > b` is solvable,
+since `exp` is positive for every real argument, while `a*x > b` is refused rather than solved for
+one sign of `a`, and stays unevaluated. A non-strict relation keeps an isolated zero
+(`x = 1` above), and the chart reads the **written factors**, as `solve` does, so close roots stay
+apart:
+
+```scala mdoc:passthrough
+lesson.show("solve(exp(a)*x > b, x)", "solve(a*x > b, x)", "solve((x - 1)*(x - 1.00001) > 0, x)")
+```
+
+Under `exact on` a rational function with exact coefficients is decided by an **exact sign
+chart**: its real roots are counted by a [Sturm sequence](https://en.wikipedia.org/wiki/Sturm%27s_theorem)
+and isolated with no floating point, so roots `10⁻¹⁰` apart stay two, and a rational root or a
+quadratic factor's surd is an exact bound. `domain` and `singularities` (see
+[Calculus](calculus.md)) read their points the same way.
+
+```scala mdoc:passthrough
+lesson.show("exact on", "solve(x^2 - 2 < 0, x)", "solve((x - 1)*(x - 1 - 1/10^10) < 0, x)", "exact off")
+```
 
 ## Complex numbers
 

@@ -1,0 +1,92 @@
+R9 - Your session
+Lesson file: docs/src/lessons/r9.md
+Side material for the lesson's comic. Nothing here is published.
+
+CONCEPTS THE LESSON TEACHES
+
+- A session is its environment: the settings, the bound values and the definitions. Leonardo
+  writes it out as a script of ordinary commands which, replayed, rebuilds the same
+  environment. That is why :save, :load and the Share link are one idea.
+- What is NOT in a session: the transcript (the questions and answers you saw) and any
+  figures. A shared link reproduces the state, and a plot must be drawn again.
+- In the browser, :save and :load use the browser's own storage instead of files, with the
+  same spelling.
+- A share link carries the script in the URL fragment (after #), which the browser does not
+  send to any server.
+- names on reports new free names (the typo-becomes-variable trap); latex on adds typeset
+  output beside the text, never instead of it.
+- Settings are saved with the session and written before the bindings that depend on them.
+
+The central idea: what travels is the recipe of the session, not the meal.
+
+THREE METAPHORS
+
+A. The lasagne at the post office  [GENERATED]  (idea: a session travels as its script)
+   A cook tries to post a steaming lasagne; the postal clerk hands her a blank postcard for
+   the recipe instead.
+   Why faithful: the script is the recipe - the ingredients and steps that rebuild the state
+   on the other side - while what was on the table (the transcript, the figures) does not
+   travel and has to be made again. Saving, loading and sharing all send the same recipe.
+   Caption: "The dinner won't travel, madam. The recipe will."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A small post office with a counter and a set of parcel scales. On the left, a
+   customer in an apron hopefully holds out over the counter a steaming lasagne in a ceramic
+   oven dish, oven gloves on both hands. On the right, behind the counter, a cheerful postal
+   clerk gently pushes the dish back with one hand and with the other hand offers her a blank
+   postcard and a pen. The clerk is speaking. Below the panel, a typewritten caption, spelled
+   exactly: "The dinner won't travel, madam. The recipe will." All characters smile; the one
+   speaking has the mouth open. Muted colours, a wide frame, a plain background, a very
+   cartoonish appearance, and no other text in the image.
+
+B. The chess game by post  (idea: state rebuilt from a written record)
+   Two old friends play chess by letter; one sets up his board from the moves written in the
+   other's letter.
+   Why faithful: a written record replayed on an empty board rebuilds the position exactly,
+   as :load replays a script into a session; the friends' conversation over the board is not
+   in the record. (Unlike chess notation, a session script records the resulting state - the
+   bindings and settings - rather than every command typed.)
+   Caption: "The whole game fits in an envelope. The coffee doesn't."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A cosy study. On the left, an old man at a small table reads a letter while
+   moving a chess piece on a board with the other hand, an opened envelope beside the board.
+   On the right, his wife leans in the doorway holding a cup of coffee, smiling at him. The
+   old man is speaking. Below the panel, a typewritten caption, spelled exactly: "The whole
+   game fits in an envelope. The coffee doesn't." All characters smile; the one speaking has
+   the mouth open. Muted colours, a wide frame, a plain background, a very cartoonish
+   appearance, and no other text in the image.
+
+C. The sheet music  (idea: what is saved is what is needed to play it again)
+   After a concert, a fan asks the pianist for a copy; she hands him the score, not the
+   applause.
+   Why faithful: the score lets anyone play the piece again, as a script lets anyone rebuild
+   the session; the performance itself, like the transcript, is not in it.
+   Caption: "Here is everything you need to hear it again."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A small concert hall after the concert, the seats empty. On the right, a
+   pianist in a long dress stands by a grand piano and hands a few sheets of music, covered
+   in notes, to a fan. On the left, the fan holds out a large empty jar, as if he had hoped to
+   carry away the sound. The pianist is speaking. Below the panel, a typewritten caption,
+   spelled exactly: "Here is everything you need to hear it again." All characters smile; the
+   one speaking has the mouth open. Muted colours, a wide frame, a plain background, a very
+   cartoonish appearance, and no other text in the image.
+
+GENERATED
+
+Option A, saved as "r9 - Comic.png". Outcome: good, first attempt. The cook holds out the
+steaming lasagne in oven gloves; the clerk offers a blank postcard and pen. Minor: the
+clerk's name badge and the labels on the parcels behind her carry tiny garbled lettering,
+and the clerk does not visibly push the dish back.
+Placed in r9.md, section "What a session actually is", subsection "Why a script rather than a
+snapshot?", after the paragraph ending "one idea used three ways"; web copy art/r9-comic.jpg.
+
+WHAT THE PICTURE MUST TEACH
+
+A session is saved, loaded and shared as its recipe: the settings, values and definitions
+written as commands that rebuild it anywhere. The meal itself - the transcript of what you
+asked and the figures you drew - does not travel; on the other side it is cooked again. The
+lesson's text states the same idea, so the picture supports it and never carries it alone.
+
+Check the generator's terms of use before publishing anything it produces.

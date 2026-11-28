@@ -1,0 +1,85 @@
+Getting Started
+Page file: docs/src/getting-started.md
+Side material for the page's comic. Nothing here is published.
+
+CONCEPTS THE PAGE TEACHES
+
+- Adding the library, the import conventions, parsing a string into an expression.
+- eval returns a value when every input is known and an expression when one is not.
+- Precision is display only; exact mode is a parse-time decision.
+- When Leonardo declines: a computation it cannot do correctly comes back unevaluated (a Left
+  holding the expression) rather than approximated; the numeric methods check their own answer,
+  and a node that can explain itself carries the reason, which the REPL prints as a note.
+- Work budgets bound every search; raising one never loosens a tolerance.
+
+The central idea: a refusal is returned with its reason, never replaced by a guess.
+
+THREE METAPHORS
+
+A. The smudged prescription  [GENERATED]  (idea: decline, and say why)
+   A pharmacist handed a prescription whose dose is smudged fills nothing and hands the paper
+   back with a sticky note saying why.
+   Why faithful: the prescription comes back unchanged, as the call comes back unevaluated; the
+   pharmacist could have guessed a plausible dose, which is exactly the confident wrong answer
+   the library declines to give; and the note is the decline reason the REPL appends.
+   Caption: "The dose is smudged, so I won't guess. The note says why."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A small old-fashioned pharmacy with shelves of glass jars behind a wooden
+   counter. On the right, behind the counter, a cheerful pharmacist in a white coat hands back
+   across the counter a paper prescription with a big blue ink smudge over one line, and a small
+   yellow sticky note covered in illegible scribbles stuck to it. On the left, a customer in a
+   raincoat reaches out to take the prescription back. On the counter between them, an empty
+   paper bag and no medicine. The pharmacist is speaking. Below the panel, a typewritten
+   caption, spelled exactly: "The dose is smudged, so I won't guess. The note says why." All
+   characters smile; the one speaking has the mouth open. Muted colours, a wide frame, a plain
+   background, a very cartoonish appearance, and no other text in the image.
+
+B. The weighbridge that will not print  (idea: a certified numeric answer or none)
+   A weighbridge clerk refuses to print a ticket while the lorry is still rolling, and hands
+   over a slip saying so.
+   Why faithful: a numeric method answers only once its certificate holds; a moving reading
+   is a number, just not one to trust.
+   Caption: "Still moving. No ticket until it stops."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A weighbridge at a quarry. On the left, a small lorry is still rolling slowly
+   across the weighing platform, with little motion lines behind its wheels. On the right, in a
+   small booth with a window, a cheerful clerk holds up a blank paper ticket and shakes his
+   head. The lorry driver leans out of his window. The clerk is speaking. Below the panel, a
+   typewritten caption, spelled exactly: "Still moving. No ticket until it stops." All
+   characters smile; the one speaking has the mouth open. Muted colours, a wide frame, a plain
+   background, a very cartoonish appearance, and no other text in the image.
+
+C. The locksmith's budget  (idea: work budgets)
+   A locksmith sets an egg timer before trying keys on a stubborn lock and stops when it rings,
+   leaving the ring of keys for someone with more time.
+   Why faithful: a budget stops the work, never the standard: an answer given is still a
+   right answer, and raising the budget only lets a slow case finish.
+   Caption: "When it rings, I stop. A bigger timer, not a bigger hammer."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A front door with a big old lock. On the right, a cheerful locksmith kneels by
+   the door with an enormous ring of keys, and beside him on the step an egg timer is ringing.
+   On the left, the house owner in a dressing gown waits. The locksmith is speaking. Below the
+   panel, a typewritten caption, spelled exactly: "When it rings, I stop. A bigger timer, not
+   a bigger hammer." All characters smile; the one speaking has the mouth open. Muted colours,
+   a wide frame, a plain background, a very cartoonish appearance, and no other text in the
+   image.
+
+GENERATED
+
+Option A, saved as "getting-started - Comic.png". Outcome: good, first attempt. The smudged
+prescription with its yellow note passes back over the counter, an empty paper bag beside it;
+the caption is spelled correctly. Minor: the sticky note carries scribble-like letters, as
+asked. Placed in getting-started.md, section "When Leonardo declines", right after the
+maclaurin example; web copy art/getting-started-comic.jpg. Chosen over the lessons' refusal
+pictures (L9, R4) because it adds the note, which none of them shows.
+
+WHAT THE PICTURE MUST TEACH
+
+When Leonardo cannot compute something correctly it gives back the request unchanged with the
+reason, instead of a plausible guess. The page's text states the same idea, so the picture
+supports it and never carries it alone.
+
+Check the generator's terms of use before publishing anything it produces.

@@ -1,0 +1,96 @@
+R5 - Equations
+Lesson file: docs/src/lessons/r5.md
+Side material for the lesson's comic. Nothing here is published.
+
+CONCEPTS THE LESSON TEACHES
+
+- solve(eq, x) solves one equation for one unknown: linear and quadratic exactly (symbolic
+  coefficients included), and by a numeric search when no formula exists.
+- solve BINDS its answer: solve(2x + 6 = 0, x) echoes x := -3.0 and really assigns it, so the
+  next command that mentions x uses -3. Two roots are bound as x_1 and x_2. Use unset between
+  problems, or the next solve starts from the last answer.
+- An equation can be named and is a value: it can be tested (true/false) and solved later.
+- An inequality's answer is a region, written with and / or in the same language
+  (x < -2 or x > 2), and a region binds nothing.
+- solveSystem is linear only; it declines a nonlinear or inconsistent system and says why, and
+  accepts more equations than unknowns when they agree.
+- Equality between numbers is tolerant at the display precision, so sin(pi) = 0 is true.
+
+The central idea, the one that surprises readers: solving writes the answer into the session.
+
+THREE METAPHORS
+
+A. The crossword solved in ink  [GENERATED]  (idea: solve binds its answer)
+   A man fills a crossword answer in ink; his friend hands him the correction fluid before he
+   starts the clue that crosses it.
+   Why faithful: an answer written in ink stays in the grid, and every later clue that crosses
+   it must use its letters, just as a bound x is substituted into every later command. The
+   correction fluid is unset: the deliberate way to clear an answer before the next problem.
+   Caption: "Solved in ink. You'll want this before the next one."
+   Prompt (first attempt, the one kept):
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A sunny cafe terrace. On the left, a man sits at a small round table bent over
+   a folded newspaper crossword, a ballpoint pen in his hand; one whole row of the grid is
+   already filled in with heavy black ink scribbles, and his pen hovers over the next square
+   that crosses that row, his brow raised. On the right, his friend leans in across the table
+   and offers him a small white bottle of correction fluid, its little brush lifted out of the
+   bottle. Two coffee cups on the table. The friend is speaking. Below the panel, a
+   typewritten caption, spelled exactly: "Solved in ink. You'll want this before the next
+   one." All characters smile; the one speaking has the mouth open. Muted colours, a wide
+   frame, a plain background, a very cartoonish appearance, and no other text in the image.
+
+B. The goat in the paddock  (idea: an inequality's answer is a region)
+   Asked where the goat is, the farmer waves at the whole fenced field rather than one spot.
+   Why faithful: the answer to x > 2 is not a point but every point on one side of a boundary,
+   as "inside the fence" is a place made of many places; the fence is the boundary (x = 2), and
+   whether the fence itself counts is the difference between > and >=.
+   Caption: "Not a spot. A field."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A green paddock enclosed by a wooden fence. Inside it, a white goat wanders,
+   happily chewing grass. Outside the fence, on the left, a visitor holding a single small
+   wooden stake looks puzzled, ready to drive it into the ground. On the right, the farmer
+   leans on the fence and sweeps his arm wide over the whole paddock. The farmer is speaking.
+   Below the panel, a typewritten caption, spelled exactly: "Not a spot. A field." All
+   characters smile; the one speaking has the mouth open. Muted colours, a wide frame, a plain
+   background, a very cartoonish appearance, and no other text in the image.
+
+C. The sleeves that are equal "to the thread"  (idea: equality is tolerant)
+   A tailor declares two sleeves equal although, under his magnifying glass, one is longer by
+   a single thread.
+   Why faithful: numeric equality is decided at the session's precision, so values that differ
+   below it are equal, which is why sin(pi) = 0 is true although sin(pi) is about 1e-16. Raise
+   the precision and the thread can matter.
+   Caption: "Equal. To the thread."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A tailor's workroom. On the right, a smiling tailor lays two jacket sleeves
+   side by side on a cutting table and nods with satisfaction. On the left, his apprentice
+   peers through a huge magnifying glass at the cuffs, where one sleeve sticks out beyond the
+   other by a single tiny loose thread. The tailor is speaking. Below the panel, a typewritten
+   caption, spelled exactly: "Equal. To the thread." All characters smile; the one speaking
+   has the mouth open. Muted colours, a wide frame, a plain background, a very cartoonish
+   appearance, and no other text in the image.
+
+GENERATED
+
+Option A, saved as "r5 - Comic.png". Outcome: weak. First attempt: the scene, the pen and the
+correction fluid are right, but the filled row is drawn as one heavy black scribble, which can
+read as an answer crossed out rather than written in. Second attempt (filled row as one bold
+letter per square): the generator wrote a row of identical letters "R" on a grid with no
+black squares, so it no longer looked like a crossword. The first is kept as the better of
+the two. A third try could show the grid from above with a row of neat ink dots, or switch to
+option B, whose picture is simpler.
+Placed in r5.md, section "Why does that look like an assignment?", after the paragraph on the
+stale-binding problem and just before "Clear it between problems" (the correction fluid leads
+into unset); web copy art/r5-comic.jpg.
+
+WHAT THE PICTURE MUST TEACH
+
+solve does not only report its answer: it writes it in, like an answer inked into a
+crossword. Every later command that mentions the unknown uses that answer, as every crossing
+clue must use the inked letters. Before starting a new problem with the same unknown, clear it
+with unset, the correction fluid. The lesson's text states the same idea, so the picture
+supports it and never carries it alone.
+
+Check the generator's terms of use before publishing anything it produces.

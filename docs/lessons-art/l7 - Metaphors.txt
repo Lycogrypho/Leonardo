@@ -1,0 +1,121 @@
+L7 - Numbers
+Lesson file: docs/src/lessons/l7.md
+Side material for the lesson's comic. Nothing here is published.
+
+CONCEPTS THE LESSON TEACHES
+
+- _Value is a family of siblings, not a hierarchy under _Number: _Number (a Double),
+  _Rational (an exact fraction), _Based (an integer that remembers its base), _Complex,
+  _Truth and _MatrixValue.
+- _Number.unapply is a hand-written, widening extractor: case _Number(x) means "reads as the
+  real number x", so it also matches a _Rational and a _Based. That is what let the exact tier
+  arrive without editing a hundred-odd match sites, and it fails towards the old Double
+  behaviour, never towards a wrong answer. A complex value does not widen.
+- Exactness is opt-in, and the case order is load-bearing: case r: _Rational must come before
+  case _Number(d), or the widening case swallows the exact value. Both orders typecheck and
+  nothing warns.
+- Exact mode is chosen when the text is parsed: fromDecimalString("0.1") is one tenth, while
+  fromDouble(0.1) is the dyadic the hardware holds, and once a literal has been read as a
+  Double the tenth cannot be recovered.
+- Float contagion: rational with rational stays exact, rational with _Number demotes - the
+  visible loss chosen over laundering representation error into an exact-looking value.
+- A constant your code invents has a tier: build it with _Rational.literalLike(n, like),
+  above all the -1 of a subtraction; containsExact is the test underneath.
+- workingPrecision is the digits an irrational (pi in exact mode stays a symbol until a number
+  is needed) is approximated to; functions with no exact kernel are capped at
+  DoubleReliableDigits rather than inventing digits.
+- display(p) is for the screen, exact for storage. Never store what you displayed.
+
+The central idea: the wide case catches everything that reads as a number, so the narrow,
+exact case has to be tried first.
+
+THREE METAPHORS
+
+A. The coin sorter built upside down  [GENERATED]  (idea: case order and the widening match)
+   A boy pours a jar of coins into a home-made two-tray sorter whose wide-holed tray sits on
+   top: everything, the gold coin included, is taken by it, and the fine tray below stays
+   empty.
+   Why faithful: case _Number(d) is the wide tray - it takes every value that reads as a real,
+   the exact _Rational (the gold coin) among them - so case r: _Rational written below it never
+   receives anything. The sorter is not broken and nothing jams; the coins are simply in the
+   wrong bin, as the match compiles and silently answers a Double. Putting the narrow tray
+   first is the whole fix.
+   Caption: "Put the narrow sieve first, or the wide one takes everything."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A kitchen table with a home-made wooden coin sorter: two trays stacked one
+   above the other, each with a bin below it. The top tray has very large holes, and every
+   coin poured in has fallen straight through it into the first bin, which overflows with
+   copper coins and one big shiny gold coin among them. The second tray below has small,
+   precise holes, and its bin is completely empty. On the left, a small boy has just poured a
+   jar of coins into the top tray and looks puzzled at the empty second bin. On the right,
+   his cheerful grandmother points at the gold coin in the first bin. The grandmother is
+   speaking. Below the panel, a typewritten caption, spelled exactly: "Put the narrow sieve
+   first, or the wide one takes everything." All characters smile; the one speaking has the
+   mouth open. Muted colours, a wide frame, a plain background, a very cartoonish appearance,
+   and no other text in the image.
+
+B. The egg that cannot be uncracked  (idea: exactness is decided at the literal)
+   A cook, having scrambled an egg, is asked by a customer for it boiled instead.
+   Why faithful: reading 0.1 as a Double is the cracking - what the literal meant, one tenth,
+   is gone, and converting the Double back to a rational faithfully returns the scrambled
+   dyadic. The choice has to be made before the literal is read, which is why exact mode
+   belongs to the parser.
+   Caption: "Decide before you crack it. There is no going back."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A small cafe counter. On the right, a cheerful cook holds out a plate of
+   scrambled eggs and, in the other hand, two empty half eggshells. On the left, a polite
+   customer points hopefully at an empty egg cup on the counter. The cook is speaking.
+   Below the panel, a typewritten caption, spelled exactly: "Decide before you crack it.
+   There is no going back." All characters smile; the one speaking has the mouth open. Muted
+   colours, a wide frame, a plain background, a very cartoonish appearance, and no other text
+   in the image.
+
+C. One drop of grey  (idea: float contagion)
+   A painter tips a single drop of grey into a pot of pure white paint, and the whole pot
+   turns pale grey.
+   Why faithful: one inexact operand demotes the whole sum, deliberately - the result shows
+   honestly that it is no longer exact, rather than passing off the grey as white. The pot
+   never turns white again by itself.
+   Caption: "One drop of grey and the whole pot is grey."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A decorator's workshop. In the middle, a large pot of paint, now an even pale
+   grey, with one small bottle of dark grey tipped over its rim. On the left, a young
+   apprentice holds a spotless white brush, looking into the pot. On the right, a cheerful
+   old decorator in paint-spattered overalls leans on a ladder. The decorator is speaking.
+   Below the panel, a typewritten caption, spelled exactly: "One drop of grey and the whole
+   pot is grey." All characters smile; the one speaking has the mouth open. Muted colours, a
+   wide frame, a plain background, a very cartoonish appearance, and no other text in the
+   image.
+
+GENERATED
+
+Option A, saved as "l7 - Comic.png". Outcome: good, first attempt. The caption is spelled
+right. The generator kept the coins, gold one included, in the wide-holed top tray rather
+than in a bin below it, while the fine-holed tray and its bin stay empty; the point reads the
+same - the wide tray took everything. The grandmother points and speaks, the boy pouring the
+jar looks puzzled rather than smiling.
+Placed in l7.md, section "Exactness is opt-in, and the case order is load-bearing", at the
+end of the section, after the paragraph on the four places the library keeps the rule; web
+copy art/l7-comic.jpg.
+
+Second picture: option B, saved as "l7 - Comic 2.png" (seed 11, 16:9). It teaches a different
+concept from the first - exactness is decided when the literal is read, since a Double cannot
+be turned back into the decimal it came from - which the lesson calls "not obvious". (The
+first call was lost to a dropped connection to the image server; the retry was the first
+image actually produced.) Outcome: good. The cook holds the plate of scrambled eggs and a
+broken shell, the customer points at the empty egg cup; the caption is spelled correctly.
+Minor: a menu board in the background carries illegible scribbles. Placed in l7.md, section
+"Exact mode is a parse-time decision", after "converting back gives you the dyadic,
+faithfully and uselessly"; web copy art/l7-comic-2.jpg.
+
+WHAT THE PICTURE MUST TEACH
+
+case _Number(x) catches every value that reads as a real number, exact ones included, so a
+match that puts it before case r: _Rational never sees an exact value: the code compiles,
+nothing warns, and the answer quietly comes back a Double. The narrow case goes first. The
+lesson's text states the same idea, so the picture supports it and never carries it alone.
+
+Check the generator's terms of use before publishing anything it produces.

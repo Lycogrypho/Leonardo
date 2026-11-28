@@ -1,0 +1,109 @@
+L5 - Traversal
+Lesson file: docs/src/lessons/l5.md
+Side material for the lesson's comic. Nothing here is published.
+
+CONCEPTS THE LESSON TEACHES
+
+- Every node has two methods, children (its sub-expressions) and rebuild (the same node with
+  new children). Together they are the whole traversal API.
+- They exist because _Expression is not sealed: nodes live in a dozen packages, so a match
+  over all ~125 node types can never be exhaustive, while a generic walk over children covers
+  every node - including domains added after the walk was written.
+- e.rebuild(e.children) == e is the identity; a walk is e :: e.children.flatMap(walk), and a
+  rewrite is f(e.rebuild(e.children.map(rewrite))).
+- A binder is not a child: the variable of derive(f, x) or integral(f, x) is a declaration,
+  not a use, so a generic walk never sees it. That is why substitute is a few lines and
+  capture-safe with no code about binders. Rewriting a binder means naming the node type.
+- Excluded is not always a binder: a definite integral's limits ARE children while its
+  variable is not, which is what makes iterated integrals with variable limits work.
+- freeVars is occurrence, not dependence (cached, inherited from children, conservative in
+  the safe direction); dependsOn is the one-line question over it.
+
+The central idea: a generic walk visits every node without knowing what each one is.
+
+THREE METAPHORS
+
+A. The postman who knocks on every door  [GENERATED]  (idea: a generic walk)
+   In a doll's-house cutaway of a block of flats, a postman climbs the stairs and knocks on
+   every door, without caring who lives behind it.
+   Why faithful: children gives the walk the doors of one node, and the walk visits each in
+   turn, floor by floor, without a case per tenant - so a tenant who moves in tomorrow (a
+   node type added later) is visited too. The postman needs the building's shape, not a list
+   of residents.
+   Caption: "I don't need to know who lives here. I knock on every door."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A tall narrow apartment building drawn with its front wall cut away like a
+   doll's house, so that every floor and every room is visible, with a staircase zigzagging
+   up the side. Behind each front door lives someone completely different: a family at
+   dinner, an old lady with many cats, a band rehearsing with a tuba, a man asleep in a
+   hammock, a room full of potted plants. A cheerful postman with a mail bag climbs the stairs
+   and knocks on every door in turn, pushing a leaflet under each one, without looking at who
+   is inside. On the ground floor on the left, a curious neighbour calls up to him. The
+   postman is speaking. Below the panel, a typewritten caption, spelled exactly: "I don't
+   need to know who lives here. I knock on every door." All characters smile; the one
+   speaking has the mouth open. Muted colours, a wide frame, a plain background, a very
+   cartoonish appearance, and no other text in the image.
+
+B. The nameplate is not a resident  (idea: a binder is not a child)
+   A census taker counts the people in a house and does not count the name on the door.
+   Why faithful: in integral(f, x) the x after the comma is a nameplate - it declares which
+   name the integral binds - while the x inside f is a resident, a use. The walk counts uses
+   only, which is why substitute never rewrites a declaration.
+   Caption: "Four people live here. The nameplate doesn't count."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A front garden. On the right, a cheerful census taker with a clipboard counts
+   on her fingers the family of four standing in the doorway, waving. On the left, a little
+   boy in the family points eagerly at the brass nameplate beside the door, as if it should
+   be counted too. The census taker is speaking. Below the panel, a typewritten caption,
+   spelled exactly: "Four people live here. The nameplate doesn't count." All characters
+   smile; the one speaking has the mouth open. Muted colours, a wide frame, a plain
+   background, a very cartoonish appearance, and no other text in the image.
+
+C. Opening the nesting dolls to paint them  (idea: a rewrite opens, changes, closes)
+   A painter opens a set of nesting dolls one inside the other, repaints the smallest, and
+   closes each one back around it.
+   Why faithful: a rewrite goes down through children, changes what it is looking for, and
+   rebuilds each enclosing node around the new part, as each doll closes back around the
+   repainted one. The outer dolls are put back exactly as they were.
+   Caption: "Open each one, change what needs changing, close them back."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A painter's workbench. A set of wooden nesting dolls stands opened in a row,
+   from the largest on the left to the tiniest on the right. On the right, a cheerful old
+   painter with a fine brush gives the tiniest doll a bright new red coat. On the left, his
+   apprentice holds the empty halves of the largest doll, ready to close them. The painter is
+   speaking. Below the panel, a typewritten caption, spelled exactly: "Open each one, change
+   what needs changing, close them back." All characters smile; the one speaking has the
+   mouth open. Muted colours, a wide frame, a plain background, a very cartoonish appearance,
+   and no other text in the image.
+
+GENERATED
+
+Option A, saved as "l5 - Comic.png". Outcome: good, first attempt. The cutaway building has a
+different household on every floor (diners, cats, tuba, hammock, plants), and the generator
+drew the postman once per landing, which reads as him working his way up, door by door. The
+frame is tall rather than wide.
+Placed in l5.md, section "Why this exists", at the end of the section, after "everything
+added after you stopped looking"; web copy art/l5-comic.jpg.
+
+Second picture: option B, saved as "l5 - Comic 2.png" (seed 29, 16:9). It teaches a different
+concept from the first - a binder is a declaration, not a child, so a walk never sees it -
+which the lesson calls the fact that makes traversal safe and the one that surprises people.
+First attempt (seed 11) rejected: gibberish letters on the nameplate and a name badge, and
+the family count unclear. Second attempt good: the nameplate is blank, three people wave in
+the doorway and the pointing boy is the fourth; caption spelled correctly. Minor: the census
+taker's hand shows three fingers rather than four, and his small name badge carries
+illegible letters. Placed in l5.md, section "Binders are not children", after the paragraph
+ending "the generic path will never do it for you, by design"; web copy art/l5-comic-2.jpg.
+
+WHAT THE PICTURE MUST TEACH
+
+children and rebuild let one short function walk any expression, whatever its nodes are: it
+opens every door without needing to know who lives behind it. That is why a walk written
+today keeps working for node types added tomorrow, and why no exhaustive match over a
+hundred node classes is ever needed. The lesson's text states the same idea, so the picture
+supports it and never carries it alone.
+
+Check the generator's terms of use before publishing anything it produces.

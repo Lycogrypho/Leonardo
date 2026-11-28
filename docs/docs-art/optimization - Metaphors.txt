@@ -1,0 +1,73 @@
+Optimization
+Page file: docs/src/optimization.md
+Side material for the page's comic. Nothing here is published.
+
+CONCEPTS THE PAGE TEACHES
+
+- An answer that cannot be proved complete is not given: every stationary point or none.
+- Convexity proved or refuted, Lagrange and KKT conditions stated in the language.
+- The numeric solvers (minimize, qp, lsqfit, nsolve, lp, nlp) answer a point only after a
+  certificate is checked; otherwise they decline with the reason.
+- Every certificate is relative to its own terms, so a rescaled problem is answered alike.
+- The derivative-free minimiser is the one uncertified answer, and its type says so.
+
+The central idea: stopping is not the same as succeeding; the certificate decides.
+
+THREE METAPHORS
+
+A. The skewer in the cake  [GENERATED]  (idea: certified numerics)
+   The kitchen timer rings, but the baker pulls out a skewer still wet with batter.
+   Why faithful: the iteration stopping (the timer) proves nothing; the independent test on
+   the result (the skewer) decides, and a wet skewer means no cake is served yet, as a failed
+   certificate means a decline with its reason.
+   Caption: "The timer says it's done. The skewer decides."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A home kitchen. On the counter, a round cake in its tin, fresh from the oven,
+   and beside it a kitchen timer that is ringing, with little motion lines around it. On the
+   right, a cheerful baker in an apron and oven gloves holds up a thin wooden skewer she has
+   just pulled out of the cake: its tip is still covered in wet batter. On the left, a hungry
+   child waits with a plate and a fork, ready. The baker is speaking. Below the panel, a
+   typewritten caption, spelled exactly: "The timer says it's done. The skewer decides." All
+   characters smile; the one speaking has the mouth open. Muted colours, a wide frame, a plain
+   background, a very cartoonish appearance, and no other text in the image.
+
+B. The census that counts every house  (idea: every stationary point or none)
+   A census taker who has missed a street refuses to publish a total.
+   Why faithful: a list is read as complete, so a list missing one is wrong.
+   Caption: "One street unvisited. No total yet."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A village square; a cheerful census taker with a clipboard points at one
+   narrow side street while the mayor waits beside an empty noticeboard. The census taker is
+   speaking. Below the panel, a typewritten caption, spelled exactly: "One street unvisited.
+   No total yet." All characters smile; the one speaking has the mouth open. Muted colours, a
+   wide frame, a plain background, a very cartoonish appearance, and no other text in the
+   image.
+
+C. The bottom of the valley in fog  (idea: an answer is a minimiser, not merely flat ground)
+   A hiker in fog stops on flat ground that is in fact a ridge top.
+   Why faithful: a zero gradient alone is not a minimum; the curvature is checked too.
+   Caption: "Flat, yes. Bottom, no."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. Two hikers stand on a narrow flat ridge top in light fog, slopes falling away
+   on both sides; one cheerfully plants a flag. The other is speaking. Below the panel, a
+   typewritten caption, spelled exactly: "Flat, yes. Bottom, no." All characters smile; the
+   one speaking has the mouth open. Muted colours, a wide frame, a plain background, a very
+   cartoonish appearance, and no other text in the image.
+
+GENERATED
+
+Option A, saved as "optimization - Comic.png". Outcome: good, first attempt. The timer rings
+beside the cake, the baker holds up a skewer with batter on its tip, the child waits with a
+plate and fork; the caption is spelled correctly. Placed in optimization.md, in the opening
+section after the paragraph on certificates; web copy art/optimization-comic.jpg.
+
+WHAT THE PICTURE MUST TEACH
+
+A numeric solver stopping is not evidence that its point is right: Leonardo checks a
+certificate on the result, and a point that fails it is never returned, only the reason. The
+page's text states the same idea, so the picture supports it and never carries it alone.
+
+Check the generator's terms of use before publishing anything it produces.

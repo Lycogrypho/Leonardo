@@ -1,0 +1,93 @@
+R1 - Five minutes
+Lesson file: docs/src/lessons/r1.md
+Side material for the lesson's comic. Nothing here is published.
+
+CONCEPTS THE LESSON TEACHES
+
+- When every input is known, Leonardo computes a number: integral(sin(x), x, 0, pi) is 2.0.
+- When an input is unknown, it does not fail: it does the algebra and hands back an expression.
+  derive(x^2 + 3x, x) has no value of x to use, so the answer is the derivative itself,
+  ((2.0 * x) + 3.0), a formula that will give a number for any x.
+- Getting an expression back is a result, not an error.
+- Every calculus command names its variable: derive(f, x), integral(f, x, a, b).
+- Ordinary numbers are decimals, so a whole result prints as 14.0 (R8 shows the exact tier).
+- plot draws only in the browser.
+
+The lesson's one idea is the first two lines together: a number when one exists, an expression
+when it does not.
+
+THREE METAPHORS (one idea: a number when it can, an expression when it cannot)
+
+A. The tailor and the pattern  [GENERATED]
+   A tailor gives finished trousers to the customer he has measured, and a paper sewing pattern
+   to the one who gave no measurements.
+   Why faithful: the trousers are a value, made for one known size; the pattern is the work
+   done in general, which produces trousers for any size once it is given, exactly as an
+   expression in x produces a number for any x. Nothing failed for the second customer: he got
+   the most a tailor can give without the measurements.
+   Caption: "No measurements, no trousers. Here is the pattern."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. Inside a small tailor's shop with a long wooden counter. In the centre, behind
+   the counter, a cheerful tailor with a tape measure around his neck. On the left, a customer
+   standing in his underwear, a tape measure still wrapped around his waist, receives from the
+   tailor's left hand a pair of finished grey trousers. On the right, a second customer, fully
+   dressed, shrugs with both palms open, and the tailor's right hand gives him a large sheet of
+   brown paper showing the dotted outline of a pair of trousers, a sewing pattern. The tailor
+   is speaking to the customer on the right. Below the panel, a typewritten caption, spelled
+   exactly: "No measurements, no trousers. Here is the pattern." All characters smile; the one
+   speaking has the mouth open. Muted colours, a wide frame, a plain background, a very
+   cartoonish appearance, and no other text in the image.
+
+B. The cook who does not know how many are coming
+   Asked to cook for a party whose size nobody knows, the cook hands back a recipe card
+   written per guest instead of a pot of soup.
+   Why faithful: the recipe is a rule in one unknown (the number of guests), ready to give the
+   quantities the moment that number is known, as an expression is ready to give a value.
+   Caption: "Tell me how many are coming, and I will tell you how much soup."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A cosy kitchen. On the right, a cook in a white apron and tall hat stands by an
+   empty cooking pot on the stove, holding out a small handwritten recipe card. On the left, a
+   host in party clothes holds a bunch of balloons and shrugs with his free hand. Between them,
+   a long empty dining table with a row of empty chairs that fades away into the distance, so
+   nobody could count them. The cook is speaking. Below the panel, a typewritten caption,
+   spelled exactly: "Tell me how many are coming, and I will tell you how much soup." All
+   characters smile; the one speaking has the mouth open. Muted colours, a wide frame, a plain
+   background, a very cartoonish appearance, and no other text in the image.
+
+C. The timetable instead of a ticket
+   A traveller asks a railway clerk "when do I arrive?" without saying which train; the clerk
+   hands over the whole timetable.
+   Why faithful: the timetable answers the question for every departure, a function of the one
+   thing left unsaid; with the train named, it gives one time, a value.
+   Caption: "Which train? Then take the timetable."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A small railway ticket office with a window. On the right, behind the window, a
+   cheerful clerk passes out through the slot a folded timetable so long that it unfolds down
+   to the floor in a heap. On the left, a traveller with a suitcase and an umbrella receives it,
+   eyebrows raised. Behind the traveller, a platform with several trains waiting side by side.
+   The clerk is speaking. Below the panel, a typewritten caption, spelled exactly: "Which
+   train? Then take the timetable." All characters smile; the one speaking has the mouth open.
+   Muted colours, a wide frame, a plain background, a very cartoonish appearance, and no other
+   text in the image.
+
+GENERATED
+
+Option A, saved as "r1 - Comic.png". Outcome: good, first attempt. The tailor holds the
+trousers towards the measured customer in his underwear and the dotted-line pattern towards
+the dressed one, who shrugs; the caption is spelled correctly. Minor: the tailor faces the
+centre rather than the right-hand customer, but the two hands make the contrast plain.
+Placed in r1.md, section "It is not only a calculator", right after the quoted rule (a number
+when it can, an expression when it cannot); web copy art/r1-comic.jpg.
+
+WHAT THE PICTURE MUST TEACH
+
+Leonardo gives a number whenever every input is known, and when one is missing it does not
+give up: it does the general work and hands back an expression, which turns into a number the
+moment the missing value arrives. The pattern is not a failure to make trousers; it is the
+trousers for every size at once. The lesson's text states the same idea, so the picture
+supports it and never carries it alone.
+
+Check the generator's terms of use before publishing anything it produces.

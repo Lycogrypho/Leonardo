@@ -1,0 +1,110 @@
+L10 - A small application, end to end
+Lesson file: docs/src/lessons/l10.md
+Side material for the lesson's comic. Nothing here is published.
+
+CONCEPTS THE LESSON TEACHES
+
+- One real program from the pieces of L1-L9: analyse(text, variable) takes a function typed
+  by a person and returns a typed Report - the derivative, the stationary points, an
+  antiderivative where one exists, and a few sampled values - with every refusal represented
+  rather than hidden.
+- Design the record before the code. derivative and antiderivative are Options, and the
+  stationary points are an Option of a List: None (we could not look - the derivative had no
+  rule) and Some(Nil) (we looked and there are none) are different answers, and merging them
+  would make a failed derivative look like a monotonic function.
+- Each piece is one call from an earlier lesson: reading at the boundary (L1), a traversal for
+  the give-up convention (L5, L6), numeric rather than structural verification of the
+  antiderivative (L6), refusals kept distinct (L9). Option.unless, .map and Option.when make
+  every refusal load-bearing; the stationary points inherit the derivative's absence.
+- Formatting is a separate job from computing: full Doubles in the record, rounding only in
+  render - and through _Number(d).display(p), not the f interpolator, which follows the
+  machine's locale (an Italian machine printed -2,0) and would render the same page
+  differently on different builders.
+- The report is honest about its gaps instead of omitting rows, and the program degrades one
+  field at a time: a declined integral costs the integral and nothing else.
+- Deliberately left out: classifying the stationary points (the exercise, by the sign of the
+  second derivative with a defended tolerance), domain analysis, plotting, more than one
+  variable.
+
+The central idea: "we did not look" and "we looked and found nothing" are different answers,
+and the record must be able to say which.
+
+THREE METAPHORS
+
+A. Two empty buckets  [GENERATED]  (idea: None is not Some(Nil))
+   Two old fishermen sit on a porch, each with an empty bucket: one soaked through with a wet
+   net, the other dry in slippers with his rod still tied up.
+   Why faithful: the buckets are the List - both empty - and only the rest of the picture says
+   whether anyone fished. Some(Nil) is the wet fisherman: the derivative existed, the solver
+   ran, and there are no stationary points. None is the dry one: the derivative had no rule,
+   so the question was never asked. A record holding only the bucket would report the two
+   evenings as the same, which is the lie the Option around the List prevents.
+   Caption: "Both buckets are empty. Only one of us went fishing."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. The wooden porch of a seaside cottage at dusk. Two old fishermen sit side by
+   side on a bench, each with an empty tin bucket at his feet. The fisherman on the left is
+   soaking wet, with dripping boots, a wet net over his shoulder and seaweed on his hat, and
+   points at his own empty bucket. The fisherman on the right is perfectly dry in slippers
+   and a cardigan, holding a cup of tea, his fishing rod still tied up with its line wound
+   and a dry, folded net leaning against the wall behind him. A cheerful young granddaughter
+   stands in front of them looking from one bucket to the other. The wet fisherman on the
+   left is speaking. Below the panel, a typewritten caption, spelled exactly: "Both buckets
+   are empty. Only one of us went fishing." All characters smile; the one speaking has the
+   mouth open. Muted colours, a wide frame, a plain background, a very cartoonish appearance,
+   and no other text in the image.
+
+B. The weather station with one broken instrument  (idea: degrade one field at a time)
+   A little weather station has a cracked thermometer with a small flag tied to it, while the
+   wind vane, the rain gauge and the barometer keep working.
+   Why faithful: a declined integral costs the report its integral row and nothing else, and
+   the row is marked rather than removed - the flag on the instrument, not an empty post
+   where it used to be.
+   Caption: "One broken, flagged. The rest still report."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A small garden weather station on a hill: a spinning wind vane, a rain gauge
+   half full of water, a barometer in a little wooden box, and a thermometer with a big crack
+   across it and a small plain red flag tied to it. On the right, a cheerful meteorologist in
+   a raincoat writes in a notebook. On the left, a curious boy points at the red flag. The
+   meteorologist is speaking. Below the panel, a typewritten caption, spelled exactly: "One
+   broken, flagged. The rest still report." All characters smile; the one speaking has the
+   mouth open. Muted colours, a wide frame, a plain background, a very cartoonish
+   appearance, and no other text in the image.
+
+C. The tailor who rounds on the label  (idea: compute in full, round only when rendering)
+   A tailor measures a customer to the millimetre and writes the full figures in her book;
+   only the label sewn into the finished coat says "M".
+   Why faithful: the record keeps full Doubles and render rounds them for the reader; rounding
+   before storing would sew the coat from the label's size. The label is for showing, the
+   book for making.
+   Caption: "Measure to the millimetre. Round on the label."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A tailor's shop. On the left, a customer stands on a little platform with his
+   arms out while a cheerful tailor holds a long tape measure along his arm, peering closely
+   at it through a magnifying glass. On the right, an apprentice holds up a finished coat by
+   its shoulders. The tailor is speaking. Below the panel, a typewritten caption, spelled
+   exactly: "Measure to the millimetre. Round on the label." All characters smile; the one
+   speaking has the mouth open. Muted colours, a wide frame, a plain background, a very
+   cartoonish appearance, and no other text in the image.
+
+GENERATED
+
+Option A, saved as "l10 - Comic.png". Outcome: good, first attempt. The caption is spelled
+right. The wet fisherman, dripping, with a net over his shoulder, points and speaks; the dry
+one in slippers and a cardigan holds a tea cup, his rod and net leaning dry against the wall;
+both buckets are empty and the granddaughter looks on. The palette is darker than the other
+lessons', a dusk scene.
+Placed in l10.md, section "The record", after the paragraph explaining that None and
+Some(Nil) are different answers; web copy art/l10-comic.jpg.
+
+WHAT THE PICTURE MUST TEACH
+
+An empty result and an absent result look alike unless the data structure keeps them apart:
+Option[List[...]] says whether the question could be asked at all (None) or was asked and
+had no answer (Some(Nil)). A report built this way is honest about each gap separately and
+loses one field at a time. The lesson's text states the same idea, so the picture supports
+it and never carries it alone.
+
+Check the generator's terms of use before publishing anything it produces.

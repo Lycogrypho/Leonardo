@@ -8,8 +8,13 @@ nav_order: 13
 # Leonardo Cheatsheet
 <div style="clear:both"></div>
 
-Quick reference for the interactive REPL and all mathematical expressions.
-For full detail on any command run `help <command>` at the REPL prompt.
+Quick reference for the interactive [REPL](https://en.wikipedia.org/wiki/Read%E2%80%93eval%E2%80%93print_loop) and all mathematical expressions: every command,
+function, operator, constant and slot word has a row, with its default and its limits.  An item
+marked **Browser only** exists only in the [browser REPL](https://lycogrypho.github.io/Leonardo/app/), one marked **Terminal only** only at
+the terminal prompt, and one marked **Library API** only to a Scala program.  For full detail on
+any command run `help <command>` at the REPL prompt; `help greek`, `help fact`, `help taylor`,
+`help pade` and `help fourierSeries` are topic pages.  A word that switches a setting (`exact`,
+`pretty`, `latex`, `names`, `colors`, `logic`) typed alone shows the current setting.
 
 A *Result* written as code is **exactly what a fresh session prints** at the default settings —
 `55.0`, `((x ^ 3.0) / 3.0)` — and is checked on every build by running the row; the mathematical
@@ -25,36 +30,39 @@ so above it.
 | `help` / `?` | Full command listing |
 | `help <cmd>` / `? <cmd>` | Detail for one command |
 | `env` / `vars` | Show all bindings and definitions |
-| `precision <n>` | Set display/comparison precision (default 5, 0 to 15) |
-| `colors dark\|light\|none` | Syntax-highlight scheme (default `dark`) |
+| `precision <n>` | Set display/comparison precision (default 5, 0 to 15). Rounding is for display only, but the `=` tolerance is `0.5·10^-precision`, and a numeric definite integral and `ode` read it as the accuracy asked for |
+| `colors dark\|light\|none` | **Terminal only** — [syntax-highlight](https://en.wikipedia.org/wiki/Syntax_highlighting) scheme (default `dark`); the browser page has no highlighting and offers no control for it |
 | `pretty on\|off` | Multi-line matrix display, echo included, and answers written with the fewest brackets and a binary minus, `4 - k*k` (default `off`); `:save` is unchanged; turns `latex` off |
-| `latex on\|off` | Also render each result as LaTeX (default `off`); the printed text is unchanged, and the browser REPL typesets it *beside* the text. Turns `pretty` off — a typeset matrix already carries the layout |
+| `latex on\|off` | Also render each result as [LaTeX](https://en.wikipedia.org/wiki/LaTeX) (default `off`); the printed text is unchanged, and the browser REPL typesets it *beside* the text. Turns `pretty` off — a typeset matrix already carries the layout |
 | `names on\|off` | Announce each newly-seen free variable (default `off`). A name used as a function it is not — `sqrt(x)` — is reported whatever this is set to |
-| `exact on\|off` | Exact rational arithmetic (default `off`); a square root of a fraction stays an exact surd, `√13` or `(3 + 2√2)`, typed with `√` (`√13`, `2√13`, `√(x + 1)`) and saved in ASCII as `13^(1/2)`; a quadratic's irrational roots and a 2-norm come back as exact surds (`norm([[2], [3]])` is `√13`) |
-| `exact precision <n>` | Digits an irrational is approximated to (default 30, 1 to 1000): decimal places, and never fewer significant digits for a value below one, so `exp(-100)` is `3.7201E-44`, not `0` |
-| `rationalize(x[, digits])` | Every decimal of `x` as its nearest fraction; the default digits are the fewest that give the small fractions the decimals look like (`1.9999999999999991` → `2`), else the working precision at most 15; a complex value or an interval declines. Offered in a note when an exact input came back as decimals that look exact |
-| `simplify <expr>` | Structural simplification, after evaluating every call in the expression (a derivative, a solver, `sin(1)`) as plain evaluation would. Definitions are expanded, numeric bindings are not |
+| `exact on\|off` | Exact [rational](https://en.wikipedia.org/wiki/Rational_number) arithmetic (default `off`), decided when a literal is parsed; a square root of a fraction stays an exact [surd](https://en.wikipedia.org/wiki/Quadratic_irrational_number), `√13` or `(3 + 2√2)`, typed with `√` (`√13`, `2√13`, `√(x + 1)`) and saved in ASCII as `13^(1/2)`; a quadratic's irrational roots and a 2-norm come back as exact surds (`norm([[2], [3]])` is `√13`) |
+| `exact precision <n>` | Digits an irrational is approximated to, in [arbitrary precision](https://en.wikipedia.org/wiki/Arbitrary-precision_arithmetic) (default 30, 1 to 1000): decimal places, and never fewer significant digits for a value below one, so `exp(-100)` is `3.7201E-44`, not `0` |
+| `simplify <expr>` | Structural simplification, after evaluating every call in the expression (a derivative, a solver, `sin(1)`) as plain evaluation would; it also collects like terms (`2*x + 3*x` → `(5.0 * x)`), reads `sin(x)^2 + cos(x)^2` as `1.0` and cancels common factors (`((x + h)^2 - x^2)/h` → `((2.0 * x) + h)`). Definitions are expanded, numeric bindings are not; a `solve` inside it does not bind |
 | `expand <expr>` | Distribute products over sums and collect like terms; same preparation as `simplify`. An answer in one variable is written by **descending** degree (`(x + 1)^2` → `x^2 + 2x + 1`); several variables keep the order they first appear in. A sum over a numeric divisor is divided term by term: `(4x3 + 6x4)/2` → `2x3 + 3x4`. A product whose expansion would be deeper than 200 levels (about 200 terms) is left as written, with a note |
 | `eval <expr>` | Evaluate substituting current bindings |
-| `samples <expr> <v> <lo> <hi> [n]` | Sample function on a grid (default 200 pts, max 100 000) |
-| `truth <expr>` | Truth table over the expression's free variables |
-| `truth3 <expr>` | Three-valued (Kleene) truth table: false / unknown / true |
+| `samples <expr> <v> <lo> <hi> [n]` | Sample function on a uniform grid (default 200 pts, max 100 000); a point with no finite value is dropped and a note says how many survived; an expression defined only at whole `v` (a `sum` bound) is refused, naming the integer grid to use |
+| `truth <expr>` | [Truth table](https://en.wikipedia.org/wiki/Truth_table) over the expression's free variables, each enumerated as a boolean (max 16); the header is the formula as typed, and a `?` that comes from a relation is explained in a note |
+| `truth3 <expr>` | [Three-valued](https://en.wikipedia.org/wiki/Three-valued_logic) (Kleene) truth table: false / unknown / true (max 10 variables) |
 | `logic symmetric on\|off` | Spell truth values as -1 / 0 / 1 (default: off) |
-| `logic minmax\|product\|lukasiewicz` | Fuzzy t-norm family (default: minmax) |
+| `logic minmax\|product\|lukasiewicz` | Fuzzy [t-norm](https://en.wikipedia.org/wiki/T-norm) family (default: minmax) |
 | `unset <name>` | Remove a binding or definition |
 | `:save <file>` | Write session to a replayable script (browser: its own storage); an existing save of that name is replaced, and the answer says so |
 | `:load <file>` | Run a session script, restoring its settings, bindings and definitions (browser: its own storage) |
 | `quit` / `exit` | Leave the REPL |
 | `plot <expr> <v> <lo> <hi> [n]` | **Browser only** — draw `y = f(x)` as a line |
 | `points <expr> <v> <lo> <hi> [n]` | **Browser only** — draw the samples as points, axes locked to the same scale |
-| `bode <expr> <v> <wMin> <wMax> [n]` | **Browser only** — Bode diagram: dB and unwrapped degrees, log frequency axis (`wMin > 0`) |
-| `nyquist <expr> <v> <wMin> <wMax> [n]` | **Browser only** — Nyquist diagram in the complex plane, axes locked |
-| `rlocus <G> <v> <kMin> <kMax> [n]` | **Browser only** — root locus: the closed-loop poles of `G` over a gain band (geometric when `kMin > 0`), one continuous line per branch, axes locked |
-| `hist <sample> [bins]` | **Browser only** — histogram over the sample's range; the bin count defaults to Sturges' rule. A trailing integer is the count only when what precedes it is a sample (`hist y * 2` is the sample `y * 2`); every cell must be a real number. `bincounts` gives the same counts anywhere |
+| `bode <expr> <v> <wMin> <wMax> [n]` | **Browser only** — [Bode diagram](https://en.wikipedia.org/wiki/Bode_plot): dB and unwrapped degrees, log frequency axis (`wMin > 0`) |
+| `nyquist <expr> <v> <wMin> <wMax> [n]` | **Browser only** — [Nyquist diagram](https://en.wikipedia.org/wiki/Nyquist_stability_criterion) in the complex plane, axes locked |
+| `rlocus <G> <v> <kMin> <kMax> [n]` | **Browser only** — [root locus](https://en.wikipedia.org/wiki/Root_locus_analysis): the closed-loop poles of `G` over a gain band (geometric when `kMin > 0`), one continuous line per branch, axes locked |
+| `hist <sample> [bins]` | **Browser only** — [histogram](https://en.wikipedia.org/wiki/Histogram) over the sample's range; the bin count defaults to Sturges' rule. A trailing integer is the count only when what precedes it is a sample (`hist y * 2` is the sample `y * 2`); every cell must be a real number. `bincounts` gives the same counts anywhere |
 | `curve <2×1 column> <v> <lo> <hi> [n]` | **Browser only** — trace the column as `v` runs over the range, axes locked |
 | `arrows <2×n matrix>` | **Browser only** — an arrow from the origin to each column, axes locked |
 | `polygon <2×n matrix>` | **Browser only** — the filled polygon whose vertices are the columns |
-| `<draw> ; <draw> ; …` | **Browser only** — several drawing commands as layers of one figure, with a legend (`bode` is drawn alone). `Session.figure(lines*)` renders the same lines as SVG |
+| `<draw> ; <draw> ; …` | **Browser only** — several drawing commands as layers of one figure, with a legend (`bode` is drawn alone). `Session.figure(lines*)` (**Library API**) renders the same lines as [SVG](https://en.wikipedia.org/wiki/SVG) |
+
+The drawing commands take their points from the same sampling as `samples`, never from its
+printed table, and are not reserved words: at the terminal `plot` is an ordinary free name.  A
+shareable link (browser) carries the session's settings, bindings and definitions, never a figure.
 
 ---
 
@@ -65,11 +73,12 @@ so above it.
 | Syntax | Meaning |
 |---|---|
 | `x := 3.14` | Numeric binding (constant right-hand side) |
-| `f := sin(x) + x` | Symbolic definition (late-bound: follows redefinitions). When the formula already computes with the current bindings, the echo adds its value now on a second, indented line starting `=`; the definition stays late-bound |
-| `p(t) := t^3 - 2*t` | A definition with a parameter list: `p(2)`, `p(x + h)` apply it, the argument replacing `t` only; `q(u, v) := …` takes several, substituted at once. Bare `p` is the body, so `derive(p, t)` is the derivative (the partial one with several parameters). The body is applied when defined |
+| `f := sin(x) + x` | Symbolic definition ([late-bound](https://en.wikipedia.org/wiki/Late_binding): follows redefinitions). When the formula already computes with the current bindings, the echo adds its value now on a second, indented line starting `=`; the definition stays late-bound |
+| `p(t) := t^3 - 2*t` | A definition with a parameter list, like a mathematical [function](https://en.wikipedia.org/wiki/Function_(mathematics)): `p(2)` is `4.0`, `p(x + h)` applies it symbolically, the argument replacing `t` only; `q(u, v) := …` takes several, substituted at once. Bare `p` is the body, so `derive(p, t)` is the derivative (the partial one with several parameters). The body is applied when defined |
 | `h := 2*x = x + 1` | Named equation (pass to `solve`) |
 | `g := consolidate(f)` | Freeze the current value of `f` into `g` (not late-bound) |
-| `L, U, P := lu(A)` | Tuple binding from a 1×n decomposition result |
+| `L, U, P := lu(A)` | Tuple binding from a 1×n decomposition result (any row result: `r, c := size(A)`); the number of names must match |
+| `unset x` | Remove a binding; needed before solving for `x` again, since `solve` binds its answer |
 | `A := [[1/2, 1], [0, 1]]` | In exact mode an exact matrix is stored as its formula, but a formula naming no variable echoes the matrix it computes (stacked under `pretty on`), so `H := transpose(...)` shows the matrix, not the call |
 
 ---
@@ -79,12 +88,19 @@ so above it.
 | Syntax | Meaning |
 |---|---|
 | `+` `-` `*` `/` | Arithmetic |
-| `^` | Power (right-associative: `2^3^2` = `2^9`) |
-| `-x` | Unary minus |
-| `3sin(x)` / `3x` | Implicit multiplication |
+| `^` | Power ([right-associative](https://en.wikipedia.org/wiki/Operator_associativity): `2^3^2` = `2^9`); `e^x` behaves as `exp(x)` |
+| `-x` | Unary minus; a leading sign belongs to the first term, so `-1 - 1` is `-2` |
+| `3sin(x)` / `3x` | Implicit multiplication. Two names written together are **one** name: `thetaphi` is a variable, `theta*phi` the product |
+| `1.5e-3`, `2e3` | [Scientific notation](https://en.wikipedia.org/wiki/Scientific_notation): `0.0015`, `2000.0` |
 | `(expr)` | Grouping |
-| `(-8)^(1/3)` | A fractional power of a negative number is the **principal complex value**, `1 + 1.732i`, not the real cube root `-2` — in every tier: `limit(x^(1/3), x, -8)` and `integral(x^(1/3), x, -8, -1)` answer it too. `domain(x^(1/3), x)` is the *real* domain, `x >= 0`; for the real cube root of `x < 0` write `-(-x)^(1/3)` |
-| `√x` | Square root of the factor that follows: `√13`, `2√13` (= `2·√13`), `√(x + 1)`; `√13^2` is `(√13)^2`. The exact surd in exact mode, the `Double` root (as `13^0.5`) otherwise |
+| `a, b := …` / `;` | A comma separates arguments and tuple names; `;` separates figure layers in the browser |
+| `(-8)^(1/3)` | A fractional power of a negative number is the **[principal complex value](https://en.wikipedia.org/wiki/Principal_value)**, `1 + 1.732i`, not the real cube root `-2` — in every tier: `limit(x^(1/3), x, -8)` and `integral(x^(1/3), x, -8, -1)` answer it too. `domain(x^(1/3), x)` is the *real* domain, `x >= 0`; for the real cube root of `x < 0` write `-(-x)^(1/3)` |
+| `√x` | [Square root](https://en.wikipedia.org/wiki/Square_root) of the factor that follows: `√13`, `2√13` (= `2·√13`), `√(x + 1)`; `√13^2` is `(√13)^2`. The exact surd in exact mode, the `Double` root (as `13^0.5`) otherwise |
+
+The prompt's grammar is ASCII apart from `√`, `π`, `γ`, `φ` and the aliases `Γ` and `β`; `≤`, `≥`,
+`≠`, `×`, `÷` and `|x|` are read only by the browser's math editor, which converts them.  **A name the
+grammar does not know is a variable**, so `sqrt(x)` is the product of a variable `sqrt` with `x`; the
+REPL notes every such call whatever `names` is set to.
 
 ### Built-in constants
 
@@ -94,15 +110,20 @@ Outside exact mode each evaluates to its `Double`; in exact mode it stays symbol
 
 | Token | Value |
 |---|---|
-| `pi`, `π` | π ≈ 3.14159 |
-| `e` | Euler's number ≈ 2.71828 |
-| `eulergamma`, `γ` | the Euler–Mascheroni constant ≈ 0.57722 (`gamma` stays a free name) |
-| `goldenratio`, `φ` | the golden ratio (1 + √5)/2 ≈ 1.61803, the exact surd in exact mode (`phi` stays a free name) |
-| `i` | Imaginary unit (√−1) |
+| `pi`, `π` | [π](https://en.wikipedia.org/wiki/Pi) ≈ 3.14159 |
+| `e` | [Euler's number](https://en.wikipedia.org/wiki/E_(mathematical_constant)) ≈ 2.71828 |
+| `eulergamma`, `γ` | the [Euler–Mascheroni constant](https://en.wikipedia.org/wiki/Euler%27s_constant) ≈ 0.57722 (`gamma` stays a free name) |
+| `goldenratio`, `φ` | the [golden ratio](https://en.wikipedia.org/wiki/Golden_ratio) (1 + √5)/2 ≈ 1.61803, the exact surd `(1/2 + √5/2)` in exact mode (`phi` stays a free name) |
+| `i` | [Imaginary unit](https://en.wikipedia.org/wiki/Imaginary_unit) (√−1); `im`, `i1` stay names |
 | `inf` | +∞ |
 | `-inf` | −∞ |
+| `true`, `false`, `unknown` | The truth values (see *Logic*); `unknown` is the third, Kleene, value |
+
+None of them can be rebound: `pi := 3` is refused.
 
 ### Intervals
+
+[Interval arithmetic](https://en.wikipedia.org/wiki/Interval_arithmetic) with bounds that are guaranteed to enclose the true result:
 
 | Syntax | Result | Notes |
 |---|---|---|
@@ -120,6 +141,8 @@ Outside exact mode each evaluates to its `Double`; in exact mode it stays symbol
 
 ### Integer parts
 
+The [floor and ceiling](https://en.wikipedia.org/wiki/Floor_and_ceiling_functions), [rounding](https://en.wikipedia.org/wiki/Rounding) and the [modulo](https://en.wikipedia.org/wiki/Modulo) remainder:
+
 | Syntax | Result | Notes |
 |---|---|---|
 | `floor(-2.5)` | `-3.0` | |
@@ -130,36 +153,37 @@ Outside exact mode each evaluates to its `Double`; in exact mode it stays symbol
 | `mod(7, -3)` | `-2.0` | |
 | `mod(7, 0)` | `mod(7.0, 0.0)` | A zero divisor stays as written |
 | `derive(mod(x, 3), x)` | `1.0` | Between the jumps |
-| `integral(floor(x), x, 0, 3)` | `3.0` | Split at the jumps of a linear argument; exact on exact input |
+| `integral(floor(x), x, 0, 3)` | `3.0` | Split at the jumps of a linear argument; exact on exact input; at most 1000 pieces |
 | `limit(floor(x), x, 1, +)` | `1.0` | Each side answers; the two-sided limit at a jump declines |
 | `limit(floor(x), x, 1, -)` | `0.0` | |
 
 
 | Expression | Meaning |
 |---|---|
-| `abs(x)` | Absolute value; on a complex value, the modulus (`abs(3 + 4i)` is `5`) |
+| `abs(x)` | [Absolute value](https://en.wikipedia.org/wiki/Absolute_value); on a complex value, the modulus (`abs(3 + 4i)` is `5.0`); exact on exact input |
 | `floor(x)` / `ceil(x)` | The greatest integer not above `x` / the least not below it. **Exact on exact input** (`floor(7/2)` is `3` in exact mode; a surd is decided by integer arithmetic, `floor((10^80 - 1)^(1/2))` is `10^40 - 1`); **a value that is an integer only as a working-precision reading is that integer** (`floor((3^(1/3))^3)` is `3`, `floor(log(10^15))` is `15`: read again at twice the precision, a reading converges to the integer), while a true exact value beside one keeps its side (`floor(3 - 1/10^40)` is `2`); the same for `round` at its half-integer jumps and for `step`; **outside exact mode a `Double` beside a jump is read as it is**, as in every language (`floor(125^(1/3))` is `4.0`, the cube root being `4.999999999999999`), except a logarithm of an exact power, which is its exponent (`floor(log(1000))` is `3.0`); element-wise on a matrix; a complex or interval argument stays as written. `derive` is `0` between the jumps and `differentiable` excludes them — infinitely many, so the answer stays symbolic, like `tan`'s |
 | `round(x)` | The nearest integer, **a tie going away from zero**: `round(2.5)` is `3`, `round(-2.5)` is `-3` (Python and numpy go half to even; MATLAB and Excel agree with this) |
 | `mod(a, b)` | `a - b*floor(a/b)`, the remainder **with the sign of the divisor** (Python's convention). On `Double`s it is the exact remainder of the two values, not that formula, which loses every digit once `a/b` passes 2⁵³; exact on exact input, and `0` when `a/b` is an integer only as a working-precision reading (`mod((3^(1/3))^3, 3)`); in `Double`, `mod(1, 0.1)` is `0.1`, since `0.1` is a little more than one tenth and fits nine times; `b = 0`, an infinite operand or a matrix stays as written |
-| `exp(x)` | eˣ |
-| `ln(x)` | Natural logarithm |
-| `log(x)` | log₁₀(x); the exponent of an exact power in `Double` too (`log(1000)` is `3.0`, not `ln(1000)/ln(10)`'s `2.9999999999999996`); in exact mode at the working precision, and exact when the logarithm is rational (`log(100)` is `2`, `log(8, 4)` is `3/2`) |
+| `exp(x)` | eˣ, the [exponential function](https://en.wikipedia.org/wiki/Exponential_function) |
+| `ln(x)` | [Natural logarithm](https://en.wikipedia.org/wiki/Natural_logarithm); `ln(-1)` is the principal complex value `iπ`, `ln(0)` stays as written |
+| `log(x)` | [log₁₀](https://en.wikipedia.org/wiki/Logarithm)(x); the exponent of an exact power in `Double` too (`log(1000)` is `3.0`, not `ln(1000)/ln(10)`'s `2.9999999999999996`); in exact mode at the working precision, and exact when the logarithm is rational (`log(100)` is `2`, `log(8, 4)` is `3/2`) |
 | `log(x, b)` | log_b(x) |
-| `sin(x)` | Sine |
+| `sin(x)` | Sine ([trigonometric functions](https://en.wikipedia.org/wiki/Trigonometric_functions), radians); in exact mode `sin(pi/6)` is `1/2` |
 | `cos(x)` | Cosine |
-| `tan(x)` / `tg(x)` | Tangent |
-| `asin(x)` | Arcsine |
+| `tan(x)` / `tg(x)` | Tangent; undefined at a pole |
+| `asin(x)` | Arcsine ([inverse trigonometric functions](https://en.wikipedia.org/wiki/Inverse_trigonometric_functions)); stays as written on a complex argument, as do `acos` and `atan` |
 | `acos(x)` | Arccosine |
 | `atan(x)` | Arctangent |
-| `sinh(x)` / `cosh(x)` / `tanh(x)` | Hyperbolic sine / cosine / tangent |
-| `asinh(x)` / `acosh(x)` / `atanh(x)` | Inverse hyperbolic functions |
+| `sinh(x)` / `cosh(x)` / `tanh(x)` | [Hyperbolic](https://en.wikipedia.org/wiki/Hyperbolic_functions) sine / cosine / tangent |
+| `asinh(x)` / `acosh(x)` / `atanh(x)` | [Inverse hyperbolic functions](https://en.wikipedia.org/wiki/Inverse_hyperbolic_functions); symbolic on a complex argument |
 | `sec(x)` / `csc(x)` / `cot(x)` | Secant / cosecant / cotangent (`1/cos`, `1/sin`, `cos/sin`). `simplify` folds the ratio spelling into the reciprocal node, so there is one form of each: `1/cos(x)` → `sec(x)`, `cos(x)/sin(x)` → `cot(x)`, `1/cos(x)^2` → `sec(x)^2` |
 | `sech(x)` / `csch(x)` / `coth(x)` | Hyperbolic secant / cosecant / cotangent; `simplify` folds `1/cosh(x)` → `sech(x)` |
-| `step(x)` | Heaviside unit step (1 if x ≥ 0, 0 otherwise); `differentiable(step(x), x)` is `x ≠ 0` |
+| `step(x)` | [Heaviside unit step](https://en.wikipedia.org/wiki/Heaviside_step_function) (1 if x ≥ 0, 0 otherwise, so `step(0)` is `1.0`); `step(G, s, t)` with three arguments is the control step response; `differentiable(step(x), x)` is `x ≠ 0` |
 | `maximum(a, b, …)` / `minimum(a, b, …)` | The larger / smaller argument — **element-wise** on matrices, a number spreading over every cell. `maximum` **joins** its arguments. At a tie the **first** argument wins, which is what the derivative uses: `derive(maximum(x, 2*x), x)` is `1` at `x = 0`. `differentiable` excludes the kinks: `differentiable(maximum(0, x), x)` is `x ≠ 0` |
 | `max(v)` / `min(v)` | The largest / smallest **entry** of one array, over all entries (shape irrelevant). `max` **reduces** one array |
 | `clamp(x, lo, hi)` | `x` limited to `[lo, hi]`, element-wise; bounds may be numbers or columns |
-| `softplus(x, k)` | `ln(1 + e^(k·x))/k`, the smooth `maximum(0, x)`; `k > 0` |
+| `softplus(x, k)` | `ln(1 + e^(k·x))/k`, the smooth `maximum(0, x)` ([softplus](https://en.wikipedia.org/wiki/Softplus)); `k > 0`; computed without overflow (`softplus(1000, 1)` is `1000.0`) |
+| `rationalize(x[, digits])` | Every decimal of `x` as its nearest fraction, **only when asked**: `rationalize(0.75)` is `3/4`, `rationalize(3.14159, 3)` is `355/113`. The default digits are the fewest that give the small fractions the decimals look like (`1.9999999999999991` → `2`), else the working precision at most 15; digits 1 to 15; a complex value or an interval declines. Offered in a note when an exact input came back as decimals that look exact |
 
 The order functions keep an exact value exact (they select, they do not compute) and stay
 unevaluated on a complex or truth value and on a name with no value yet.
@@ -170,15 +194,18 @@ unevaluated on a complex or truth value and on a name with no value yet.
 
 | Syntax | Result | Notes |
 |---|---|---|
-| `fib(10)` | `55.0` | Standard indexing: `fib(0)=0`, `fib(1)=1` (OEIS A000045) |
+| `fib(10)` | `55.0` | [Fibonacci](https://en.wikipedia.org/wiki/Fibonacci_sequence), standard indexing: `fib(0)=0`, `fib(1)=1` ([OEIS](https://en.wikipedia.org/wiki/On-Line_Encyclopedia_of_Integer_Sequences) A000045) |
 | `fib(n, 1, 1)` | | The classic rabbit pair = `fib(n+1)` |
 | `fib(5, 1.5, -pi)` | | Any numeric seeds — not just integers |
-| `lucas(6)` | `18.0` | = `fib(n, 2, 1)` |
-| `pell(5)` | `29.0` | `x(n) = 2x(n-1) + x(n-2)` |
-| `jacobsthal(5)` | `11.0` | `x(n) = x(n-1) + 2x(n-2)` |
-| `binom(10, 5)` | `252.0` | Generalised: `binom(-1, 3) = -1` |
-| `catalan(5)` | `42.0` | |
-| `harmonic(4)` | `2.08333` | |
+| `lucas(6)` | `18.0` | [Lucas numbers](https://en.wikipedia.org/wiki/Lucas_number), = `fib(n, 2, 1)` |
+| `pell(5)` | `29.0` | [Pell numbers](https://en.wikipedia.org/wiki/Pell_number), `x(n) = 2x(n-1) + x(n-2)` |
+| `jacobsthal(5)` | `11.0` | [Jacobsthal numbers](https://en.wikipedia.org/wiki/Jacobsthal_number), `x(n) = x(n-1) + 2x(n-2)` |
+| `binom(10, 5)` | `252.0` | [Binomial coefficient](https://en.wikipedia.org/wiki/Binomial_coefficient); generalised: `binom(-1, 3) = -1`; the lower index must be whole |
+| `catalan(5)` | `42.0` | [Catalan numbers](https://en.wikipedia.org/wiki/Catalan_number) |
+| `harmonic(4)` | `2.08333` | [Harmonic numbers](https://en.wikipedia.org/wiki/Harmonic_number) |
+
+In exact mode a term is computed exactly up to index 10 000, past which the call stays as written; in
+`Double` a term that overflows stays as written too.
 
 Under `exact on` the same functions answer over the integers and rationals:
 
@@ -193,8 +220,8 @@ Under `exact on` the same functions answer over the integers and rationals:
 
 | Syntax | Result | Notes |
 |---|---|---|
-| `tabulate(fib(k), k, 0, 8)` | `[[0.0, 1.0, 1.0, 2.0, 3.0, 5.0, 8.0, 13.0, 21.0]]` | Works for *any* expression, not just the sequences; `k` is a binder |
-| `tabulate(binom(4, k), k, 0, 4)` | `[[1.0, 4.0, 6.0, 4.0, 1.0]]` | A Pascal row |
+| `tabulate(fib(k), k, 0, 8)` | `[[0.0, 1.0, 1.0, 2.0, 3.0, 5.0, 8.0, 13.0, 21.0]]` | Works for *any* expression, not just the sequences; `k` is a binder; at most 1000 terms |
+| `tabulate(binom(4, k), k, 0, 4)` | `[[1.0, 4.0, 6.0, 4.0, 1.0]]` | A row of [Pascal's triangle](https://en.wikipedia.org/wiki/Pascal%27s_triangle) |
 | `tabulate(k^2, k, 1, 5)` | `[[1.0, 4.0, 9.0, 16.0, 25.0]]` | |
 | `at(tabulate(fib(k), k, 0, 10), 1, 11)` | `55.0` | The result is an ordinary 1×n matrix, so `at` (1-based), tuple assignment and `:save` all apply |
 
@@ -202,13 +229,15 @@ Under `exact on` the same functions answer over the integers and rationals:
 
 | Syntax | Result | Notes |
 |---|---|---|
-| `sum(k, k, 1, 100)` | `5050.0` | The same shape as `tabulate`, which yields the *terms* where these yield their total |
+| `sum(k, k, 1, 100)` | `5050.0` | A [summation](https://en.wikipedia.org/wiki/Summation); the same shape as `tabulate`, which yields the *terms* where these yield their total |
 | `sum(k^2, k, 1, 4)` | `30.0` | |
 | `product(k, k, 1, 5)` | `120.0` | |
 | `sum(binom(4, k), k, 0, 4)` | `16.0` | A Pascal row, added up |
 | `sum(k*x, k, 1, 3)` | `(((1.0 * x) + (2.0 * x)) + (3.0 * x))` | `x + 2x + 3x`: symbolic terms **expand** |
 | `sum(k, k, 1, 0)` | `0.0` | The empty sum; `product` gives 1 |
-| `sum(k, k, 1, n)` | | A free bound gives the closed form `n(n + 1)/2` for a polynomial summand (Faulhaber) and for a geometric one `c*r^k` with a numeric ratio other than 1, so `limit(sum((k/n)^2/n, k, 1, n), n, inf)` is `1/3`; anything else stays symbolic. Numeric bounds are capped like `tabulate`'s, so a mistyped bound declines |
+| `sum(k, k, 1, n)` | `((0.5 * (n ^ 2.0)) + (0.5 * n))` | A free bound gives the closed form, here `n(n + 1)/2`, for a polynomial summand ([Faulhaber's formula](https://en.wikipedia.org/wiki/Faulhaber%27s_formula)) and for a [geometric](https://en.wikipedia.org/wiki/Geometric_series) one `c*r^k` with a numeric ratio other than 1; anything else stays symbolic |
+| `limit(sum((k/n)^2/n, k, 1, n), n, inf)` | `0.33333` | A [Riemann sum](https://en.wikipedia.org/wiki/Riemann_sum)'s limit: the sum is closed over `k` first |
+| `sum(k, k, 1, 2000)` | | Numeric bounds are capped at 1000 terms, like `tabulate`'s, so a mistyped bound declines with a note |
 
 ---
 
@@ -216,27 +245,34 @@ Under `exact on` the same functions answer over the integers and rationals:
 
 | Syntax | Result | Notes |
 |---|---|---|
-| `fact(5)` | `120.0` | Exact for integers up to `170!`; `171!` stays symbolic |
-| `fact(0.5)` | `0.88623` | Analytic continuation, = `Gamma(1.5)` = `√pi/2` |
-| `dfact(7)` | `105.0` | Double factorial `7!! = 7*5*3*1` |
+| `fact(5)` | `120.0` | [Factorial](https://en.wikipedia.org/wiki/Factorial), exact for integers up to `170!`; `171!` stays symbolic (in exact mode `n!` is exact up to 10 000) |
+| `fact(0.5)` | `0.88623` | [Analytic continuation](https://en.wikipedia.org/wiki/Analytic_continuation), = `Gamma(1.5)` = `√pi/2` |
+| `dfact(7)` | `105.0` | [Double factorial](https://en.wikipedia.org/wiki/Double_factorial) `7!! = 7*5*3*1`; sugar for `mfact(7, 2)` |
 | `mfact(10, 3)` | `280.0` | Multifactorial, step 3: `10*7*4*1` |
-| `Gamma(5)` | `24.0` | `Gamma(n) = (n-1)!`. Capitalised so that lowercase `gamma` remains usable as an ordinary variable name. Poles (0, -1, -2, ...), overflow and complex arguments all stay symbolic rather than returning infinities |
+| `Gamma(5)` | `24.0` | The [gamma function](https://en.wikipedia.org/wiki/Gamma_function), `Gamma(n) = (n-1)!`, by the Lanczos approximation; it also takes a complex argument. Capitalised so that lowercase `gamma` remains usable as an ordinary variable name. Poles (0, -1, -2, ...), overflow and complex arguments all stay symbolic rather than returning infinities |
 | `Gamma(0.5)` | `1.77245` | = `√pi` |
-| `lgamma(1e5)` | | `ln\|Gamma\|` — finite where `Gamma` overflows |
-| `Beta(1, 4)` | `0.25` | `Gamma(a)Gamma(b)/Gamma(a+b)`; capitalised so that `beta` remains a variable name |
-| `Γ(5)` | `24.0` | Greek alias; type it with `ALT-\ g` or `ALT-G`. Parses to the same node; `toString` always emits the ASCII spelling, so `:save` scripts stay portable |
-| `β(1, 4)` | `0.25` | Greek alias; type it with `ALT-\ b`. Capital Greek Beta is not accepted: it is a homoglyph of Latin `B` |
-| `Si(1)` | `0.94608` | Sine integral (also `Ci`, `Ei`, `li`) |
-| `fresnelS(1)` | `0.43826` | Fresnel integrals (also `fresnelC`) |
+| `lgamma(1e5)` | `1051287.70897` | `ln\|Gamma\|`, computed in log space — finite where `Gamma` overflows |
+| `Beta(1, 4)` | `0.25` | The [beta function](https://en.wikipedia.org/wiki/Beta_function), `Gamma(a)Gamma(b)/Gamma(a+b)`; capitalised so that `beta` remains a variable name |
+| `Γ(5)` | `24.0` | Greek alias, parsed to the same node; `toString` always emits the ASCII spelling, so `:save` scripts stay portable. **Terminal only**: the chords `ALT-\ g` or `ALT-G` type it (`help greek`) |
+| `β(1, 4)` | `0.25` | Greek alias; **terminal only**, `ALT-\ b` types it. Capital Greek Beta is not accepted: it is a [homoglyph](https://en.wikipedia.org/wiki/Homoglyph) of Latin `B` |
+| `Si(1)` | `0.94608` | Sine integral ([trigonometric integral](https://en.wikipedia.org/wiki/Trigonometric_integral)), the antiderivative of `sin(x)/x` |
+| `Ci(1)` | `0.3374` | Cosine integral; stays as written at `x <= 0` |
+| `Ei(1)` | `1.89512` | [Exponential integral](https://en.wikipedia.org/wiki/Exponential_integral); `Ei(0)` stays as written |
+| `li(2)` | `1.04516` | [Logarithmic integral](https://en.wikipedia.org/wiki/Logarithmic_integral_function); `li(1)` stays as written |
+| `fresnelS(1)` | `0.43826` | [Fresnel integrals](https://en.wikipedia.org/wiki/Fresnel_integral) `∫ sin(πt²/2)` |
+| `fresnelC(1)` | `0.77989` | `∫ cos(πt²/2)` |
 
 ### Analytic tier
 
-| Syntax | Meaning |
-|---|---|
-| `erf(x)` / `erfc(x)` | Error function and its complement |
-| `digamma(z)` | Logarithmic derivative of `Gamma`; makes `Gamma`/`fact` differentiable |
-| `gammaP(a, x)` / `gammaQ(a, x)` | Regularised incomplete gamma (lower / upper) |
-| `betaI(x, a, b)` | Regularised incomplete beta |
+| Syntax | Result | Notes |
+|---|---|---|
+| `erf(1)` | `0.8427` | [Error function](https://en.wikipedia.org/wiki/Error_function) |
+| `erfc(1)` | `0.1573` | Its complement, computed directly so the tail stays accurate |
+| `digamma(1)` | `-0.57722` | [Digamma function](https://en.wikipedia.org/wiki/Digamma_function), the logarithmic derivative of `Gamma`; makes `Gamma`/`fact` differentiable. `digamma` itself has no derivative rule |
+| `gammaP(1, 1)` | `0.63212` | Regularised [incomplete gamma](https://en.wikipedia.org/wiki/Incomplete_gamma_function), lower; `gammaQ(a, x)` the upper |
+| `betaI(0.5, 2, 3)` | `0.6875` | Regularised [incomplete beta](https://en.wikipedia.org/wiki/Beta_function#Incomplete_beta_function) `betaI(x, a, b)` |
+
+These are `Double`-based in every mode (15 digits at most, even under `exact on`).
 
 ---
 
@@ -246,24 +282,36 @@ Under `exact on` the same functions answer over the integers and rationals:
 
 | Syntax | Meaning |
 |---|---|
-| `normal(m, s)` / `uniform(a, b)` / `exponential(l)` | Continuous families |
-| `binomial(n, p)` / `poisson(l)` | Discrete families |
-| `geometric(p)` | Trials up to and including the first success, support 1, 2, ... |
-| `hypergeometric(N, K, n)` | Successes in `n` draws without replacement from `N` items, `K` of them successes |
-| `studentt(nu)` / `chisq(k)` / `fdist(d1, d2)` | Student-t, chi-squared and Fisher's F |
-| `betadist(a, b)` / `gammadist(k, rate)` | Beta and Gamma; `gammadist` is **shape-rate**, not shape-scale (its mean is `k/rate`) |
-| `pdf(d, x)` / `cdf(d, x)` | Density / mass and cumulative distribution |
-| `prob(d, lo, hi)` / `quantile(d, p)` | Interval probability and inverse cdf |
-| `prob(X < 2)` | Predicate form; `and` intersects, `or` is not supported |
-| `expect(d)` / `variance(d)` | A distribution's own moments |
-| `expect(e, X)` / `variance(e, X)` | Moments of an expression, by linearity: `expect(2*X + 3, X)` → `2*E[X] + 3` |
+| `normal(m, s)` / `uniform(a, b)` / `exponential(l)` | Continuous families: [normal](https://en.wikipedia.org/wiki/Normal_distribution) (mean, standard deviation), [uniform](https://en.wikipedia.org/wiki/Continuous_uniform_distribution), [exponential](https://en.wikipedia.org/wiki/Exponential_distribution) (rate) |
+| `binomial(n, p)` / `poisson(l)` | Discrete families: [binomial](https://en.wikipedia.org/wiki/Binomial_distribution), [Poisson](https://en.wikipedia.org/wiki/Poisson_distribution) |
+| `geometric(p)` | [Geometric](https://en.wikipedia.org/wiki/Geometric_distribution): trials up to and including the first success, support 1, 2, ... |
+| `hypergeometric(N, K, n)` | [Hypergeometric](https://en.wikipedia.org/wiki/Hypergeometric_distribution): successes in `n` draws without replacement from `N` items, `K` of them successes; support at most 1 000 000 values |
+| `studentt(nu)` / `chisq(k)` / `fdist(d1, d2)` | [Student-t](https://en.wikipedia.org/wiki/Student%27s_t-distribution), [chi-squared](https://en.wikipedia.org/wiki/Chi-squared_distribution) and Fisher's [F](https://en.wikipedia.org/wiki/F-distribution) |
+| `betadist(a, b)` / `gammadist(k, rate)` | [Beta](https://en.wikipedia.org/wiki/Beta_distribution) and [Gamma](https://en.wikipedia.org/wiki/Gamma_distribution); `gammadist` is **shape-rate**, not shape-scale (its mean is `k/rate`) |
+| `pdf(d, x)` / `cdf(d, x)` | [Density](https://en.wikipedia.org/wiki/Probability_density_function) / mass and [cumulative distribution](https://en.wikipedia.org/wiki/Cumulative_distribution_function) |
+| `prob(d, lo, hi)` / `quantile(d, p)` | Interval probability (a discrete family includes `lo`) and the [inverse cdf](https://en.wikipedia.org/wiki/Quantile_function) |
+| `prob(X < 2)` | Predicate form, with `X` bound to a distribution and written bare on one side; `and` intersects, `or` is not supported, `2*X < 6` stays as written |
+| `expect(d)` / `variance(d)` | A distribution's own moments ([expected value](https://en.wikipedia.org/wiki/Expected_value), [variance](https://en.wikipedia.org/wiki/Variance)) |
+| `expect(e, X)` / `variance(e, X)` | Moments of an expression, by linearity: `expect(2*X + 3, X)` → `2*E[X] + 3`; `E[X^2]`, `E[sin X]` and `E[X*Y]` stay symbolic |
+
+Invalid parameters (`normal(0, -1)`) leave the call as written.
+
+| Syntax | Result | Notes |
+|---|---|---|
+| `cdf(normal(0, 1), 1.96)` | `0.975` | |
+| `quantile(normal(0, 1), 0.975)` | `1.95996` | |
+| `prob(normal(0, 1), -1, 1)` | `0.68269` | |
+| `pdf(poisson(2), 1)` | `0.27067` | |
+| `expect(binomial(10, 0.3))` | `3.0` | |
+| `expect(geometric(0.25))` | `4.0` | |
 
 ### Bayesian inference
 
 | Syntax | Result | Notes |
 |---|---|---|
-| `bayes(prior, likelihood)` | the normalised posterior | Bayes' theorem over a finite set of hypotheses: two rows (or columns) in, the posterior out in the same shape; exact on exact input |
-| `posterior(prior, lik, data)` | an ordinary distribution | Conjugate update; the likelihood is the family with its unknown parameter left **free**, and `pdf`/`cdf`/`quantile`/`expect` apply to the result. Anything outside the three pairs below stays symbolic |
+| `bayes(prior, likelihood)` | the normalised posterior | [Bayes' theorem](https://en.wikipedia.org/wiki/Bayes%27_theorem) over a finite set of hypotheses: two rows (or columns) in, the posterior out in the same shape; exact on exact input |
+| `bayes([[0.5, 0.5]], [[0.2, 0.6]])` | `[[0.25, 0.75]]` | A zero total evidence, a negative entry or a shape mismatch leaves it as written |
+| `posterior(prior, lik, data)` | an ordinary distribution | [Conjugate](https://en.wikipedia.org/wiki/Conjugate_prior) update; the likelihood is the family with its unknown parameter left **free**, and `pdf`/`cdf`/`quantile`/`expect` apply to the result. Anything outside the three pairs below stays symbolic |
 | `posterior(betadist(2, 2), binomial(10, p), 7)` | `betadist(9.0, 5.0)` | `betadist(a + k, b + n - k)` |
 | `posterior(gammadist(3, 1), poisson(l), [[2, 4]])` | `gammadist(9.0, 3.0)` | `gammadist(k + Σx, rate + n)` |
 | `posterior(normal(0, 1), normal(m, 2), [[1, 3]])` | `normal(0.66667, 0.8165)` | `s` **known**; precisions add, the mean is precision-weighted |
@@ -272,37 +320,52 @@ Under `exact on` the same functions answer over the integers and rationals:
 
 | Syntax | Meaning |
 |---|---|
-| `draw(d, n, seed)` | `n` draws from a distribution, an `n x 1` column, by inverting its cdf; `1 <= n <= 100000`; same seed, same numbers on JVM and browser (continuous: to rounding) |
+| `draw(d, n, seed)` | `n` draws from a distribution, an `n x 1` column, by [inverting its cdf](https://en.wikipedia.org/wiki/Inverse_transform_sampling); `1 <= n <= 100000`; same seed, same numbers on JVM and browser (continuous: to rounding) |
 | `draw(d, n, seed, offset)` | The same stream from its offset-th draw on: `draw(d, 3, s, 5)` = draws 6..8 of `draw(d, 8, s)` |
-| `prbs(order, n, seed)` | Maximal-length binary sequence of +1/-1, an `n x 1` column; order 2..20, period `2^order - 1` with one more +1 than -1; the seed picks the phase; `n <= 1000000` |
+| `prbs(order, n, seed)` | [Maximal-length](https://en.wikipedia.org/wiki/Maximum_length_sequence) binary sequence of +1/-1, an `n x 1` column; order 2..20, period `2^order - 1` with one more +1 than -1; the seed picks the phase; `n <= 1000000` |
 
 ### Descriptive statistics and inference
 
 | Syntax | Meaning |
 |---|---|
-| `mean(x)` / `variance(x)` / `stddev(x)` | Sample or distribution; sample variance is the unbiased `n-1` form |
-| `pvariance(x)` / `pstddev(x)` | Population forms, dividing by `n` |
-| `covariance(x, y)` / `correlation(x, y)` | Two-sample statistics |
-| `regress(X, y)` | Least squares by QR; no intercept column added |
-| `regress(X, y, lambda)` | Ridge: `min \|X b - y\|^2 + lambda \|b\|^2`, `lambda >= 0`; by QR on `[X; √lambda I]`, never `X'X` |
-| `wregress(X, y, w)` | Weighted: `min sum w_i (x_i b - y_i)^2`, each `w_i >= 0`; a zero weight drops its row |
-| `rls(theta, P, phi, y, lambda)` | One recursive-least-squares update → `[[theta', P']]`; `theta` n x m, `P` n x n, `phi` n x 1, `y` m x 1 (or a number), `lambda` in (0, 1]; use `theta, P := rls(theta, P, ...)` |
-| `median(x)` | The middle order statistic; for a distribution, its 0.5 quantile |
-| `quantile(x, p)` | Sample quantile, Hyndman-Fan type 7 (R, numpy); a distribution's quantile as before |
+| `mean(x)` / `variance(x)` / `stddev(x)` | Sample (every entry of a matrix, row-major) or distribution; sample variance is the unbiased `n-1` form ([Bessel's correction](https://en.wikipedia.org/wiki/Bessel%27s_correction)), computed in two passes; exact on an exact sample |
+| `pvariance(x)` / `pstddev(x)` | Population forms, dividing by `n` ([standard deviation](https://en.wikipedia.org/wiki/Standard_deviation)) |
+| `covariance(x, y)` / `correlation(x, y)` | Two-sample statistics: [covariance](https://en.wikipedia.org/wiki/Covariance) (`n-1`) and [Pearson's correlation](https://en.wikipedia.org/wiki/Pearson_correlation_coefficient) |
+| `regress(X, y)` | [Least squares](https://en.wikipedia.org/wiki/Least_squares) by [QR](https://en.wikipedia.org/wiki/QR_decomposition), never the normal equations; no intercept column added (supply a column of ones); a rank-deficient design is declined |
+| `regress(X, y, lambda)` | [Ridge](https://en.wikipedia.org/wiki/Ridge_regression): `min \|X b - y\|^2 + lambda \|b\|^2`, `lambda >= 0`; by QR on `[X; √lambda I]`, never `X'X` |
+| `wregress(X, y, w)` | [Weighted](https://en.wikipedia.org/wiki/Weighted_least_squares): `min sum w_i (x_i b - y_i)^2`, each `w_i >= 0`; a zero weight drops its row |
+| `rls(theta, P, phi, y, lambda)` | One [recursive-least-squares](https://en.wikipedia.org/wiki/Recursive_least_squares_filter) update → `[[theta', P']]`; `theta` n x m, `P` n x n, `phi` n x 1, `y` m x 1 (or a number), `lambda` in (0, 1]; use `theta, P := rls(theta, P, ...)` |
+| `median(x)` | The [median](https://en.wikipedia.org/wiki/Median), the middle order statistic; for a distribution, its 0.5 quantile |
+| `quantile(x, p)` | Sample [quantile](https://en.wikipedia.org/wiki/Quantile), Hyndman-Fan type 7 (R, numpy); a distribution's quantile as before |
 | `quantile(x, p, 6)` | Type 6, the `(n+1)p` percentile of most textbooks |
 | `sort(x)` | Ascending; a row stays a row, a column a column |
 | `bincounts(x, lo, hi, k)` | Counts in `k` equal bins over `[lo, hi]`, a `k x 1` column; half-open bins, the last one closed |
-| `ttest(sample, mu)` | Two-sided one-sample t-test p-value |
-| `ttest(x, y)` | Two-sample: Welch's test (unequal variances) |
+| `ttest(sample, mu)` | Two-sided one-sample [t-test](https://en.wikipedia.org/wiki/Student%27s_t-test) [p-value](https://en.wikipedia.org/wiki/P-value) |
+| `ttest(x, y)` | Two-sample: [Welch's test](https://en.wikipedia.org/wiki/Welch%27s_t-test) (unequal variances) |
 | `ttest(x, y, pooled)` | Two-sample with a pooled variance, `n1 + n2 - 2` dof |
 | `ttest(..., less)` / `ttest(..., greater)` | One-sided alternatives (slot words) |
-| `proptest(x, n, p0)` | One-proportion z-test p-value |
+| `proptest(x, n, p0)` | One-proportion [z-test](https://en.wikipedia.org/wiki/Z-test) p-value |
 | `proptest(x1, n1, x2, n2)` | Two-proportion z-test, pooled proportion; `less` / `greater` as for `ttest` |
-| `confint(sample, level)` | Confidence interval for the mean, as `[[lo, hi]]` |
-| `chisqtest(obs, exp)` | Pearson goodness-of-fit p-value |
+| `confint(sample, level)` | [Confidence interval](https://en.wikipedia.org/wiki/Confidence_interval) for the mean, as `[[lo, hi]]` |
+| `chisqtest(obs, exp)` | [Pearson](https://en.wikipedia.org/wiki/Pearson%27s_chi-squared_test) goodness-of-fit p-value |
 | `chisqtest(table)` | Test of independence (or homogeneity) on an r x c table of counts, `(r-1)(c-1)` dof |
-| `vartest(x, y)` | F-test of two variances; `less` / `greater` allowed |
-| `anova(g1, g2, ...)` | One-way ANOVA p-value over two or more samples |
+| `vartest(x, y)` | [F-test of two variances](https://en.wikipedia.org/wiki/F-test_of_equality_of_variances); `less` / `greater` allowed |
+| `anova(g1, g2, ...)` | [One-way ANOVA](https://en.wikipedia.org/wiki/One-way_analysis_of_variance) p-value over two or more samples (one group is a parse error) |
+
+Every tail is read directly, never as `1 - cdf`, so a tiny p-value is not rounded to `0`.
+
+| Syntax | Result | Notes |
+|---|---|---|
+| `mean([[1, 2, 3, 4]])` | `2.5` | |
+| `variance([[1, 2, 3, 4]])` | `1.66667` | Divides by `n - 1` |
+| `pstddev([[2, 4, 4, 4, 5, 5, 7, 9]])` | `2.0` | Divides by `n`; `stddev` gives `2.13809` |
+| `median([[3, 1, 2]])` | `2.0` | |
+| `quantile([[1, 2, 3, 4]], 0.5)` | `2.5` | |
+| `sort([[3, 1, 2]])` | `[[1.0, 2.0, 3.0]]` | |
+| `bincounts([[1, 2, 2, 3]], 0, 4, 2)` | `[[1.0], [3.0]]` | Bins `[0, 2)` and `[2, 4]` |
+| `regress([[1, 1], [1, 2], [1, 3]], [[1], [2], [3]])` | `[[0.0], [1.0]]` | Intercept `0`, slope `1` |
+| `mean(normal(2, 3))` | `2.0` | A distribution's moment |
+| `variance(uniform(0, 12))` | `12.0` | |
 
 ---
 ## Optimization
@@ -311,35 +374,59 @@ An answer that cannot be proved complete is not given: the call stays as written
 
 | Syntax | Meaning |
 |---|---|
-| `stationary(f, x, y)` | Every point where `grad f = 0`, one row per point; `false` when provably none; the REPL classifies each as local minimum / local maximum / saddle; a coupled polynomial gradient goes through an exact lexicographic Groebner basis (capped; past it, declined) |
-| `convex(f, x, y)` | `true` (proved from every **principal** minor of the Hessian), `false` (with a witness), else symbolic |
-| `lagrange(f, [[g1], [g2]], x, y)` | Stationary points of `f` on `g1 = 0`, `g2 = 0`; a cell may be an equation, one constraint needs no matrix |
-| `kkt(f, g, h, x, y)` | The KKT conditions of: minimise `f`, `g <= 0`, `h = 0` (multipliers `mu0..`, `lambda0..`); `0` = absent group |
-| `minimize(f, [[x], [y]], x0, m)` | Numeric minimiser as a column; `m` is `gd`, `newton`, `bfgs` or `pbfgs`, always named. A point is returned only if it passes a stationarity test independent of the units, at the precision's tolerance; else the REPL says why |
+| `stationary(f, x, y)` | Every [stationary point](https://en.wikipedia.org/wiki/Stationary_point) (`grad f = 0`), one row per point; `false` when provably none; it does not bind; the REPL classifies each as local minimum / local maximum / saddle / degenerate; a coupled polynomial gradient goes through an exact lexicographic [Gröbner basis](https://en.wikipedia.org/wiki/Gr%C3%B6bner_basis) (capped; past it, declined); a continuum or a transcendental gradient declines |
+| `convex(f, x, y)` | `true` ([convex](https://en.wikipedia.org/wiki/Convex_function), proved from every **principal** minor of the Hessian and `f` defined everywhere), `false` (with a witness), else symbolic; at most 6 variables |
+| `lagrange(f, [[g1], [g2]], x, y)` | Stationary points of `f` on `g1 = 0`, `g2 = 0` ([Lagrange multipliers](https://en.wikipedia.org/wiki/Lagrange_multiplier), dropped from the answer); a cell may be an equation, one constraint needs no matrix |
+| `kkt(f, g, h, x, y)` | States the [KKT conditions](https://en.wikipedia.org/wiki/Karush%E2%80%93Kuhn%E2%80%93Tucker_conditions) of: minimise `f`, `g <= 0`, `h = 0` (multipliers `mu0..`, `lambda0..`); `0` = absent group; a strict inequality is refused. Solving them is `kktPoints` (**Library API**, at most 10 inequalities) |
+| `minimize(f, [[x], [y]], x0, m)` | Numeric minimiser as a column; `m` is `gd` ([gradient descent](https://en.wikipedia.org/wiki/Gradient_descent)), `newton` ([Newton's method](https://en.wikipedia.org/wiki/Newton%27s_method_in_optimization)), `bfgs` ([BFGS](https://en.wikipedia.org/wiki/Broyden%E2%80%93Fletcher%E2%80%93Goldfarb%E2%80%93Shanno_algorithm)) or `pbfgs` (projected BFGS with an active set), always named and not reserved; at most 100 variables and 2000 iterations; a maximum or a saddle is refused. A point is returned only if it passes a stationarity test independent of the units, at the precision's tolerance; else the REPL says why |
 | `minimize(f, [[x], [y]], x0, lb, ub, m)` | With bounds (`inf` for none): `pbfgs` or `gd` |
-| `qp(H, f, A, b, lb, ub)` | `min 1/2 z'Hz + f'z` s.t. `A z <= b`, `lb <= z <= ub`; `H` positive semidefinite (definite: Goldfarb-Idnani; singular: primal active set, `H = 0` is an LP, and an unbounded direction is reported); `0` and `0` = no `A`, `b`; caps 500 variables, 2000 rows; singular `H`: the same, starting from the smallest feasible point, and `lp`'s caps (40 variables, 80 rows, 2048-bit coefficients) only where an exact LP must prove it infeasible; `-inf` / `inf` = no bound; a number applies to every `z` |
+| `qp(H, f, A, b, lb, ub)` | [Quadratic programming](https://en.wikipedia.org/wiki/Quadratic_programming): `min 1/2 z'Hz + f'z` s.t. `A z <= b`, `lb <= z <= ub`; `H` positive semidefinite (definite: Goldfarb-Idnani; singular: primal active set, `H = 0` is an LP, and an unbounded direction is reported); `0` and `0` = no `A`, `b`; caps 500 variables, 2000 rows; singular `H`: the same, starting from the smallest feasible point, and `lp`'s caps (40 variables, 80 rows, 2048-bit coefficients) only where an exact LP must prove it infeasible; `-inf` / `inf` = no bound; a number applies to every `z` |
 | `qp(H, f, A, b, Aeq, beq, lb, ub)` | The same with `Aeq z = beq`; the REPL names the active constraints, or says why it declined (not convex, infeasible, ...) |
-| `lsqfit(f, t, T, Y, [[a], [b]], p0)` | Least squares: fit `f(t; a, b)` to data columns `T`, `Y` |
+| `lsqfit(f, t, T, Y, [[a], [b]], p0)` | [Nonlinear least squares](https://en.wikipedia.org/wiki/Non-linear_least_squares) by scaled [Levenberg–Marquardt](https://en.wikipedia.org/wiki/Levenberg%E2%80%93Marquardt_algorithm): fit `f(t; a, b)` to data columns `T`, `Y` |
 | `lsqfit(r, [[a], [b]], p0)` | Least squares over a residual column `r` (m x 1); over data: `transpose(tabulate(at(Y,k,1) - ..., k, 1, m))` |
 | `lsqfit(..., lb, ub)` / `lsqfit(..., cov)` | Bounds (`inf` for none, a number applies to all); `cov` answers `[[p, C]]`, `C = false` when `m = n` or a bound is active; `cov` is not reserved. Answered only if certified (scale-free cosine test); declined if not identifiable; caps `m*n^2 <= 400000`, 100 iterations |
-| `lp(f, A, b, lb, ub)` / `lp(f, A, b, Aeq, beq, lb, ub)` | `min f'x` s.t. `A x <= b`, `lb <= x <= ub`, **exact** (simplex over the rationals, Bland's rule); infeasible and unbounded are proved; `0` = absent group; caps 40 variables, 80 constraints, 2048-bit coefficients |
-| `nlp(f, [[x], [y]], x0, g, h, m)` | `min f` s.t. `g <= 0`, `h = 0`, by `m` = `sqp` or `auglag`, always named; `g`, `h` a column, one cell, or `0` = none; a cell may be a relation (`<=`, `>=`, `=`), never strict |
+| `lp(f, A, b, lb, ub)` / `lp(f, A, b, Aeq, beq, lb, ub)` | [Linear programming](https://en.wikipedia.org/wiki/Linear_programming): `min f'x` s.t. `A x <= b`, `lb <= x <= ub`, **exact** ([simplex](https://en.wikipedia.org/wiki/Simplex_algorithm) over the rationals, [Bland's rule](https://en.wikipedia.org/wiki/Bland%27s_rule)); the REPL notes the optimal value and the active rows; infeasible and unbounded are proved; `0` = absent group; caps 40 variables, 80 constraints, 2048-bit coefficients |
+| `nlp(f, [[x], [y]], x0, g, h, m)` | Nonlinear programming: `min f` s.t. `g <= 0`, `h = 0`, by `m` = `sqp` ([sequential quadratic programming](https://en.wikipedia.org/wiki/Sequential_quadratic_programming)) or `auglag` ([augmented Lagrangian](https://en.wikipedia.org/wiki/Augmented_Lagrangian_method)), always named (slot words); at most 100 variables, 200 SQP iterations or 50 rounds; `g`, `h` a column, one cell, or `0` = none; a cell may be a relation (`<=`, `>=`, `=`), never strict |
 | `nlp(f, [[x], [y]], x0, g, h, lb, ub, m)` | With bounds (`-inf` / `inf` for none). A **local** KKT point, certified (scale-free KKT residual); the REPL names the binding inequalities and their multipliers, or says why it declined |
-| `nsolve(F, [[x], [y]], x0)` / `nsolve(F, [[x], [y]], x0, lb, ub)` | A root of the square nonlinear system `F = 0` from `x0`, `F` a column of expressions (each meaning `F_i = 0`) or equations `l = r`, by Powell's dogleg trust region; bounds `-inf` / `inf` for none, a number applies to all. Answered as a column only when every equation vanishes against the size of its own terms at the precision and the Jacobian is nonsingular there; the REPL notes the iterations and the residual, or says why it declined (a residual minimum that is not a root, a singular Jacobian, the cap of 200 steps) |
+| `nsolve(F, [[x], [y]], x0)` / `nsolve(F, [[x], [y]], x0, lb, ub)` | A root of the square nonlinear system `F = 0` from `x0`, `F` a column of expressions (each meaning `F_i = 0`) or equations `l = r`, by [Powell's dogleg](https://en.wikipedia.org/wiki/Powell%27s_dog_leg_method) trust region; bounds `-inf` / `inf` for none, a number applies to all. Answered as a column only when every equation vanishes against the size of its own terms at the precision and the Jacobian is nonsingular there; the REPL notes the iterations and the residual, or says why it declined (a residual minimum that is not a root, a singular Jacobian, the cap of 200 steps) |
+
+| Syntax | Result | Notes |
+|---|---|---|
+| `convex(x^2 + y^2, x, y)` | `true` | |
+| `minimize((x - 3)^2 + (y + 1)^2, [[x], [y]], [[0], [0]], bfgs)` | `[[3.0], [-1.0]]` | |
+| `stationary(x^2 + y^2 - 2*x, x, y)` | | `[[x = 1.0, y = 0.0]]`, with the note that it is a local minimum |
+| `lp([[-1], [-1]], [[1, 2], [3, 1]], [[4], [6]], 0, inf)` | | `[[1.6], [1.2]]`, with the note `optimal value -2.8; active: rows 1 and 2 of A` |
+
+**Library API** only: `minimizeDerivativeFree(f, x0, lo, hi[, integer], method, env)` minimises a
+numeric callback by pattern search or Nelder–Mead and returns an `UncertifiedMinimum` (the type says
+it is not certified); `nsolve(f, jacobian, scale, x0, lo, hi, env)` is the callback form of `nsolve`.
 
 ---
 ## Calculus
 
 ### Differentiation
 
+The symbolic [derivative](https://en.wikipedia.org/wiki/Derivative); several variables give [partial derivatives](https://en.wikipedia.org/wiki/Partial_derivative).
+
 | Syntax | Result |
 |---|---|
 | `derive(sin(x), x)` | `cos(x)` |
 | `derive(x^3, x)` | `(3.0 * (x ^ 2.0))` |
+| `derive(x*exp(x), x)` | `(exp(x) + (x * exp(x)))` |
 | `derive(derive(f, x), y)` | Mixed partial ∂²f/∂x∂y; at the prompt `derive` takes one variable (the varargs `derive(e, x, y)` is library API) |
 | `derive(derive(f, x), x)` | Second derivative d²f/dx² |
+| `derive(maclaurin(sin(x), x, 5), x)` | A series node is differentiated as the polynomial it computes |
+
+A function with no derivative rule (`digamma`) leaves `derive(…)` as written.  In exact mode the
+constants a derivative invents are exact (`derive(x^2 + 1/3, x)` is `(2 * x)`).
 
 ### Indefinite integration
+
+An [antiderivative](https://en.wikipedia.org/wiki/Antiderivative), with no constant of integration; an integrand no tier closes is left as
+`integral(…)`.  The tiers: a rule table, [integration by parts](https://en.wikipedia.org/wiki/Integration_by_parts),
+[substitution](https://en.wikipedia.org/wiki/Integration_by_substitution), [partial fractions](https://en.wikipedia.org/wiki/Partial_fraction_decomposition),
+[trigonometric substitution](https://en.wikipedia.org/wiki/Trigonometric_substitution) and the
+[Weierstrass substitution](https://en.wikipedia.org/wiki/Tangent_half-angle_substitution).
 
 | Syntax | Result | Notes |
 |---|---|---|
@@ -372,17 +459,17 @@ An answer that cannot be proved complete is not given: the call stays as written
 
 ### Vector calculus
 
-A vector field is an n×1 matrix; the coordinate tuple is explicit and **ordered**.
+[Vector calculus](https://en.wikipedia.org/wiki/Vector_calculus): a vector field is an n×1 matrix; the coordinate tuple is explicit and **ordered**.
 
 | Syntax | Result | Notes |
 |---|---|---|
-| `grad(x^2*y, x, y)` | `[[((2.0 * x) * y)], [(x ^ 2.0)]]` | Gradient (n x 1), `[[2xy], [x²]]`; a vector field given to `grad` stays symbolic |
-| `div([[x^2], [y^3]], x, y)` | `((2.0 * x) + (3.0 * (y ^ 2.0)))` | Divergence (scalar), 2x + 3y² |
-| `curl([[-y], [x], [0]], x, y, z)` | `[[0.0], [0.0], [2.0]]` | Curl (3-D only); outside three dimensions it stays symbolic |
-| `laplacian(x^3*y, x, y)` | `((6.0 * x) * y)` | = `div(grad(f))`; a vector field stays symbolic |
-| `jacobian([[x*y], [y^2]], x, y)` | `[[y, x], [0.0, (2.0 * y)]]` | m x n; stays symbolic in a curvilinear system |
-| `hessian(x^2*y^3, x, y)` | | n x n, symmetric; a vector field, or a curvilinear system, stays symbolic |
-| `laplacian(1/r, r, t, p, spherical)` | `((((2.0 * (r * sin(t))) * (-1.0 / (r ^ 2.0))) + ((r * (r * sin(t))) * ((2.0 * r) / ((r ^ 2.0) ^ 2.0)))) / (r * (r * sin(t))))` | `0` at every point (the Newtonian potential is harmonic); `simplify` does no common-factor cancellation, so the quotient stays as printed |
+| `grad(x^2*y, x, y)` | `[[((2.0 * x) * y)], [(x ^ 2.0)]]` | [Gradient](https://en.wikipedia.org/wiki/Gradient) (n x 1), `[[2xy], [x²]]`; a vector field given to `grad` stays symbolic |
+| `div([[x^2], [y^3]], x, y)` | `((2.0 * x) + (3.0 * (y ^ 2.0)))` | [Divergence](https://en.wikipedia.org/wiki/Divergence) (scalar), 2x + 3y² |
+| `curl([[-y], [x], [0]], x, y, z)` | `[[0.0], [0.0], [2.0]]` | [Curl](https://en.wikipedia.org/wiki/Curl_(mathematics)) (3-D only); outside three dimensions it stays symbolic |
+| `laplacian(x^3*y, x, y)` | `((6.0 * x) * y)` | [Laplacian](https://en.wikipedia.org/wiki/Laplace_operator), = `div(grad(f))`; a vector field stays symbolic |
+| `jacobian([[x*y], [y^2]], x, y)` | `[[y, x], [0.0, (2.0 * y)]]` | [Jacobian](https://en.wikipedia.org/wiki/Jacobian_matrix_and_determinant), m x n; stays symbolic in a curvilinear system |
+| `hessian(x^2*y^3, x, y)` | | [Hessian](https://en.wikipedia.org/wiki/Hessian_matrix), n x n, symmetric; a vector field, or a curvilinear system, stays symbolic |
+| `laplacian(1/r, r, t, p, spherical)` | `((((2.0 * (r * sin(t))) * (-1.0 / (r ^ 2.0))) + ((r * (r * sin(t))) * ((2.0 * r) / ((r ^ 2.0) ^ 2.0)))) / (r * (r * sin(t))))` | `0` at every point (the Newtonian potential is [harmonic](https://en.wikipedia.org/wiki/Harmonic_function)); `simplify` does no common-factor cancellation, so the quotient stays as printed |
 | `div([[1/r], [0], [0]], r, t, z, cylindrical)` | `(((1.0 / r) + (r * (-1.0 / (r ^ 2.0)))) / r)` | `0` at every point: the 2-D point source is source-free |
 | `grad(r^2*z, r, t, z, cylindrical)` | `[[((2.0 * r) * z)], [0.0], [(r ^ 2.0)]]` | `[[∂f/∂r], [(1/r)∂f/∂t], [∂f/∂z]]` |
 
@@ -392,8 +479,8 @@ being guessed. An optional trailing keyword selects the coordinate system:
 | Keyword | Coordinates, in order | Notes |
 |---|---|---|
 | `cartesian` | as given | The default |
-| `cylindrical` | `(r, θ, z)` | Three-dimensional |
-| `spherical` | `(r, θ, φ)`, **θ the polar angle** | The physics convention: pass the polar angle second |
+| `cylindrical` | `(r, θ, z)` | [Cylindrical coordinates](https://en.wikipedia.org/wiki/Cylindrical_coordinate_system), three-dimensional |
+| `spherical` | `(r, θ, φ)`, **θ the polar angle** | [Spherical coordinates](https://en.wikipedia.org/wiki/Spherical_coordinate_system), the physics convention: pass the polar angle second |
 | `sphericalmaths` | `(r, θ, φ)`, **θ azimuthal, φ polar** | The mathematics convention: pass the polar angle third |
 
 The curvilinear systems are three-dimensional, and the coordinates are identified by
@@ -403,27 +490,38 @@ spherical keywords therefore differ in argument *order*, not in naming.
 ### Definite integration
 
 The limits are ordinary **expressions**, so arithmetic, constants and other variables are all
-legal there.
+legal there.  The [integral](https://en.wikipedia.org/wiki/Integral) is `F(b) - F(a)` when an antiderivative closes and is smooth on the
+interval (exact on exact input: in exact mode `integral(x^2, x, 0, 1)` is `1/3`); otherwise
+[adaptive Simpson](https://en.wikipedia.org/wiki/Adaptive_Simpson%27s_method) on two incommensurate grids, certified to `10^-(precision + 5)` of `∫|f|`
+and held to 200 000 evaluations; a pole inside the interval or an integrand that never settles
+leaves the call as written.  An infinite bound is an [improper integral](https://en.wikipedia.org/wiki/Improper_integral), read as a limit.
 
 | Syntax | Result | Notes |
 |---|---|---|
-| `integral(sin(x), x, 0, pi)` | ≈ `2.0` | |
-| `integral(sin(x), x, 0, 2*pi)` | ≈ `0.0` | Over a full period |
-| `integral(sin(x), x, -100*pi, 100*pi)` | | An expression bound is not a special case |
-| `integral(integral(1, y, 0, 2*x), x, 0, 1)` | `1.0` | Iterated, inner limit in the outer variable |
+| `integral(sin(x), x, 0, pi)` | `2.0` | By the antiderivative |
+| `integral(sin(x), x, 0, 2*pi)` | `0.0` | Over a full period |
+| `integral(sin(x), x, -100*pi, 100*pi)` | `0.0` | An expression bound is not a special case |
+| `integral(integral(1, y, 0, 2*x), x, 0, 1)` | `1.0` | Iterated ([multiple integral](https://en.wikipedia.org/wiki/Multiple_integral)), inner limit in the outer variable |
+| `integral(exp(-x), x, 0, inf)` | `1.0` | Improper |
+| `integral(exp(-x^2), x, -inf, inf)` | `1.77245` | `√pi` |
+| `integral(1/x^2, x, 0, 1)` | `inf` | Divergent: the infinity is the answer |
+| `integral(1/x, x, -1, 1)` | `integral((1.0 / x), x, -1.0, 1.0)` | A pole inside: declined |
 
 ### Limits
 
 | Syntax | Result | Notes |
 |---|---|---|
-| `limit(sin(x)/x, x, 0)` | `1.0` | |
-| `limit(1/x, x, 0, +)` | `inf` | From the right |
+| `limit(sin(x)/x, x, 0)` | `1.0` | [Limit](https://en.wikipedia.org/wiki/Limit_of_a_function); `0/0` by Taylor series or [L'Hôpital's rule](https://en.wikipedia.org/wiki/L%27H%C3%B4pital%27s_rule) (at most 5 steps) |
+| `limit(1/x, x, 0, +)` | `inf` | From the right ([one-sided limit](https://en.wikipedia.org/wiki/One-sided_limit)) |
 | `limit(1/x, x, 0, -)` | `-inf` | From the left |
 | `limit(atan(x), x, inf)` | `1.5708` | π/2 |
 | `limit((2*x^2 + 1)/(x^2 + 3), x, inf)` | `2.0` | Degree comparison of a rational function |
 | `limit((1 + 1/x)^x, x, inf)` | `2.71828` | `e`: the limit algebra reads it as `exp(x·ln(1 + 1/x))`, with `ln(1 + u) ~ u` (F_0286) |
 | `limit(n/2^n, n, inf)` | `0.0` | Growth classes at infinity: an exponential beats a power |
 | `limit(ln(t), t, 0, +)` | `-inf` | An infinite one-sided limit |
+| `limit(x^(1/3), x, -8)` | `(1.0 + 1.73205i)` | The principal complex value, where the real tiers decline |
+| `limit(x/(x - a), x, 2)` | | `2/(2 - a)`, with a note recording the assumption `2 - a != 0` |
+| `limit(sin(x)/1e7, x, inf)` | `limit((sin(x) / 1.0E7), x, inf)` | No limit exists: declined, not answered `0` |
 
 ### Sampling
 
@@ -438,22 +536,23 @@ legal there.
 
 | Syntax | Result / notes |
 |---|---|
-| `maclaurin(exp(x), x, 4)` | `1 + x + x^2/2 + x^3/6 + x^4/24`. `maclaurin(e, v, n)` is sugar for `taylor(e, v, 0, n)` |
+| `maclaurin(exp(x), x, 4)` | `1 + x + x^2/2 + x^3/6 + x^4/24` (the [Taylor series](https://en.wikipedia.org/wiki/Taylor_series) about 0, printed with its coefficients at the precision). `maclaurin(e, v, n)` is sugar for `taylor(e, v, 0, n)` |
 | `maclaurin(sin(x), x, 7)` | Odd powers only |
 | `maclaurin(cos(x), x, 6)` | Even powers only |
 | `maclaurin(1/(1-x), x, 5)` | The geometric series |
 | `taylor(exp(x), x, 1, 4)` | Expanded about `x = 1`. The expansion variable stays free in the result, so binding it evaluates the polynomial. Order is capped at 20 |
 | `taylor(x^2, x, a, 2)` | Symbolic centre: a polynomial in `(x - a)` |
+| `taylor(sin(x)/x, x, 0, 4)` | `1 - x^2/6 + x^4/120`: a `0/0` at the centre cancels first; a pole at the centre declines (use `laurent`) |
 | `taylor(tan(x), x, 0, 20)` | Quick: coefficients come from power-series arithmetic, and an exact input keeps exact coefficients |
 | `taylor(erf(sin(x)), x, 0, 20)` | Declines with a note naming the order rather than running for minutes: a function with no recurrence (`erf`, the special functions) is differentiated instead, each derivative held to 50 000 nodes. An expression whose derivative stays symbolic (`digamma`) returns unevaluated rather than a bogus series. `taylor`, `laurent` and `pade` all say why they declined |
-| `fourierSeries(x, x, 2*pi, 4)` | Sawtooth: `2sin(x) - sin(2x) + (2/3)sin(3x) - ...`. Expands over one period centred on 0, coefficients computed numerically by Simpson — so the period must be a concrete positive number. A different operation from `fourier(e, t, w)`, the Fourier *transform* |
+| `fourierSeries(x, x, 2*pi, 4)` | [Fourier series](https://en.wikipedia.org/wiki/Fourier_series) of the sawtooth: `2sin(x) - sin(2x) + (2/3)sin(3x) - ...`. Expands over one period centred on 0, coefficients computed numerically by Simpson — so the period must be a concrete positive number. A different operation from `fourier(e, t, w)`, the Fourier *transform* |
 | `fourierSeries(x^2, x, 2*pi, 4)` | Even function: cosine terms only, `a0/2 = pi^2/3`. Coefficients are not chopped: a term that vanishes analytically returns at the integrator noise floor |
-| `fourierSeries(sin(pi*x), x, 2, 3)` | Period 2, so omega = pi |
-| `pade(exp(x), x, 1, 1)` | `(2 + x)/(2 - x)`, the rational `[m/n]` approximant |
+| `fourierSeries(sin(pi*x), x, 2, 3)` | Period 2, so omega = pi; order at most 20 |
+| `pade(exp(x), x, 1, 1)` | `(2 + x)/(2 - x)`, the rational `[m/n]` [Padé approximant](https://en.wikipedia.org/wiki/Pad%C3%A9_approximant) about 0; `m + n` at most 20 |
 | `pade(exp(x), x, 2, 2)` | Beats `maclaurin(exp(x), x, 4)` away from 0 |
 | `pade(1/(1+x), x, 0, 1)` | A rational function reproduces itself exactly |
-| `laurent(1/(x*(x-1)), x, 0, 3)` | Laurent series about a pole |
-| `laurent(sin(x)/x^2, x, 0, 1, 3)` | The principal-part length is optional (detected via `singularities`) |
+| `laurent(1/(x*(x-1)), x, 0, 3)` | [Laurent series](https://en.wikipedia.org/wiki/Laurent_series) about a pole, `laurent(e, v, a, n)` up to `(v - a)^n` |
+| `laurent(sin(x)/x^2, x, 0, 1, 3)` | `laurent(e, v, a, m, n)`: the principal-part length `m` is optional (detected via `singularities`); an essential singularity is refused |
 
 ---
 ## Equations & solving
@@ -462,7 +561,7 @@ legal there.
 
 | Syntax | Meaning |
 |---|---|
-| `2*x + 1 = 5` | Symbolic equation (evaluates to `_Bool` when `x` is bound) |
+| `2*x + 1 = 5` | Symbolic [equation](https://en.wikipedia.org/wiki/Equation) (evaluates to `true`/`false` when `x` is bound) |
 | `x^2 + 1 == x^2 + 1` | Equality check (not solvable via `solve`). Two numbers are equal within `0.5·10^-precision`; two **exact** values when they agree to the working precision, `\|a − b\| <= 10^-wp·max(\|a\|, \|b\|, 1)`, so `(2^(1/2))^2 == 2` is `true` while `1/3 == 0.33333` stays `false`. When the tolerance, not exact equality, decided, the REPL notes: *the two sides agree to the working precision (N digits), not exactly* |
 
 ### solve — single equation
@@ -470,26 +569,31 @@ legal there.
 | Syntax | Result | Notes |
 |---|---|---|
 | `solve(2*x + 1 = 5, x)` | `x := 2.0` | Linear.  `solve` **binds** its answer: `unset x` before solving for `x` again |
-| `solve(x^2 = 4, x)` | binds `x_1 := -2.0` and `x_2 := 2.0` | Quadratic; in exact mode irrational roots are exact surds (`x^2 = 13` gives `±√13`) |
-| `solve(sin(x) = 0, x)` | | Numeric bisection fallback |
+| `solve(x^2 = 4, x)` | binds `x_1 := -2.0` and `x_2 := 2.0` | [Quadratic](https://en.wikipedia.org/wiki/Quadratic_formula), by the cancellation-free form of the formula; in exact mode irrational roots are exact surds (`x^2 = 13` gives `±√13`) |
+| `solve(x^3 = 8, x)` | `x := 2.0` | Only the real roots |
+| `solve(exp(-t/1000) = 1/2, t)` | `t := 693.14718` | An invertible function of the unknown (`exp`, `ln`, `log`, `b^w`) is inverted |
+| `solve(sin(x) = 0, x)` | binds `x_1 := -12.56637` … `x_8 := 9.42478` | Numeric fallback: a sign-change scan of `[-100, 100]` and [bisection](https://en.wikipedia.org/wiki/Bisection_method), keeping the 8 roots nearest 0; a note names the period (`6.28319`) |
 
 ### solve — inequalities
 
-The answer is written in the language itself — a comparison, or a union/intersection of
-comparisons via `or`/`and`.
+The answer to an [inequality](https://en.wikipedia.org/wiki/Inequality_(mathematics)) is written in the language itself — a comparison, or a union/intersection of
+comparisons via `or`/`and`, or `true`/`false`.  An inequality does not bind.
 
 | Syntax | Result | Notes |
 |---|---|---|
 | `solve(x^2 - 4 > 0, x)` | `((x < -2.0) or (x > 2.0))` | |
 | `solve(2*x + 1 <= 5, x)` | `(x <= 2.0)` | |
 | `solve(2*x > 2 and x < 5, x)` | `((x > 1.0) and (x < 5.0))` | |
+| `solve(abs(x - 1) < 2, x)` | `((x > -1.0) and (x < 3.0))` | An absolute value against a bound |
+| `solve(x^3 - x > 0, x)` | `(((x > -1.0) and (x < 0.0)) or (x > 1.0))` | A polynomial of any degree with numeric coefficients, by a sign chart over its factors |
+| `solve((x - 1)^2/(x - 2) >= 0, x)` | `(x = 1.0 or (x > 2.0))` | A rational function: an isolated zero is a point of the answer |
 | `solve(a*x > b, x)` | stays symbolic | The sign of `a` is unknown, and dividing by a negative coefficient would flip the relation |
 
 ### Comparisons
 
 | Syntax | Meaning |
 |---|---|
-| `x < 2` | Also `>` `<=` `>=` `!=`; reduce to true/false when bound |
+| `x < 2` | Also `>` `<=` `>=` `!=`; reduce to true/false when bound. Not associative: `0 < x < 1` is a parse error (write `0 < x and x < 1`); complex values and matrices have no order, so their comparison stays as written |
 | `x > 0 and x < 10` | Compose with `and`/`or`/`not`/`implies` |
 
 ### solve — matrix equation
@@ -500,16 +604,16 @@ comparisons via `or`/`and`.
 | `solve(X * A = B, X)` | X = BA⁻¹ | |
 | `solve(A * X * D = B, X)` | X = A⁻¹BD⁻¹ | |
 | `solve(A * X + C = B, X)` | X = A⁻¹(B − C) | Affine |
-| `solve(A * X + X * B = C, X)` | | Sylvester equation (Kronecker vectorization; Lyapunov `A * X + X * transpose(A) = C` alike). Numeric: up to 400 vectorized unknowns. Exact matrices: solved over the rationals with an exact answer, up to 36 vectorized unknowns; past it the equation stays unevaluated |
+| `solve(A * X + X * B = C, X)` | | [Sylvester equation](https://en.wikipedia.org/wiki/Sylvester_equation) ([Kronecker](https://en.wikipedia.org/wiki/Kronecker_product) [vectorization](https://en.wikipedia.org/wiki/Vectorization_(mathematics)); Lyapunov `A * X + X * transpose(A) = C` alike). Numeric: up to 400 vectorized unknowns. Exact matrices: solved over the rationals with an exact answer, up to 36 vectorized unknowns; past it the equation stays unevaluated |
 
 ### solveSystem — linear systems
 
 | Syntax | Result | Notes |
 |---|---|---|
-| `solveSystem([[2*x + y = 3, x - y = 0]], x, y)` | `[[x = 1.0, y = 1.0]]` | |
+| `solveSystem([[2*x + y = 3, x - y = 0]], x, y)` | `[[x = 1.0, y = 1.0]]` | A [system of linear equations](https://en.wikipedia.org/wiki/System_of_linear_equations), by Gaussian elimination (exact on exact input); it does not bind |
 | `solveSystem([[2*x + y = 3], [x - y = 0]], x, y)` | | The same, as a column |
-| `solveSystem([[u = 1], [v = 2], [u + v = 3]], u, v)` | | More equations than unknowns: solved when consistent. Numeric consistency is relative to each equation's own terms, at the display precision; nearly dependent numeric columns are declined first |
-| `solveSystem([[u = 1], [v = 2], [u + v = 4]], u, v)` | | Inconsistent: unevaluated, the note names equation 3 |
+| `solveSystem([[u = 1], [v = 2], [u + v = 3]], u, v)` | `[[u = 1.0, v = 2.0]]` | More equations than unknowns ([overdetermined](https://en.wikipedia.org/wiki/Overdetermined_system)): solved when consistent, numerically by QR least squares. Numeric consistency is relative to each equation's own terms, at the display precision; nearly dependent numeric columns are declined first |
+| `solveSystem([[u = 1], [v = 2], [u + v = 4]], u, v)` | | Inconsistent: unevaluated, and the note gives the least-squares misfit (`equation 1 (u = 1.0) is off by 0.333`); under `exact on` it names equation 3, the first that contradicts the ones before it |
 
 Fewer equations than unknowns, a non-unique solution, a non-linear system and a symbolic
 over-determined system stay unevaluated, with the reason as a note.

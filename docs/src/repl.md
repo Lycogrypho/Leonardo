@@ -15,7 +15,9 @@ starting in the browser, with nothing to install. This page is the reference.*
 import it.grypho.scala.leonardo.cli.Session
 ```
 
-The REPL provides an interactive session over the library.
+The REPL (a [read–eval–print loop](https://en.wikipedia.org/wiki/Read%E2%80%93eval%E2%80%93print_loop))
+provides an interactive session over the library: one command language, the same in a terminal, in
+the browser and through the [MCP server](mcp.md).
 Launch with `sbt repl` (or `sbt "replModuleJVM/runMain it.grypho.scala.leonardo.cli.repl"`), in the
 [browser](https://lycogrypho.github.io/Leonardo/app/), or with no clone at all through
 
@@ -44,7 +46,8 @@ s.execute("x")
 
 ## Function definitions
 
-`:=` with free variables creates a late-bound definition.
+`:=` with [free variables](https://en.wikipedia.org/wiki/Free_variables_and_bound_variables) creates
+a [late-bound](https://en.wikipedia.org/wiki/Late_binding) definition.
 Redefining `f` automatically updates any `g` defined in terms of `f`:
 
 ```scala mdoc
@@ -83,8 +86,9 @@ s.execute("(p(2.5) - p(2))/0.5")
 The argument replaces the parameter and nothing else: a binding of the same name elsewhere in the
 session does not leak in, and with several parameters, `q(u, v) := u - v`, `q(v, u)` swaps them.  Bare
 `p` still means the body, so `derive(p, t)` is the ordinary derivative, and with several parameters
-the **partial** one, the others held; `derive(p(t^2), t)` applies first, so the chain rule comes for
-free.  A definition without a parameter list keeps `f(2)` a product, with the note that says so.
+the [**partial**](https://en.wikipedia.org/wiki/Partial_derivative) one, the others held;
+`derive(p(t^2), t)` applies first, so the [chain rule](https://en.wikipedia.org/wiki/Chain_rule)
+comes for free.  A definition without a parameter list keeps `f(2)` a product, with the note that says so.
 
 A body is applied when the definition is made: `r(t) := p(t) + 1` takes `p`'s body as it is then,
 so redefining `p` later does not change `r` — unlike a definition without parameters, which is
@@ -195,10 +199,14 @@ s.execute("precision 8")
 s.execute("sin(x)")     // now at 8-digit precision
 ```
 
-It applies **wherever a number appears in the answer**, not only when the answer is itself a
-number — inside a sum, a function argument, an integral, a relation or a matrix operation
-alike. It is a display setting only: the computation always carries full `Double` precision,
-and `:save` writes the unrounded value, so a result shown as `0.33` still round-trips.
+The precision runs from 0 to 15 digits (past 15 a `Double` has no more to show). It applies
+**wherever a number appears in the answer**, not only when the answer is itself a number — inside a
+sum, a function argument, an integral, a relation or a matrix operation alike. Rounding is for
+display only: the computation always carries full `Double` precision, and `:save` writes the
+unrounded value, so a result shown as `0.33` still round-trips. The setting does reach the
+computation in three places, each as a request for accuracy rather than a truncation: it is the
+tolerance of `=` and `==` (`0.5·10⁻ᵖ`), the accuracy a definite integral without an antiderivative
+is certified to, and the step count of the ODE integrator.
 
 Reset to default:
 
@@ -208,8 +216,10 @@ s.execute("precision 5")
 
 ## Exact arithmetic
 
-`exact on` switches numeric literals from `Double` to exact rationals, so results that a
-binary float cannot represent come out right:
+`exact on` switches numeric literals from
+[floating-point](https://en.wikipedia.org/wiki/Floating-point_arithmetic) `Double`s to exact
+[rationals](https://en.wikipedia.org/wiki/Rational_number), so results that a binary float cannot
+represent come out right:
 
 ```scala mdoc
 val e = new Session()
@@ -222,13 +232,14 @@ The mode is decided when the input is *parsed*, and it has to be: once `0.1` has
 as a `Double` the tenth that was meant is already gone, and no later stage can recover it.
 
 Exact are `+`, `-`, `*`, `/` and integer powers, and **square roots**: the root of a fraction
-is kept as a surd `a + b√d`, displayed `√13` or `(3 + 2√2)` and typed with `√` (`√13`,
+is kept as a [surd](https://en.wikipedia.org/wiki/Quadratic_irrational_number) `a + b√d`, displayed `√13` or `(3 + 2√2)` and typed with `√` (`√13`,
 `2√13`, `√(x + 1)`), so a quadratic's roots, a 2-norm, a standard deviation and a Cholesky
 factor come back exact.  Surds of one root combine exactly, in matrices too — `det`, `inv`, `lu`
 and `A^n` work over them — and `:save` writes them in ASCII, `(3 + 2 * 2^(1/2))`.  Everything
 else is irrational — every transcendental function, any other fractional power, two different
-roots together — so it is computed and then re-approximated to the **working precision**, a
-separate setting from the display precision:
+roots together — so it is computed in
+[arbitrary-precision arithmetic](https://en.wikipedia.org/wiki/Arbitrary-precision_arithmetic) and
+then re-approximated to the **working precision**, a separate setting from the display precision:
 
 ```scala mdoc
 e.execute("solve(x^2 - 2*x - 1 = 0, x)")
@@ -256,8 +267,9 @@ reads as `0`.
 
 **An integer part of a reading is the integer's.**  A product or quotient of readings lands about
 `10⁻³⁰` beside the value it stands for: `(3^(1/3))^3` is `3` less `3.6·10⁻⁴³`, and `log(10^15)` lies
-just as close to `15`.  `==` already calls such a value the integer, and so do `floor`, `ceil`,
-`round` (whose jumps are the half-integers), `mod` (a remainder of `0`), `step` and the bounds of
+just as close to `15`.  `==` already calls such a value the integer, and so do
+[`floor`, `ceil`](https://en.wikipedia.org/wiki/Floor_and_ceiling_functions),
+`round` (whose jumps are the half-integers), [`mod`](https://en.wikipedia.org/wiki/Modulo) (a remainder of `0`), `step` and the bounds of
 `sum`, `product` and `tabulate`: the expression is read again at twice the working precision, and
 a value that moves towards an integer by about the digits gained is a reading of it.  A true exact
 value beside an integer does not move and keeps its side, `floor(3 - 1/10^40)` is `2`; nor does a
@@ -289,7 +301,7 @@ Matrices and factorials are exact too:
 ```scala mdoc
 e.execute("exact precision 30")
 e.execute("H := [[1, 1/2, 1/3], [1/2, 1/3, 1/4], [1/3, 1/4, 1/5]]")
-e.execute("det(H)")        // exactly 1/2160; the Double path reports 4.6E-4
+e.execute("det(H)")        // the Hilbert matrix: exactly 1/2160; the Double path reports 4.6E-4
 e.execute("H * inv(H)")    // exactly the identity
 ```
 
@@ -314,7 +326,8 @@ approximation — no exact method answers this here*, so `exact on` never answer
 silently.
 
 **The way back is `rationalize(x[, digits])`**, and only when you ask for it: every decimal of
-`x` becomes the nearest fraction good for `digits` digits.  Left out, `digits` is the fewest
+`x` becomes the nearest fraction good for `digits` digits (a
+[best rational approximation](https://en.wikipedia.org/wiki/Continued_fraction#Best_rational_approximations)).  Left out, `digits` is the fewest
 that turn every decimal into the small fraction it looks like, so a computed `1.9999999999999991`
 becomes `2`; when a decimal does not look like one, the default is the working precision, at
 most 15 (all a `Double` carries).  A matrix becomes an exact matrix, a symbolic expression
@@ -408,7 +421,7 @@ of a free variable named `sqrt` with `x`.  There is no `sqrt` function; a radica
 So the REPL says so:
 
 ```
-> sqrt(4)
+leonardo> sqrt(4)
 (sqrt * 4.0)
   note: 'sqrt' is not a function here; 'sqrt(...)' parses as a product with 'sqrt'
 ```
@@ -419,9 +432,9 @@ name is mentioned once per session, so a deliberate `f(2)` does not nag.
 `names on` adds the wider report: every newly-seen free variable, once each.
 
 ```
-> names on
+leonardo> names on
 names = on
-> a := sin(x)
+leonardo> a := sin(x)
 a := sin(x)
   note: new names: a, x
 ```
@@ -433,7 +446,7 @@ Neither note appears while a `:load` script is replaying, whose output is a tran
 
 ## LaTeX
 
-`latex on` renders every result as LaTeX source as well.  **It does not change what is
+`latex on` renders every result as [LaTeX](https://en.wikipedia.org/wiki/LaTeX) source as well.  **It does not change what is
 printed**, and that is the whole design: a terminal cannot typeset, so rerouting the answer
 would leave it showing markup where a result belongs.  The LaTeX goes on a *second* channel,
 `Session.lastLatex`, which a front end that can typeset reads instead — the
@@ -510,7 +523,7 @@ asked for, its spacing an artefact of where the step fell, so the command says s
 grid that fits:
 
 ```
-> plot sum(k, k, 1, n) n 0 100
+leonardo> plot sum(k, k, 1, n) n 0 100
 plot: sum, product and tabulate need whole bounds, so sum(k, k, 1, n) has a value only where
 n is a whole number
 note: one point per integer plots it — try: sum(k, k, 1, n) n 0 100 101
@@ -535,7 +548,7 @@ the current line and recall earlier commands, which persist across sessions in
 `Ctrl-D` (or `quit`/`exit`) ends it. When no interactive console is attached (piped input, CI),
 the prompt degrades to a plain line reader.
 
-Token-level syntax highlighting colours the input as you type, in one of three schemes chosen
+Token-level [syntax highlighting](https://en.wikipedia.org/wiki/Syntax_highlighting) colours the input as you type, in one of three schemes chosen
 with the `colors` command and persisted by `:save` / `:load`:
 
 | Command | Scheme |
@@ -548,8 +561,9 @@ with the `colors` command and persisted by `:save` / `:load`:
 
 The [browser REPL](https://lycogrypho.github.io/Leonardo/app/) runs this same `Session`
 compiled to JavaScript. Every command on this page works there unchanged, including `:save`
-and `:load` — which keep their exact spelling but write to your browser's storage rather than
-to files. Nothing you type leaves the tab.
+and `:load` — which keep their exact spelling but write to your browser's
+[local storage](https://en.wikipedia.org/wiki/Web_storage) rather than to files, so a saved session
+stays at the address it was saved from. Nothing you type leaves the tab.
 
 Nine commands exist **only** there, because a terminal cannot honour them:
 
@@ -557,10 +571,10 @@ Nine commands exist **only** there, because a terminal cannot honour them:
 |---|---|
 | `plot <expr> <var> <lo> <hi> [<n>]` | `y = f(x)` as a line — the arguments are `samples`' arguments |
 | `points <expr> <var> <lo> <hi> [<n>]` | the same sampling as points, **with the axes locked to the same scale** |
-| `bode <expr> <var> <wMin> <wMax> [<n>]` | gain and **unwrapped** phase over a logarithmic frequency axis |
-| `nyquist <expr> <var> <wMin> <wMax> [<n>]` | the same sweep in the complex plane, axes locked |
-| `rlocus <G> <var> <kMin> <kMax> [<n>]` | the root locus: the closed-loop poles of `G` over a gain band (geometric when `kMin > 0`), one continuous line per branch, axes locked |
-| `hist <sample> [<bins>]` | a histogram over the sample's range, Sturges' number of bins unless given — a trailing integer is the count only when what precedes it is a sample, so `hist y * 2` draws `y * 2`; a cell that is not a real number refuses the sample; `bincounts(x, lo, hi, k)` computes the same counts anywhere |
+| `bode <expr> <var> <wMin> <wMax> [<n>]` | the [Bode plot](https://en.wikipedia.org/wiki/Bode_plot): gain and **unwrapped** phase over a logarithmic frequency axis |
+| `nyquist <expr> <var> <wMin> <wMax> [<n>]` | the [Nyquist plot](https://en.wikipedia.org/wiki/Nyquist_plot): the same sweep in the complex plane, axes locked |
+| `rlocus <G> <var> <kMin> <kMax> [<n>]` | the [root locus](https://en.wikipedia.org/wiki/Root_locus_analysis): the closed-loop poles of `G` over a gain band (geometric when `kMin > 0`), one continuous line per branch, axes locked |
+| `hist <sample> [<bins>]` | a [histogram](https://en.wikipedia.org/wiki/Histogram) over the sample's range, Sturges' number of bins unless given — a trailing integer is the count only when what precedes it is a sample, so `hist y * 2` draws `y * 2`; a cell that is not a real number refuses the sample; `bincounts(x, lo, hi, k)` computes the same counts anywhere |
 | `curve <2×1 column> <var> <lo> <hi> [<n>]` | the point the column gives as the variable runs over the range, axes locked: `curve A*[[cos(t)], [sin(t)]] t 0 6.2832` is the unit circle's image under `A` |
 | `arrows <2×n matrix>` | an arrow from the origin to each column, axes locked |
 | `polygon <2×n matrix>` | the filled polygon whose vertices are the columns (at least three), axes locked |
@@ -571,7 +585,7 @@ and the parallelogram they span.  The axes are locked when any layer is geometry
 a `bode` diagram has two panels and is drawn alone.
 
 The same lines draw outside the browser too: `Session.figure(lines*)` returns the figure as an
-SVG image, from the same session data, which is how a page rendered ahead of time carries a
+[SVG](https://en.wikipedia.org/wiki/SVG) image, from the same session data, which is how a page rendered ahead of time carries a
 figure that `/app` redraws from the same text.
 
 For `bode` and `nyquist` the bounds are a frequency **band**, so `wMin` must be greater than
@@ -591,17 +605,22 @@ The maths fonts are fetched only when a formula needs them, so leaving the toggl
 nothing.
 
 A row of controls above the buttons edits the session settings without typing — precision,
-`pretty`, `latex`, the t-norm family, symmetric ternary and the exact tier. **It holds no
+`pretty`, `latex`, `names`, the t-norm family, symmetric ternary and the exact tier with its
+working precision. **It holds no
 state of its own**: it is built from the session's settings and a changed control issues the
 same command you would have typed, so the two can never disagree. Type `latex on` at the
 prompt and the checkbox moves; give a control a value the session refuses and the field snaps
 back with the refusal in the transcript. `colors` is deliberately absent, since the page does
 not syntax-highlight and a control that changes nothing visible is worse than none.
 
-The **Copy shareable link** button puts the whole session in the URL fragment. Opening that
-link restores the settings, bindings and definitions; because it is a fragment, it is never sent
-to any server. It carries the environment, not the transcript: **a figure is not in it**, since
-`plot` leaves nothing in the session, so a reader draws it again.
+The **Copy shareable link** button puts the whole session in the
+[URL fragment](https://en.wikipedia.org/wiki/URI_fragment) — the same script `:save` writes. Opening
+that link restores the settings, bindings and definitions; because it is a fragment, it is never
+sent to any server. It carries the environment, not the transcript: **a figure is not in it**, since
+`plot` leaves nothing in the session, so a reader draws it again. A session too long for a link
+(32 000 characters encoded) gets **no link at all** rather than a truncated one, since half a script
+would load as a valid but different session. The encoding is published as `cli.ShareEncoding`, so a
+program can build such a link too.
 
 ## Unset a binding
 
@@ -615,8 +634,10 @@ s.execute("f")          // x is free again — stays symbolic
 
 ## Session scripts
 
-`:save file` serialises the session (precision, bindings, definitions) as a
-replayable script; `:load file` replays it. The pure `Session.script` and
+`:save file` serialises the session (settings, bindings, definitions) as a
+replayable script; `:load file` replays it into the current session. Every number is written in
+full and every exact value as its exact fraction, each under the `exact` mode it must be read back
+in, so a reload computes the same answers. The pure `Session.script` and
 `Session.load` methods are IO-free:
 
 ```scala mdoc:silent
@@ -670,9 +691,10 @@ Use `help <command>` for any REPL keyword, or bare `help` for the full listing.
 | `truth3 <expr>` | Three-valued (Kleene) truth table |
 | `logic symmetric on\|off` | Spell truth values as `-1 / 0 / 1` |
 | `logic minmax\|product\|lukasiewicz` | Select the fuzzy t-norm family |
-| `precision <n>` | Set decimal digits |
-| `exact on\|off` | Exact rational arithmetic (default `off`) |
+| `precision <n>` | Set decimal digits (0 to 15) |
+| `exact on\|off` | Exact rational arithmetic (default `off`); bare `exact` shows the mode and working precision |
 | `exact precision <n>` | Digits an irrational is approximated to (1 to 1000) |
+| `rationalize(x[, digits])` | Turn the decimals of `x` into exact fractions, on request only |
 | `pretty on` / `off` | Multi-line, column-aligned matrix display, and answers with the fewest brackets |
 | `latex on\|off` | Also render each result as LaTeX (the printed text is unchanged) |
 | `names on\|off` | Announce each newly-seen free variable (default `off`) |

@@ -5,19 +5,32 @@ nav_order: 18
 
 # Leonardo as a tool for an AI assistant (MCP)
 
-The **Model Context Protocol** (MCP) is how an LLM client — Claude Desktop, Claude Code, and other
-assistants — calls external tools. `leonardo-mcp` is a server that gives such a client Leonardo's
-REPL: the assistant delegates symbolic and exact or certified numeric work to it instead of
-computing in-model, where language models are unreliable. Every answer is Leonardo's own: when it
-cannot compute something it says so with a note, rather than guessing.
+The **[Model Context Protocol](https://en.wikipedia.org/wiki/Model_Context_Protocol)** (MCP) is how
+a client built on a [large language model](https://en.wikipedia.org/wiki/Large_language_model) —
+Claude Desktop, Claude Code, and other assistants — calls external tools. `leonardo-mcp` is a server
+that gives such a client Leonardo's [REPL](repl.md): the assistant delegates symbolic and exact or
+certified numeric work to it instead of computing in-model, where language models are unreliable.
+Every answer is Leonardo's own: when it cannot compute something it says so with a note, rather than
+guessing.
 
-It needs **JDK 25** (as every Leonardo module does since this release) and nothing else: no Python,
-no Mathematica.
+Think of a speaker with an accountant at his elbow: he does the talking, and every figure in the
+speech comes from the accountant, who says so when a sum cannot be done instead of inventing one.
+The assistant is the speaker and Leonardo the accountant.
+
+![A single-panel cartoon on a town-hall stage. A cheerful orator in a bow tie stands at a wooden podium, one arm raised towards a small seated audience, and reaches down to take a folded slip of paper from a neat accountant in spectacles, who sits at a little desk beside the podium with an old adding machine and a long paper tape. The caption reads: "I'll do the talking. You do the sums."](art/mcp-comic.jpg)
+
+It needs **[JDK](https://en.wikipedia.org/wiki/Java_Development_Kit) 25** (as every Leonardo module
+does from the release after 3.8.3, the first to ship the server) and nothing else: no Python, no
+Mathematica. It runs locally, talks to its client over
+[standard input and output](https://en.wikipedia.org/wiki/Standard_streams), and opens no network
+connection.
 
 ## Installing
 
-Each [GitHub Release](https://github.com/lycogrypho/Leonardo/releases) carries a runnable jar,
-`leonardo-mcp-@VERSION@.jar`. Run it over stdio:
+Each [GitHub Release](https://github.com/lycogrypho/Leonardo/releases) from the release after 3.8.3
+carries a runnable [jar](https://en.wikipedia.org/wiki/JAR_(file_format)),
+`leonardo-mcp-@VERSION@.jar`; from a clone, `sbt mcp/assembly` builds the same jar under
+`mcp/target`. Run it over stdio:
 
 ```bash
 java --sun-misc-unsafe-memory-access=allow -jar leonardo-mcp-@VERSION@.jar
@@ -26,7 +39,7 @@ java --sun-misc-unsafe-memory-access=allow -jar leonardo-mcp-@VERSION@.jar
 Or straight from Maven Central with [coursier](https://get-coursier.io):
 
 ```bash
-cs launch it.grypho:leonardo-mcp_3:@VERSION@ --java-opt --sun-misc-unsafe-memory-access=allow
+cs launch it.grypho:leonardo-mcp_3:@VERSION@ -M it.grypho.scala.leonardo.mcp.leonardoMcp --java-opt --sun-misc-unsafe-memory-access=allow
 ```
 
 The `--sun-misc-unsafe-memory-access=allow` option only silences a warning JDK 25 prints about the
@@ -65,9 +78,23 @@ examples, for the assistant to read before writing a line; `leonardo://session/s
 session's state as a replayable script, what `:save` writes.
 
 **Answers.** The text is the REPL's own answer, notes included. The `names` diagnostics are on, so an
-unknown call such as `sqrt(2)` (the grammar has no `sqrt`; it is `2^(1/2)`) is reported rather than
-read as a product, and a first use of a name is announced. When the answer carries no note, a second
-part gives its LaTeX.
+unknown call such as `sqrt(2)` (the grammar has no `sqrt`; it is `2^(1/2)` or `√2`) is reported
+rather than read as a product, and a first use of a name is announced. When the answer carries no
+note, a second part gives its [LaTeX](https://en.wikipedia.org/wiki/LaTeX); an answer with a note
+carries none, since a client showing the formula instead of the text would drop the note. A refusal
+is an answer like any other — the call unevaluated and the reason — and an assistant should report it
+rather than compute the result itself:
+
+```
+evaluate("maclaurin(1/x, x, 3)")
+→ taylor((1.0 / x), x, 0.0, 3.0)
+    note: taylor declined: the coefficient of order 0 is undefined at the centre 0.0
+```
+
+Each connection has **one session**, starting empty: what one line assigns, the next can use, and
+`exact on` or `precision 10` holds until changed. `scala_value` answers with the import line and an
+expression that rebuilds the value with `it.grypho:leonardo`, or says which part of the result has no
+Scala form.
 
 **Limits.** Every request runs under the library's work budgets and a wall-clock timeout. A request
 that times out is answered at once with an error and the session continues from its state before
@@ -78,3 +105,7 @@ the session itself does not finish within the timeout, the session starts empty,
 Requests are answered one at a time; one that arrives while another is being answered waits its turn,
 and its limit counts from its arrival, so if the limit passes while it waits it is refused without
 being started.
+
+**Shutting down.** The server exits when its client closes the input. Every request already read is
+answered first — a last request with no final newline included — so a client that writes its
+requests and closes the stream at once still receives every answer.

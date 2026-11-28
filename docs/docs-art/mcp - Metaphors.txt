@@ -1,0 +1,76 @@
+MCP server
+Page file: docs/src/mcp.md
+Side material for the page's comic. Nothing here is published.
+
+CONCEPTS THE PAGE TEACHES
+
+- leonardo-mcp gives an AI assistant Leonardo's REPL over the Model Context Protocol: the
+  assistant delegates symbolic and exact or certified numeric work instead of computing
+  in-model, where language models are unreliable.
+- Every answer is Leonardo's own, and a refusal comes with a note; the assistant should report
+  it rather than compute the result itself.
+- Installing, client configuration, the tools and resources, one session per connection, the
+  limits, shutting down.
+
+The central idea: the assistant talks, Leonardo computes.
+
+THREE METAPHORS
+
+A. The orator and the accountant  [GENERATED]  (idea: delegate the computation)
+   An orator at a podium takes his figures on slips of paper from an accountant with an adding
+   machine.
+   Why faithful: the speaker is fluent but no calculator, the accountant is exact and says so
+   when a sum cannot be done; the division of labour is the one the server exists for.
+   Caption: "I'll do the talking. You do the sums."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A town hall stage. On the left, at a wooden podium, a cheerful orator in a bow
+   tie, one arm raised mid-speech towards an audience of a few seated people seen from behind.
+   On the right, just behind the podium, a small neat accountant in spectacles and sleeve
+   garters sits at a little desk with an old mechanical adding machine and a long paper tape,
+   and passes a small folded slip of paper up to the orator. The orator leans down towards the
+   accountant and is speaking to him. Below the panel, a typewritten caption, spelled exactly:
+   "I'll do the talking. You do the sums." All characters smile; the one speaking has the
+   mouth open. Muted colours, a wide frame, a plain background, a very cartoonish appearance,
+   and no other text in the image.
+
+B. The interpreter and the engineer  (idea: delegate, and relay a refusal faithfully)
+   An interpreter passes an engineer's "cannot be done" to a client word for word.
+   Why faithful: the refusal is part of the answer; weaker as a picture.
+   Caption: "He says it can't be done. I'm only the interpreter."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A meeting room; a cheerful interpreter stands between an engineer at a
+   drawing board and a client in a hat. The interpreter is speaking. Below the panel, a
+   typewritten caption, spelled exactly: "He says it can't be done. I'm only the
+   interpreter." All characters smile; the one speaking has the mouth open. Muted colours, a
+   wide frame, a plain background, a very cartoonish appearance, and no other text in the
+   image.
+
+C. The quiz contestant's phone-a-friend  (idea: ask the expert instead of guessing)
+   A contestant phones a mathematician friend rather than guess.
+   Why faithful: delegation, but suggests an occasional favour rather than the rule.
+   Caption: "I could guess. Or I could ask."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A television quiz set; a cheerful contestant holds an old telephone receiver
+   while the host waits. The contestant is speaking. Below the panel, a typewritten caption,
+   spelled exactly: "I could guess. Or I could ask." All characters smile; the one speaking
+   has the mouth open. Muted colours, a wide frame, a plain background, a very cartoonish
+   appearance, and no other text in the image.
+
+GENERATED
+
+Option A, saved as "mcp - Comic.png". Outcome: good, first attempt. The orator at the podium,
+arm raised, takes a folded slip from the accountant at a small desk with an adding machine and
+a long paper tape; the caption is spelled correctly. Minor: the adding machine looks rather
+like a typewriter, and the orator faces the audience as much as the accountant. Placed in
+mcp.md, after the opening paragraph; web copy art/mcp-comic.jpg.
+
+WHAT THE PICTURE MUST TEACH
+
+An assistant using the server does the talking and leaves every computation to Leonardo,
+whose answers, refusals included, it relays rather than replaces. The page's text states the
+same idea, so the picture supports it and never carries it alone.
+
+Check the generator's terms of use before publishing anything it produces.

@@ -1,0 +1,78 @@
+Control Systems
+Page file: docs/src/control.md
+Side material for the page's comic. Nothing here is published.
+
+CONCEPTS THE PAGE TEACHES
+
+- A transfer function is an ordinary expression, a Ratio of polynomials; there is no carrier
+  type, so the frequency variable is always an explicit argument.
+- Why there is no carrier: one would be a wall that simplify, derive, substitute, the exact
+  tier and the parser would each need teaching; as an expression it gets all of them free.
+- Interconnection in lowest terms, poles, zeros, stability, time and frequency response, state
+  space, pole placement, linearisation, MPC, ARX, LQR and Kalman, discretisation.
+
+The central idea: an ordinary expression fits every tool the library already has.
+
+THREE METAPHORS
+
+A. The standard bolt  [GENERATED]  (idea: no carrier type)
+   A customer shows off a bolt with an ornate custom head; the mechanic holds up a plain
+   hexagonal one that every spanner on the wall already fits.
+   Why faithful: a custom type would need every tool remade for it; the standard shape works
+   with all of them at once, which is what being a Ratio buys a transfer function.
+   Caption: "A standard bolt. Every spanner on the wall already fits it."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A small garage workshop. On the back wall, a long pegboard full of ordinary
+   spanners, sockets and wrenches of every size. On the right, a cheerful mechanic in overalls
+   holds up between two fingers a plain ordinary hexagonal bolt. On the left, a customer in a
+   suit proudly holds out a large strange bolt with a twisted star-shaped head, gleaming and
+   ornate, that obviously no tool on the wall could turn. The mechanic is speaking. Below the
+   panel, a typewritten caption, spelled exactly: "A standard bolt. Every spanner on the wall
+   already fits it." All characters smile; the one speaking has the mouth open. Muted
+   colours, a wide frame, a plain background, a very cartoonish appearance, and no other text
+   in the image.
+
+B. The letter in the local language  (idea: no carrier type)
+   A letter written in a private cipher must be decoded at every office; one in plain language
+   is read by every clerk.
+   Why faithful: as close as A, but harder to draw without lettering.
+   Caption: "Write it plainly and every clerk can read it."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A post office counter with a row of clerks. A cheerful clerk holds up an
+   ordinary envelope while a customer offers a strange locked box covered in dials. The clerk is
+   speaking. Below the panel, a typewritten caption, spelled exactly: "Write it plainly and
+   every clerk can read it." All characters smile; the one speaking has the mouth open. Muted
+   colours, a wide frame, a plain background, a very cartoonish appearance, and no other text
+   in the image.
+
+C. The negative-feedback thermostat  (idea: feedback is negative)
+   A thermostat that turns the heating down when the room is warm.
+   Why faithful: the page's feedback convention, G/(1 + GH); but a convention, not a concept a
+   picture clarifies.
+   Caption: "Warmer? Then less."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A living room; a cheerful man turns a radiator knob down while sweating
+   slightly beside a thermometer. A cat watches. The man is speaking. Below the panel, a
+   typewritten caption, spelled exactly: "Warmer? Then less." All characters smile; the one
+   speaking has the mouth open. Muted colours, a wide frame, a plain background, a very
+   cartoonish appearance, and no other text in the image.
+
+GENERATED
+
+Option A, saved as "control - Comic.png". Outcome: good, first attempt. The customer in a
+suit holds an ornate star-headed bolt, the mechanic in overalls a plain hexagonal one, a
+pegboard of spanners behind them; the caption is spelled correctly. Placed in control.md,
+section "Why there is no carrier", after the paragraph on the wall; web copy
+art/control-comic.jpg.
+
+WHAT THE PICTURE MUST TEACH
+
+A transfer function in Leonardo is not a special object: it is an ordinary expression, so
+simplify, derive, substitute, the exact tier and the parser all apply to it without being
+taught. The page's text states the same idea, so the picture supports it and never carries it
+alone.
+
+Check the generator's terms of use before publishing anything it produces.

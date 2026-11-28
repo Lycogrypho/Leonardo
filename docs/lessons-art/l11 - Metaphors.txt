@@ -1,0 +1,115 @@
+L11 - Matrices
+Lesson file: docs/src/lessons/l11.md
+Side material for the lesson's comic. Nothing here is published.
+
+CONCEPTS THE LESSON TEACHES
+
+- Two carriers: _MatrixValue is a dense, row-major array of Doubles, what the numeric
+  kernels work on; _Matrix holds any _Expression in its cells and is what the parser builds
+  from a literal.
+- eval collapses a _Matrix whose cells all reduce to numbers into a _MatrixValue; one that
+  keeps a free name stays a _Matrix with every cell reduced as far as it goes. An exact
+  matrix never collapses, since the dense carrier would round its cells away.
+- So a matrix result is read from both sides of the Either, and a Left - a matrix with free
+  names, an exact matrix, a row of matrices - is a complete answer, not a failure.
+- The parser decides on structure before anything is evaluated: a literal or a matrix
+  operation looks like a matrix, two plain names do not (A * B is a scalar Product, whose
+  evaluation still multiplies two bound matrices). A literal matrix times a name is a
+  MatProduct in the order given, never a scaling, because the name may be a matrix by
+  evaluation time and a matrix product does not commute; only a literal number on the right
+  becomes a MatScale. Build your own trees the same way.
+- A decomposition answers a 1xn _Matrix whose cells are matrices - lu is [[L, U, P]] with
+  P*A = L*U - read by matching the carrier and indexing the cells (at(r, 1, k) or tuple
+  assignment at the prompt).
+- A matrix operation with no answer (a singular inverse, a product that does not conform)
+  stays as its unevaluated node; the node's type is what tells a refusal from a symbolic
+  answer, and a refusal propagates outward through the tree by itself.
+
+The central idea: until you know what a name holds, keep the product in the order it was
+written.
+
+THREE METAPHORS
+
+A. The two flasks  [GENERATED]  (idea: the parser keeps the order of a product it cannot
+   classify yet)
+   A pupil is about to pour a flask of green liquid into an empty beaker; the chemistry
+   teacher holds up the blue flask that was meant to go first.
+   Why faithful: the parser sees only the shape of each operand, as the flasks are plain and
+   unlabelled. With an ordinary number the order would not matter, as with water and water;
+   but a name might hold a matrix by the time it is evaluated, and a matrix product, like
+   some reactions, depends on which goes in first. So [[1, 2], [3, 4]] * y stays a MatProduct
+   in the order written, and only a literal number - something known to be harmless - may be
+   turned round into a scaling.
+   Caption: "Until you know what's in them, pour them in the order written."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A school chemistry laboratory. On the bench in the middle, a large empty
+   glass beaker. On the left, an eager pupil in safety goggles is just tipping a flask of
+   bright green liquid over the empty beaker, about to pour it in. On the right, a cheerful
+   chemistry teacher in a white lab coat and goggles holds up a single flask of bright blue
+   liquid in one hand and, with the other hand, gently lifts the pupil's green flask away
+   from the beaker. There is only one green flask and only one blue flask in the picture,
+   both plain and unlabelled. The teacher is speaking. Below the panel, a typewritten
+   caption, spelled exactly: "Until you know what's in them, pour them in the order
+   written." All characters smile; the one speaking has the mouth open. Muted colours, a
+   wide frame, a plain background, a very cartoonish appearance, and no other text in the
+   image.
+
+B. The ice-cube tray  (idea: two carriers, and when a _Matrix collapses)
+   A girl wants to pop a tray of ice out as one block, but one cell is still liquid, with a
+   goldfish swimming in it.
+   Why faithful: a _Matrix whose every cell has frozen into a number comes out as a dense
+   _MatrixValue; one cell that is still a free name keeps the whole thing in its tray, every
+   other cell frozen as far as it goes. Nothing is wrong with the tray - it is simply not
+   done, and that is an answer too.
+   Caption: "It only comes out as one block when every cell has frozen."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A kitchen counter beside an open freezer. In the middle, an ice-cube tray in
+   which every cell is a solid frozen cube except one, still liquid water with a small orange
+   goldfish swimming in it. On the left, a girl holds the tray, ready to twist it. On the
+   right, her cheerful father leans on the freezer door, pointing at the goldfish. The father
+   is speaking. Below the panel, a typewritten caption, spelled exactly: "It only comes out
+   as one block when every cell has frozen." All characters smile; the one speaking has the
+   mouth open. Muted colours, a wide frame, a plain background, a very cartoonish
+   appearance, and no other text in the image.
+
+C. Three parcels on one strap  (idea: a Left can be a complete answer)
+   A courier hands over three parcels strapped together; the customer, expecting a single
+   box, wonders whether the delivery failed.
+   Why faithful: lu answers L, U and P at once as a row whose cells are matrices; it comes
+   back as a Left because a row of matrices is not a dense matrix of numbers, not because
+   anything went wrong. The answer is all there - unstrap it by matching the carrier and
+   indexing the cells.
+   Caption: "Nothing went wrong. It just comes in three."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A front doorstep. On the right, a cheerful courier in a cap holds out three
+   plain brown boxes of different sizes stacked and tied together with a single strap. On
+   the left, the customer in a dressing gown holds out both hands for one box, looking
+   puzzled at the stack. The courier is speaking. Below the panel, a typewritten caption,
+   spelled exactly: "Nothing went wrong. It just comes in three." All characters smile; the
+   one speaking has the mouth open. Muted colours, a wide frame, a plain background, a very
+   cartoonish appearance, and no other text in the image.
+
+GENERATED
+
+Option A, saved as "l11 - Comic.png". Outcome: good, second attempt. The first attempt (two
+flasks standing in a row, the pupil to reach for the second one) spelled the caption right
+but drew the pupil holding a blue flask and a second blue one in the teacher's hand, so no
+wrong order showed; the prompt above is the second one, with a fixed seed. The pupil holds
+the green flask over the empty beaker, the teacher holds the blue one up and speaks; he does
+not lift the pupil's flask away, but the contrast between the two reads.
+Placed in l11.md, section "The parser decides on structure", at the end of the section, after
+"MatProduct whenever an operand could be a matrix, keeping the order you were given"; web
+copy art/l11-comic.jpg.
+
+WHAT THE PICTURE MUST TEACH
+
+The parser chooses a node from the shape of each operand alone. A name it cannot see into
+might be a matrix when the expression is evaluated, and a matrix product does not commute,
+so a product involving one keeps the order it was written in - only a literal number is
+known to be safe to move. Code that builds its own trees makes the same choice. The
+lesson's text states the same idea, so the picture supports it and never carries it alone.
+
+Check the generator's terms of use before publishing anything it produces.

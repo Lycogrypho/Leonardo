@@ -1,0 +1,93 @@
+R4 - Calculus
+Lesson file: docs/src/lessons/r4.md
+Side material for the lesson's comic. Nothing here is published.
+
+CONCEPTS THE LESSON TEACHES
+
+- Every calculus command names its variable, exactly one: derive(f, x). Naming the variable
+  is what makes a derivative partial when f has other names in it; a second derivative is a
+  nested derive, derive(derive(f, x), x).
+- integral(f, x) is an antiderivative (without + C); integral(f, x, a, b) is a definite
+  integral, a number when the bounds are numbers.
+- When Leonardo cannot do something, it says so by doing nothing: the command comes back
+  exactly as you typed it. An unchanged answer means "declined", never a guess.
+- limit takes an optional + or - for a one-sided limit and understands inf; taylor takes a
+  centre, which may be symbolic.
+
+The central idea is the third: an answer identical to the question is a refusal, and that
+convention is why the answers that do change can be trusted.
+
+THREE METAPHORS
+
+A. The umbrella that comes back unmended  [GENERATED]  (idea: unchanged means declined)
+   A repairman cheerfully hands back an umbrella still blown inside out, exactly as it was
+   brought in.
+   Why faithful: he could not mend it, so he returns the thing itself, untouched, instead of
+   a botched repair or another umbrella. Getting back exactly what you handed in is the
+   message: "declined". Leonardo does the same with integral(exp(x^2)*sin(x), x) or any other
+   question it cannot answer.
+   Caption: "Couldn't mend it, so it comes back just as it came."
+   Prompt (second attempt, the one kept):
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A small umbrella repair shop, with neat mended umbrellas hanging from the
+   ceiling. On the right, behind a wooden counter, a cheerful repairman with round spectacles
+   holds up by its handle, high over the counter, a big black umbrella that is wide open and
+   blown inside out by the wind, its canopy flipped upwards into a tall cup like a tulip, its
+   thin metal ribs sticking up crooked, one torn flap hanging down. On the left, the customer
+   in a wet raincoat reaches out with both hands to take it back, eyebrows raised. On the
+   counter, a closed toolbox. The repairman is speaking. Below the panel, a typewritten
+   caption, spelled exactly: "Couldn't mend it, so it comes back just as it came." All
+   characters smile; the one speaking has the mouth open. Muted colours, a wide frame, a
+   plain background, a very cartoonish appearance, and no other text in the image.
+
+B. The letter that comes back unopened  (idea: unchanged means declined)
+   The postman hands a woman back her own letter, still sealed, in her own handwriting.
+   Why faithful: the letter returns exactly as sent, and that sameness is the whole message:
+   it was not delivered. Nobody pretends it was, and nobody rewrites it.
+   Caption: "Your own letter, madam. It did not get through."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A front doorstep on a quiet street. On the right, a cheerful postman with a
+   satchel holds out a sealed white envelope with a stamp in the corner. On the left, in the
+   open doorway, a woman in a dressing gown recognises it as the very letter she posted,
+   still sealed, and holds her hand to her cheek. The postman is speaking. Below the panel, a
+   typewritten caption, spelled exactly: "Your own letter, madam. It did not get through."
+   All characters smile; the one speaking has the mouth open. Muted colours, a wide frame, a
+   plain background, a very cartoonish appearance, and no other text in the image.
+
+C. "Changing? With respect to what?"  (idea: every derivative names its variable)
+   On a hillside, a hot-air balloonist rising feels the air get colder as he climbs, while a
+   farmer standing still below feels it get warmer as the morning passes.
+   Why faithful: the same temperature changes in two directions at once, with height and with
+   time; how fast it changes depends on which one you move, which is why derive must be told
+   the variable, and why a derivative with respect to one name holds the others fixed.
+   Caption: "Colder going up, warmer going on. Depends what you move."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. Early morning in the countryside. On the right, a colourful hot-air balloon
+   rises into the sky, and its pilot in the basket wears a thick scarf and woolly hat and
+   shivers happily. On the left, on the ground, a farmer in shirtsleeves stands in a field in
+   bright sunshine, wiping his forehead with a handkerchief. The two look at each other and
+   the farmer calls up to the pilot. The farmer is speaking. Below the panel, a typewritten
+   caption, spelled exactly: "Colder going up, warmer going on. Depends what you move." All
+   characters smile; the one speaking has the mouth open. Muted colours, a wide frame, a
+   plain background, a very cartoonish appearance, and no other text in the image.
+
+GENERATED
+
+Option A, saved as "r4 - Comic.png". First attempt weak: the umbrella came out crumpled and
+half closed, so it read as merely broken, not as "exactly as it came". The prompt was
+rewritten to describe the inside-out shape (a tall cup, ribs up, one torn flap) and to have
+the repairman hold it up high; the second attempt is good and is the one kept.
+Placed in r4.md, section "When it cannot, it says so by doing nothing", after the quoted rule
+and its paragraph; web copy art/r4-comic.jpg.
+
+WHAT THE PICTURE MUST TEACH
+
+When Leonardo cannot do something, it hands your question back unchanged, as the repairman
+hands back the umbrella he could not mend. The sameness is the message: nothing was done, and
+nothing was faked. That is why an answer that does differ from the question can be trusted.
+The lesson's text states the same idea, so the picture supports it and never carries it
+alone.
+
+Check the generator's terms of use before publishing anything it produces.

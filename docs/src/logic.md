@@ -8,6 +8,13 @@ nav_order: 8
 # Logic
 <div style="clear:both"></div>
 
+The `logic` package covers [Boolean logic](https://en.wikipedia.org/wiki/Boolean_algebra),
+[three-valued](https://en.wikipedia.org/wiki/Three-valued_logic) Kleene logic, symmetric ternary and
+[fuzzy logic](https://en.wikipedia.org/wiki/Fuzzy_logic) with **one rule table**: the classical
+truth tables are the special case of the graded ones, not a separate path. On top of it sit
+simplification, normal and minimal forms, equivalence, truth tables, membership curves and
+defuzzification.
+
 ```scala mdoc:silent
 import it.grypho.scala.leonardo.core.*
 import it.grypho.scala.leonardo.logic.*
@@ -20,8 +27,8 @@ val env = new Environment()
 
 ## Connectives
 
-The `logic` package provides the six connectives — `And`, `Or`, `Not`,
-`Implies`, `Xor`, `Iff` — as ordinary expression nodes over the shared AST. Operands are
+The `logic` package provides the six [connectives](https://en.wikipedia.org/wiki/Logical_connective)
+— `And`, `Or`, `Not`, `Implies`, `Xor`, `Iff` — as ordinary expression nodes over the shared AST. Operands are
 untyped `_Expression`s, so equations and any other domain compose freely. `eval`
 runs the [Kleene](https://en.wikipedia.org/wiki/Three-valued_logic#Kleene_and_Priest_logics)/[Zadeh](https://en.wikipedia.org/wiki/Fuzzy_logic)
 min–max rule table (`and` = min, `or` = max, `not` = 1 − a)
@@ -32,11 +39,14 @@ And(_Bool(true), _Bool(false)).eval(env)
 ```
 
 In the grammar the connectives are the word operators `and`, `or`, `not`,
-`implies`, `xor`, `iff`, with `true`/`false` as literals. They bind **looser** than
-`=`/`==`, with precedence (tightest to loosest) `not` > `and` > `xor` > `or` >
-`implies` > `iff`. `implies` is right-associative, and `iff` **does not chain**: `a iff b iff c` is
-a parse error rather than a guess, since the biconditional is associative in classical logic and
-not in a many-valued one:
+`implies` (the [material conditional](https://en.wikipedia.org/wiki/Material_conditional)),
+`xor` ([exclusive or](https://en.wikipedia.org/wiki/Exclusive_or)) and `iff`, with `true`/`false`
+as literals. They bind **looser** than `=`/`==` and the comparisons, with precedence (tightest to
+loosest) `not` > `and` > `xor` > `or` > `implies` > `iff`. `implies` is right-associative, and `iff`
+**does not chain**: `a iff b iff c` is a parse error rather than a guess, since the
+[biconditional](https://en.wikipedia.org/wiki/Logical_biconditional) is
+[associative](https://en.wikipedia.org/wiki/Associative_property) in classical logic and not in a
+many-valued one:
 
 ```scala mdoc
 Parser.parse("a or b and c").get
@@ -46,7 +56,8 @@ Parser.parse("true and false").get.eval(env)
 
 A connective over an unbound variable stays symbolic with the operands reduced,
 following the library-wide dual-evaluation contract.  **A known operand decides what it can, on
-either side**: `true` is the unit of `and` and the annihilator of `or`, so `true and q` is `q` and
+either side**: `true` is the [unit](https://en.wikipedia.org/wiki/Identity_element) of `and` and
+the [annihilator](https://en.wikipedia.org/wiki/Absorbing_element) of `or`, so `true and q` is `q` and
 `q or true` is `true`; likewise `q implies true` is `true`, `q implies false` is `not q`, and
 `true xor q` is `not q`.  The rules are sound under all three t-norm families, and only a
 truth-valued or symbolic other side is folded:
@@ -68,7 +79,8 @@ Iff(_Truth.Unknown, _Truth.Unknown).eval(env)
 Iff(a, _Bool(true)).eval(env)
 ```
 
-`And`, `Or`, and `Implies` short-circuit exactly as `Product.eval` does on a zero
+`And`, `Or`, and `Implies` [short-circuit](https://en.wikipedia.org/wiki/Short-circuit_evaluation)
+exactly as `Product.eval` does on a zero
 operand: `false and X` is `false` — and `true or X` is `true` — without evaluating
 `X`, even when `X` could not reduce at all:
 
@@ -100,8 +112,8 @@ And(_Bool(true), _Truth.Unknown).eval(env)          // true and unknown = unknow
 ```
 
 `_Truth.of` collapses the crisp endpoints back to `_Bool`, so every boolean
-pattern match keeps firing and the classical truth tables come out of the graded
-table unchanged — the boolean logic above is a special case, not a separate path:
+pattern match keeps firing and the classical [truth tables](https://en.wikipedia.org/wiki/Truth_table)
+come out of the graded table unchanged — the boolean logic above is a special case, not a separate path:
 
 ```scala mdoc
 _Truth.of(1.0)
@@ -142,8 +154,8 @@ restriction of `simplifyLogic`, `toCNF`, and `toDNF`. If a variable may hold
 
 Symmetric ternary spells the three truth values with the digits `{-1, 0, 1}` —
 the alphabet of [balanced ternary](https://en.wikipedia.org/wiki/Balanced_ternary) —
-instead of `{false, unknown, true}`. The two alphabets are related by the affine
-map `t = (s + 1) / 2`, so this is an **encoding**, not a second semantics — the
+instead of `{false, unknown, true}`. The two alphabets are related by the
+[affine map](https://en.wikipedia.org/wiki/Affine_transformation) `t = (s + 1) / 2`, so this is an **encoding**, not a second semantics — the
 rule table above is untouched:
 
 ```scala mdoc
@@ -211,6 +223,12 @@ new value type — only a way to *produce* degrees and a choice of how they comb
 `truth(x)` converts a scalar degree, and is also how a graded degree prints, so it
 round-trips:
 
+A fuzzy truth value is a dimmer rather than a light switch: a switch is either on or off, while a
+dimmer can stand anywhere between, and its two ends are the switch's two positions. `false` and
+`true` are the ends of the `[0, 1]` scale, and every degree between them is a truth value too.
+
+![A single-panel cartoon in a living room in the evening. A ceiling lamp glows at half brightness, so the room is neither dark nor bright. On the right a cheerful man rests his hand on a round dimmer knob on the wall; on the left a smiling old man in an armchair, a book on his lap, looks up at the lamp. The caption reads: "Not on, not off. About sixty per cent."](art/logic-comic.jpg)
+
 ```scala mdoc
 Parser.parse("truth(0.25)").get.eval(env)
 _Truth.of(0.25).toString
@@ -239,7 +257,8 @@ The built-in set is `trimf(x, a, b, c)`, `trapmf(x, a, b, c, d)`,
 
 The built-in curves are a convenience, not a limit: `truth(x)` takes an **arbitrary
 scalar expression**, so any function of one variable is a membership curve. Here is a
-Cauchy bell, which is none of the four built-in shapes:
+[Cauchy](https://en.wikipedia.org/wiki/Cauchy_distribution) bell, which is none of the four
+built-in shapes:
 
 ```scala mdoc:silent
 val bell = Parser.parse("truth(1 / (1 + (x - 5)^2))").get
@@ -286,7 +305,7 @@ Parser.parse("defuzz(1 / (1 + (x - 5)^2), x, 0, 10)").get.eval(env)
 ### Aggregating curves
 
 Because degrees are truth values, curves combine with the ordinary connectives — the
-usual fuzzy-inference step, where each rule contributes a curve and the results are
+usual [fuzzy-inference](https://en.wikipedia.org/wiki/Fuzzy_control_system) step, where each rule contributes a curve and the results are
 unioned before defuzzifying:
 
 ```scala mdoc
@@ -316,7 +335,7 @@ And(_Truth.of(0.8), _Truth.of(0.7)).eval(lukas)   // max(0, 1.5 - 1)
 And(_Bool(true), _Bool(true)).eval(lukas)         // crisp: unchanged
 ```
 
-Only min–max is a *lattice*, so idempotence and absorption hold for graded degrees
+Only min–max is a [*lattice*](https://en.wikipedia.org/wiki/Lattice_(order)), so idempotence and absorption hold for graded degrees
 there alone — `a and a` is `a` squared under the product t-norm. Simplification gates
 those two rules on the semantics accordingly, on top of the crisp-only gate above:
 
@@ -328,7 +347,7 @@ simplifyLogicFully(And(_Truth.of(0.3), _Truth.of(0.3)), identity, false, LogicSe
 ### Defuzzification
 
 [Defuzzifying](https://en.wikipedia.org/wiki/Defuzzification) collapses a membership curve
-back to one crisp value. `centroid` (the centre of gravity) is what `defuzz(e, v, lo, hi)`
+back to one crisp value. `centroid` (the [centre of gravity](https://en.wikipedia.org/wiki/Centroid)) is what `defuzz(e, v, lo, hi)`
 uses in the grammar; a fifth argument chooses another method — `mom` for the mean of the
 maxima, `bisector` for the point that splits the area — and `meanOfMaxima` and `bisector` are
 the library functions behind them:
@@ -351,7 +370,9 @@ and falls back to tree evaluation for membership and connective nodes — this i
 ## Simplification
 
 `simplifyLogic` (and its fixpoint `simplifyLogicFully`) applies constant folding,
-double negation, idempotence, complement, and absorption:
+[double negation](https://en.wikipedia.org/wiki/Double_negation),
+[idempotence](https://en.wikipedia.org/wiki/Idempotence), complement, and
+[absorption](https://en.wikipedia.org/wiki/Absorption_law):
 
 ```scala mdoc
 simplifyLogicFully(And(a, _Bool(true)))
@@ -362,7 +383,8 @@ simplifyLogicFully(And(a, Not(a)))
 
 Three more laws **shrink** a formula and so belong here: the combining law
 `(a and b) or (a and not b) = a` with its dual, the absorbed implication
-`(a implies b) and a = a and b`, and De Morgan *where it removes a negation* —
+`(a implies b) and a = a and b`, and [De Morgan](https://en.wikipedia.org/wiki/De_Morgan%27s_laws)
+*where it removes a negation* —
 `not (not a and not b)` is `a or b`.  `not (a and b)` has nothing to remove and stays, as does the
 reshaping of `implies`/`xor`/`iff`, which belongs to the normal forms below.  The combining law and
 the absorbed implication hold only in classical logic (at `a = 0.9`, `b = 0.5` the first is `0.5`,
@@ -386,7 +408,7 @@ The REPL's `simplify` command runs this pass after the scalar pass, injecting
 [conjunctive](https://en.wikipedia.org/wiki/Conjunctive_normal_form) /
 [disjunctive](https://en.wikipedia.org/wiki/Disjunctive_normal_form) normal form:
 `implies`/`xor`/`iff` are desugared, `not` is pushed to the leaves via
-[De Morgan's laws](https://en.wikipedia.org/wiki/De_Morgan%27s_laws), and the appropriate
+De Morgan's laws, and the appropriate
 connective is distributed. A distribution that would exceed 1024 clauses returns the input
 unchanged:
 
@@ -406,19 +428,21 @@ truth value, or a distribution past the clause budget — the prompt form stays 
 since an input returned unchanged cannot be told from one that was already in normal form:
 
 ```
-> cnf(a xor b)
+leonardo> cnf(a xor b)
 ((a or b) and ((not b) or (not a)))
-> dnf((a or b) and not a)
+leonardo> dnf((a or b) and not a)
 (b and (not a))
 ```
 
 ## Minimal forms
 
 `toCNF`/`toDNF` drop duplicates and trivial clauses and stop there, so `dnf((p or q) and (not p or r))`
-keeps a third term, the consensus of the other two.  A *minimal* two-level form is a different
-question — the Karnaugh-map exercise — and `minimalForm` answers it by
+keeps a third term, the [consensus](https://en.wikipedia.org/wiki/Consensus_theorem) of the other
+two.  A *minimal* two-level form is a different question — the
+[Karnaugh-map](https://en.wikipedia.org/wiki/Karnaugh_map) exercise — and `minimalForm` answers it by
 [Quine–McCluskey](https://en.wikipedia.org/wiki/Quine%E2%80%93McCluskey_algorithm) and an exact minimum
-cover of the prime implicants: **the fewest terms, then the fewest literals**.  At the prompt it is
+[cover](https://en.wikipedia.org/wiki/Set_cover_problem) of the
+[prime implicants](https://en.wikipedia.org/wiki/Implicant): **the fewest terms, then the fewest literals**.  At the prompt it is
 `mindnf(e)` and `mincnf(e)`:
 
 ```scala mdoc
@@ -441,7 +465,7 @@ minimalForm(cyclic, conjunctive = false)
 **An atom is any subexpression that is not a connective**, as it is for `cnf` and `dnf`, so a relation
 is one atom: `mindnf(x > 0 and y)` answers.  And **the search is bounded**: past 15 atoms
 (`Limit.MaxMinimiseVars`, a cube packing into one `Int`) or when the work outruns
-`Limit.MaxMinimiseWork` — choosing a minimum cover is NP-hard, and counting every minimal cover costs
+`Limit.MaxMinimiseWork` — choosing a minimum cover is [NP-hard](https://en.wikipedia.org/wiki/NP-hardness), and counting every minimal cover costs
 more still: measured, a random function of 8 atoms needs about thirty million units against a default
 of five million, so a random function of seven or eight atoms is declined with the reason while every
 textbook size (up to six atoms) answers in under a hundred thousand.  A graded truth value is declined
@@ -451,14 +475,16 @@ too, since a two-level form is a two-valued notion:
 minimalForm(Parser.parse("truth(0.3) and p").get, conjunctive = false)
 ```
 
-The search itself keeps every minimal cover, to count them, so it uses no shortcut that could drop
-one: a dominated column is kept, and the bound prunes only what is strictly dearer.  Don't-care sets
+The search itself — a [branch and bound](https://en.wikipedia.org/wiki/Branch_and_bound) — keeps
+every minimal cover, to count them, so it uses no shortcut that could drop one: a dominated column is
+kept, and the bound prunes only what is strictly dearer.  Don't-care sets
 and multi-output minimisation are not offered.
 
 ## Equivalence
 
 `==` between two formulas compares *values*, and a connective is not even an operand of it; whether two
-formulas say the same thing is a different relation.  `equivalent(f, g)` answers it: `true` when the
+formulas say the same thing is a different relation,
+[logical equivalence](https://en.wikipedia.org/wiki/Logical_equivalence).  `equivalent(f, g)` answers it: `true` when the
 two agree on every assignment of their free names as booleans, `false` as soon as one row differs.
 A name bound in the session is read as its value and is not enumerated.  It is crisp only, like
 `cnf`: past the table's 16 names, or on a row that is no boolean (a graded value, a relation — names
@@ -475,7 +501,7 @@ _Equivalent(a, _Truth.Unknown).detailed(env)
 At the prompt a differing pair names its row:
 
 ```
-> equivalent(p and q, p or q)
+leonardo> equivalent(p and q, p or q)
 false
   note: equivalent: not equivalent at p = false, q = true (the left side is false, the right side is true)
 ```

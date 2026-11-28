@@ -1,0 +1,82 @@
+Leonardo Developer Guide
+Page file: docs/src/developer.md
+Side material for the page's comic. Nothing here is published.
+
+CONCEPTS THE PAGE TEACHES
+
+- Package layering, core abstractions, the dual evaluation model, children / rebuild.
+- Recurring design patterns: sibling values with a collapsing factory, widening readers, domain
+  errors staying symbolic, injected passes, give-up guards and caps, binders.
+- Algorithm references, and the numerical stability section: prefer the form that never builds
+  the badly conditioned quantity; a fixed absolute threshold on a quantity that scales with the
+  input is a claim about its units (the controllable / det(M*M^T) > 1e-9 example).
+- Code conventions, adding a node, test conventions, the build and the release.
+
+The central idea chosen: a threshold read without its scale says nothing. (Chosen because
+the page is the one place a contributor learns the rule before writing a numeric routine.)
+
+THREE METAPHORS
+
+A. Two centimetres on the map  [GENERATED]  (idea: units-invariant tolerances)
+   A guide measures two centimetres on a map of the whole world and promises arrival by
+   lunch, in front of a mountain range.
+   Why faithful: a size means nothing until its scale is known; "small" on one scale is a
+   month's walk on another, exactly as 1e-9 is small for a determinant in volts and not in
+   millivolts. The fix is the same in both: measure against the scale.
+   Caption: "Only two centimetres. We'll be there by lunch."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A mountain trailhead. On the right, a cheerful guide in a hiking hat holds up a
+   small map of a whole continent and measures a tiny distance on it between his thumb and
+   forefinger. On the left, a hiker carrying an enormous backpack, with a walking stick, looks
+   at him. Behind them, a vast range of mountains stretches away to the far horizon, peak after
+   peak. The guide is speaking. Below the panel, a typewritten caption, spelled exactly: "Only
+   two centimetres. We'll be there by lunch." All characters smile; the one speaking has the
+   mouth open. Muted colours, a wide frame, a plain background, a very cartoonish appearance,
+   and no other text in the image.
+
+B. Subtracting two mountains  (idea: catastrophic cancellation)
+   Two surveyors measure the heights of two mountains to the metre and subtract them to find
+   the height of a molehill on top of one.
+   Why faithful: the difference of two large nearly equal numbers keeps almost none of their
+   digits; the stable form measures the small quantity directly.
+   Caption: "Both to the metre. So the molehill is somewhere between nothing and two."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. Two surveyors with tripods stand on two neighbouring mountain peaks of almost
+   the same height; on one peak a small molehill. One surveyor is speaking. Below the panel, a
+   typewritten caption, spelled exactly: "Both to the metre. So the molehill is somewhere
+   between nothing and two." All characters smile; the one speaking has the mouth open. Muted
+   colours, a wide frame, a plain background, a very cartoonish appearance, and no other text
+   in the image.
+
+C. The sieve for every size  (idea: an absolute threshold)
+   One sieve used for sand and for boulders.
+   Why faithful, but weaker than A: it shows a fixed mesh, not why rescaling should not move
+   the verdict.
+   Caption: "Same sieve for everything. Saves time."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A builder's yard; a cheerful worker shakes one garden sieve over a pile of sand
+   and, beside it, a boulder sits on the same sieve. A colleague watches. The worker is
+   speaking. Below the panel, a typewritten caption, spelled exactly: "Same sieve for
+   everything. Saves time." All characters smile; the one speaking has the mouth open. Muted
+   colours, a wide frame, a plain background, a very cartoonish appearance, and no other text
+   in the image.
+
+GENERATED
+
+Option A, saved as "developer - Comic.png". Outcome: good, first attempt. The guide holds a
+small world map and points at a spot on it rather than measuring between thumb and finger,
+but the vast mountain range behind makes the joke plain; the caption is spelled correctly.
+Placed in developer.md, section "Numerical stability", after the controllability example
+("the threshold was not"); web copy art/developer-comic.jpg.
+
+WHAT THE PICTURE MUST TEACH
+
+A fixed absolute threshold on a quantity that scales with the input silently assumes the
+input's units: the same problem written in other units gets another verdict. A test must be
+relative to the terms the quantity is made of. The page's text states the same idea, so the
+picture supports it and never carries it alone.
+
+Check the generator's terms of use before publishing anything it produces.

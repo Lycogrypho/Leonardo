@@ -1,0 +1,95 @@
+L2 - The dual evaluation model
+Lesson file: docs/src/lessons/l2.md
+Side material for the lesson's comic. Nothing here is published.
+
+CONCEPTS THE LESSON TEACHES
+
+- eval(env) returns Either[_Expression, _Value], one type for both outcomes.
+- Right(value) means the expression reduced to a concrete value (_Number, _Complex,
+  _MatrixValue, _Bool, ...). Left(expression) means it stayed (partly) symbolic.
+- Left is not an error. The question the type answers is "can I read a number out of this
+  yet?", not "did it work?".
+- A free variable is not a _Value, which is what keeps Right honest: a Right never hides an
+  unknown inside it.
+- Environments are immutable; withBinding returns a new one, and one parsed tree can be
+  evaluated under many.
+- Left carries progress: with some variables bound, eval does everything it can and returns a
+  smaller expression in the remaining ones (partial evaluation).
+- toExpression collapses either side back to an _Expression, because every _Value is an
+  _Expression.
+
+The central idea: Left is partial progress, not failure.
+
+THREE METAPHORS
+
+A. The wardrobe built as far as the parts allow  [GENERATED]  (idea: Left carries progress)
+   An assembler proudly presents a finished wardrobe whose one door leans against the wall,
+   waiting for the screws that did not come in the box.
+   Why faithful: everything that could be built has been built, and what is left is exactly
+   the part that depends on what is missing - as partial evaluation computes all it can and
+   returns a smaller expression in the unbound names. Supply the screws (bind the variable)
+   and the rest is quick.
+   Caption: "Built as far as the parts allow. The door waits for its screws."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A bright bedroom. In the middle stands a tall new wooden wardrobe, neatly
+   assembled, with shelves, drawers and a hanging rail, but its right-hand door is missing:
+   the door leans against the wall beside it, and on the floor at its foot lie an empty little
+   plastic bag and a folded sheet of assembly pictures. On the right, a cheerful assembler in
+   overalls, a screwdriver in his hand, presents the wardrobe with a proud open arm. On the
+   left, the owner in slippers and a dressing gown holds a coat hanger and looks at the gap
+   where the door should be. The assembler is speaking. Below the panel, a typewritten
+   caption, spelled exactly: "Built as far as the parts allow. The door waits for its
+   screws." All characters smile; the one speaking has the mouth open. Muted colours, a wide
+   frame, a plain background, a very cartoonish appearance, and no other text in the image.
+
+B. The cake batter  (idea: Left is further along, not a failure)
+   Asked for a cake while the oven is broken, a baker hands over a bowl of finished batter.
+   Why faithful: it is not a cake yet (not a value), but it is no longer flour and eggs
+   either: the work that could be done is done, and the result is a smaller task.
+   Caption: "Not a cake yet. But no longer just flour."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A small bakery kitchen. On the right, a cheerful baker in a white hat holds
+   out a big mixing bowl full of smooth chocolate cake batter, a wooden spoon standing in it.
+   Behind him, an oven with its door hanging off one hinge. On the left, a customer with a
+   birthday hat on looks into the bowl. The baker is speaking. Below the panel, a typewritten
+   caption, spelled exactly: "Not a cake yet. But no longer just flour." All characters
+   smile; the one speaking has the mouth open. Muted colours, a wide frame, a plain
+   background, a very cartoonish appearance, and no other text in the image.
+
+C. The two pigeonholes  (idea: one type for both outcomes)
+   A hotel porter's rack has two kinds of pigeonhole: one holds a room key, the other a note
+   saying what is still needed.
+   Why faithful: a result always comes back in one of two shapes of the same rack, and the
+   guest must look which one before using it - as code matches Right or Left. Neither hole
+   means the hotel failed.
+   Caption: "Either your key, sir, or a note on what is still needed."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A hotel reception. Behind the desk on the right, a cheerful porter stands in
+   front of a wooden rack of pigeonholes; he holds a brass room key in one hand and a folded
+   note in the other, offering both. On the left, a guest with a suitcase leans on the desk.
+   The porter is speaking. Below the panel, a typewritten caption, spelled exactly: "Either
+   your key, sir, or a note on what is still needed." All characters smile; the one speaking
+   has the mouth open. Muted colours, a wide frame, a plain background, a very cartoonish
+   appearance, and no other text in the image.
+
+GENERATED
+
+Option A, saved as "l2 - Comic.png". Outcome: good, first attempt. The assembled wardrobe
+stands with an open gap, the loose door leaning beside it, the empty bag and the instruction
+sheet on the floor; the assembler presents it proudly. Minor: the generator drew two hinged
+doors plus the loose one, so the gap reads as "one door short" only at a second look.
+Placed in l2.md, section "Partial evaluation is the interesting case", after "Left carries
+progress, not failure"; web copy art/l2-comic.jpg.
+
+WHAT THE PICTURE MUST TEACH
+
+A Left from eval is not a failure: it is the expression with every part that could be
+computed already computed, waiting only for what is missing. Bind the remaining names and the
+rest follows. Right means a finished value; Left means "not yet", and carries the progress
+made so far. The lesson's text states the same idea, so the picture supports it and never
+carries it alone.
+
+Check the generator's terms of use before publishing anything it produces.

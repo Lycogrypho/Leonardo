@@ -9,20 +9,36 @@ nav_order: 5
 <div style="clear:both"></div>
 
 *New to calculus at the prompt? **[R4 — Calculus](lessons/r4.md)** walks through derivatives,
-integrals and limits in one short lesson. This page is the reference.*
+integrals and limits in one short lesson, and **[L6 — The calculus API](lessons/l6.md)** does the
+same from Scala. This page is the reference.*
+
+**[Calculus](https://en.wikipedia.org/wiki/Calculus) here is symbolic first and numeric only where
+it can be certified.** `derive`, `integrate`, `limit` and the series answer a formula when a rule
+applies, exact on exact input; the definite integral, the limit's sampling tiers and the ODE
+integrator fall back to numbers only with a check that the number is right — two quadrature grids
+that must agree, samples that must approach the value, step doubling — and otherwise **leave the
+call unevaluated**, with a REPL note saying why. Every operator names its variable explicitly; none
+is inferred.
 
 ```scala mdoc:silent
 import it.grypho.scala.leonardo.core.*
 import it.grypho.scala.leonardo.scalar.*
 
 val x = _Variable("x")
+val y = _Variable("y")
 val env = new Environment()
+```
+
+```scala mdoc:invisible
+// BUILD-TIME SCAFFOLDING: executes the REPL transcripts below, so they are the REPL's own output.
+import it.grypho.scala.leonardo.docs.Lesson
+val lesson = Lesson()
 ```
 
 ## Symbolic differentiation
 
-`derive(e, v)` applies the standard differentiation rules and returns a symbolic
-expression. The
+`derive(e, v)` returns the [derivative](https://en.wikipedia.org/wiki/Derivative) of `e` with
+respect to `v` as an expression. The
 [chain rule](https://en.wikipedia.org/wiki/Chain_rule),
 [product rule](https://en.wikipedia.org/wiki/Product_rule), and
 [quotient rule](https://en.wikipedia.org/wiki/Quotient_rule) are all handled:
@@ -47,9 +63,17 @@ Combine with `simplify` or `simplifyFully` to reduce the result:
 simplifyFully(derive(Product(x, Exp(x)), x)).toString
 ```
 
-The hyperbolic and reciprocal-trigonometric functions (`sinh`/`cosh`/`tanh`,
-`asinh`/`acosh`/`atanh`, `sec`/`csc`/`cot`, `sech`/`csch`/`coth`) are first-class
-nodes with the standard rules:
+The rule table covers the elementary functions, the hyperbolic and reciprocal-trigonometric
+families (`sinh`/`cosh`/`tanh`, `asinh`/`acosh`/`atanh`, `sec`/`csc`/`cot`, `sech`/`csch`/`coth`),
+`abs` (`u·u'/abs(u)`), the special functions (`Gamma` through the
+[digamma function](https://en.wikipedia.org/wiki/Digamma_function)), the integer parts and `step`
+(zero between their jumps), `maximum`/`minimum` and `clamp` (through the step, the first argument
+winning a tie), and an integral of the same variable (the
+[fundamental theorem](https://en.wikipedia.org/wiki/Fundamental_theorem_of_calculus)). A series
+node is differentiated as the polynomial it computes. Where no rule applies the result is the
+`_Derivative` node itself — `derive(digamma(x), x)` needs trigamma, which the library does not
+have — rather than a guess. Constants a rule invents are built in the expression's tier, so the
+derivative of an exact expression stays exact.
 
 ```scala mdoc
 // d/dx tanh(x) = sech(x)^2
@@ -58,13 +82,21 @@ derive(Tanh(x), x).toString
 
 ### Higher-order derivatives
 
-Wrap the result in a second `derive` call (or use `_Derivative` nodes):
+`deriveN(e, v, n)` is the `n`-th derivative, and `derive(e, v1, v2, …)` differentiates left to
+right, for [mixed partials](https://en.wikipedia.org/wiki/Partial_derivative):
 
 ```scala mdoc
 // d²/dx² x^4 = 12x²
-val d2 = derive(derive(Power(x, _Number(4.0)), x), x)
-simplifyFully(d2).toString
+simplifyFully(deriveN(Power(x, _Number(4.0)), x, 2)).toString
 ```
+
+```scala mdoc
+// ∂²/∂x∂y (x²y)
+simplifyFully(derive(Product(Power(x, _Number(2.0)), y), x, y)).toString
+```
+
+At the prompt `derive` takes exactly one variable, so a second derivative is written
+`derive(derive(f, x), x)`.
 
 ### Evaluating a derivative numerically
 
@@ -74,10 +106,15 @@ val envPi2 = new Environment(5, Map("x" -> _Number(math.Pi / 2)))
 slope.eval(envPi2)               // cos(π/2) ≈ 0
 ```
 
+**Expression `==` is structural**, so differentiating an antiderivative and comparing trees is not
+a valid check: the derivative of `∫2x` is `2·(2x/2)`, equal to `2x` at every point and a different
+tree. Compare numerically, at a few points, as the library's own tests do.
+
 ## Indefinite integration
 
-`integrate(e, v)` applies the symbolic rule table (linearity, power rule,
-`exp`/`sin`/`cos`, `1/x → log`, linear-argument chain rule):
+`integrate(e, v)` returns an [antiderivative](https://en.wikipedia.org/wiki/Antiderivative), by a
+symbolic rule table (linearity, power rule, `exp`/`sin`/`cos`, `1/x → ln(x)`, linear-argument
+chain rule):
 
 ```scala mdoc
 integrate(Power(x, _Number(2.0)), x).toString
@@ -88,7 +125,7 @@ integrate(Sin(x), x).toString
 ```
 
 ```scala mdoc
-// ∫ 1/x dx = log(x)
+// ∫ 1/x dx = ln(x)
 integrate(Ratio(_Number(1.0), x), x).toString
 ```
 
@@ -97,10 +134,31 @@ integrate(Ratio(_Number(1.0), x), x).toString
 integrate(Sin(Product(_Number(3.0), x)), x).toString
 ```
 
-Beyond the linear chain rule, non-linear
-**[u-substitution](https://en.wikipedia.org/wiki/Integration_by_substitution)** closes
-`∫ f(g(x))·g'(x) dx`: the engine tries candidate inner functions `g`, divides the integrand
-by `g'`, and integrates in `g` only when the quotient is free of `x`.
+The tiers behind it, each tried only when the earlier ones decline:
+
+- [integration by parts](https://en.wikipedia.org/wiki/Integration_by_parts) for a polynomial
+  times `exp`/`sin`/`cos`, and for `ln` and `atan` alone, choosing the parts by the LIATE order;
+- [reduction formulae](https://en.wikipedia.org/wiki/Integration_by_reduction_formulae) for
+  powers of `sin`, `cos`, `tan`, `sec`, `csc`, `cot`, `sinh` and `cosh`;
+- full [partial fractions](https://en.wikipedia.org/wiki/Partial_fraction_decomposition) for a
+  rational function with numeric coefficients, repeated and complex roots of any degree included,
+  the multiplicities read by [square-free factorisation](https://en.wikipedia.org/wiki/Square-free_polynomial)
+  rather than by root finding;
+- non-linear [u-substitution](https://en.wikipedia.org/wiki/Integration_by_substitution),
+  trigonometric and hyperbolic substitution, and the
+  [tangent half-angle substitution](https://en.wikipedia.org/wiki/Tangent_half-angle_substitution)
+  for any rational function of `sin` and `cos`;
+- a data-driven table of about 64 entries from the standard references, **parameterised** so a
+  symbolic constant is handled (`∫ k^x dx = k^x/ln(k)`), every entry carrying the linear chain rule
+  and verified by a differentiate-back harness.
+
+**Exact input gives an exact antiderivative**: the constants are built in the input's tier and a
+rational function is decomposed over the rationals first, with radicals kept as exact square
+roots; where that declines (a cubic factor with no rational root, say) the `Double` tier answers.
+
+Non-linear **u-substitution** closes `∫ f(g(x))·g'(x) dx`: the engine tries candidate inner
+functions `g`, divides the integrand by `g'`, and integrates in `g` only when the quotient is free
+of `x`.
 
 ```scala mdoc
 // ∫ x·e^(x²) dx = e^(x²)/2   (u = x²)
@@ -125,9 +183,9 @@ the imaginary parts cancel.
 
 Radical integrands close by
 **[trigonometric](https://en.wikipedia.org/wiki/Trigonometric_substitution) /
-[hyperbolic](https://en.wikipedia.org/wiki/Hyperbolic_substitution) substitution**;
-`√(a²+x²)` and `√(x²−a²)` use the hyperbolic substitution, so the result is written with the
-`asinh`/`acosh` functions:
+[hyperbolic](https://en.wikipedia.org/wiki/Hyperbolic_substitution) substitution**, at any
+half-integer power (`(4 - x^2)^(3/2)` included); `√(a²+x²)` and `√(x²−a²)` use the hyperbolic
+substitution, so the result is written with the `asinh`/`acosh` functions:
 
 ```scala mdoc
 // ∫ dx/√(x²+1) = asinh(x)
@@ -152,8 +210,149 @@ integrate(Ratio(Sin(x), x), x).toString
 Unsupported forms are left as `_Integral` nodes (symbolic, not an error):
 
 ```scala mdoc
-integrate(Sin(Product(x, x)), x).toString    // sin(x²) has no closed form
+integrate(Power(x, x), x).toString    // x^x has no elementary antiderivative
 ```
+
+## Definite integration
+
+`integral(f, x, a, b)` — `_DefIntegral(e, v, lo, hi)` in Scala — answers `F(b) − F(a)` by the
+fundamental theorem when the indefinite integral closes and its antiderivative is smooth across the
+whole interval, **exact in exact mode**. Otherwise it integrates numerically by
+[adaptive Simpson](https://en.wikipedia.org/wiki/Adaptive_Simpson%27s_method) on two incommensurate
+grids that must agree, certified to five digits beyond the display precision — one grid alone can
+alias an oscillating integrand into a confident wrong number. An integral across a pole, or one
+that does not settle within its evaluation budget, stays unevaluated rather than answering a wrong
+number:
+
+```scala mdoc:passthrough
+lesson.show("integral(x^2, x, 0, 1)", "integral(sin(x), x, 0, 2*pi)", "integral(exp(-x^2)*cos(x), x, 0, 1)", "integral(1/(x - 2), x, 0, 3)")
+```
+
+**An [improper integral](https://en.wikipedia.org/wiki/Improper_integral)** — an infinite limit,
+or an endpoint the integrand is undefined at — is `lim F(b) − lim F(a)` when the antiderivative
+closes and is smooth across the open interval, and a divergent one answers the infinity it has.
+`∞ − ∞`, or an antiderivative with no limit at an end (`integral(sin(x), x, 0, inf)`), stays
+unevaluated. A **complex-valued** integrand is integrated by its principal value, and a
+[step function](https://en.wikipedia.org/wiki/Step_function) of a linear argument — `floor`,
+`ceil`, `round` or `mod` of `a*x + b` — is split at its jumps and each piece integrated, exactly
+on exact input (at most 1000 pieces):
+
+```scala mdoc:passthrough
+lesson.show("integral(exp(-x^2), x, -inf, inf)", "integral(ln(x), x, 0, 1)", "integral(1/x, x, 1, inf)", "integral(x^(1/3), x, -8, -1)", "integral(floor(x), x, 0, 3)", "integral(x*mod(x, 1), x, 0, 2)")
+```
+
+The limits are **children**, not binders: only `v` is bound, so a limit may be any expression
+and may name other variables.  That is what gives iterated integration with variable limits
+(`integral(integral(x*y, y, 0, x), x, 0, 1)`) for free — the inner limit is an ordinary free
+occurrence of the outer variable, bound per sample by the outer pass.  In the grammar the
+limits are full expressions too, so `integral(sin(x), x, 0, 2*pi)` is written as it reads.
+
+The numeric path uses a compiled `Double ⇒ Double` closure when the integrand is free of
+unresolvable nodes — no per-step allocation:
+
+```scala mdoc
+// ∫₀¹ x² dx = 1/3
+_DefIntegral(Power(x, _Number(2.0)), x, _Number(0.0), _Number(1.0)).eval(env)
+```
+
+```scala mdoc
+// ∫₀π sin(x) dx = 2
+_DefIntegral(Sin(x), x, _Number(0.0), _Number(math.Pi)).eval(env)
+```
+
+```scala mdoc
+// ∫₁ᵉ 1/x dx = 1  (ln e − ln 1)
+_DefIntegral(Ratio(_Number(1.0), x), x, _Number(1.0), _Number(math.E)).eval(env)
+```
+
+## Limits
+
+`limit(f, x, a)` is the [limit](https://en.wikipedia.org/wiki/Limit_of_a_function) of `f` as `x`
+approaches `a`, two-sided by default; a fourth argument `+` or `-` asks for a
+[one-sided limit](https://en.wikipedia.org/wiki/One-sided_limit), and `a` may be `inf` or `-inf`.
+The engine tries direct substitution (accepted only where samples beside the point agree with
+it), [L'Hôpital's rule](https://en.wikipedia.org/wiki/L%27H%C3%B4pital%27s_rule), structural rules
+at infinity and sampling; what sampling cannot certify is read by a **limit algebra** — the limits
+of the parts combined while the form is determinate, an
+[indeterminate form](https://en.wikipedia.org/wiki/Indeterminate_form) at a point read from the
+leading terms of two Taylor series, and one at infinity from growth classes (exponential, power,
+logarithm). A `sum` with a symbolic bound is closed first, so the limit of a
+[Riemann sum](https://en.wikipedia.org/wiki/Riemann_sum) is taken:
+
+```scala mdoc:passthrough
+lesson.show("limit(sin(x)/x, x, 0)", "limit((1 + 2/x)^x, x, inf)", "limit(n/2^n, n, inf)", "limit(((x + h)^2 - x^2)/h, h, 0)", "limit(sum(k, k, 1, n)/n^2, n, inf)", "limit(1/x, x, 0, +)")
+```
+
+With a free parameter the answer is generic, and the REPL notes what it assumed. At a jump the
+two-sided limit declines while each side answers; where only a complex principal value exists
+(`ln(x)` at `-1`) that is the answer:
+
+```scala mdoc:passthrough
+lesson.show("limit(x/(x - a), x, 2)", "limit(floor(x), x, 2)", "limit(floor(x), x, 2, -)", "limit(ln(x), x, -1)")
+```
+
+The numeric tiers sample at least six decades beyond the smallest and largest scales written in
+the expression, so `limit(exp(-1e-20/x), x, 0, +)` is not read as `1`, and a decline is always the
+call as written.
+
+## Series
+
+`taylor(f, x, a, n)` is the [Taylor polynomial](https://en.wikipedia.org/wiki/Taylor_series) of
+order `n` about `a`, and `maclaurin(f, x, n)` the case `a = 0`. The coefficients come from
+**truncated power-series arithmetic** — products, quotients and powers by their recurrences, the
+elementary functions by their differential equations — so the work grows with the square of the
+order and `taylor(tan(x), x, 0, 20)` is instant. Every coefficient is an expression: an exact input
+keeps exact coefficients, a free parameter stays symbolic, and the centre may be symbolic. A
+quotient that is `0/0` at the centre is cancelled first. The order is capped at 20, and the
+variable stays free in the result, so the polynomial composes with `derive`, `integral` and the
+rest:
+
+```scala mdoc:passthrough
+lesson.show("maclaurin(exp(x), x, 4)", "maclaurin(sin(x)/x, x, 6)", "taylor(ln(x), x, 1, 3)", "derive(maclaurin(sin(x), x, 5), x)")
+```
+
+A pole or a logarithm of zero at the centre has no Taylor series, and the call declines with a
+note; the expansion such a point has is the [Laurent series](https://en.wikipedia.org/wiki/Laurent_series)
+`laurent(f, x, a, m, n)`, `Σ cₖ(x − a)ᵏ` for `k = −m … n`; `m` may be omitted for a rational
+function, whose pole order `singularities` reads. An [essential singularity](https://en.wikipedia.org/wiki/Essential_singularity) is
+refused rather than truncated, since its principal part is infinite.
+`pade(f, x, m, n)` is the [Padé approximant](https://en.wikipedia.org/wiki/Pad%C3%A9_approximant)
+`[m/n]` about zero, and `fourierSeries(f, x, T, n)` the [Fourier series](https://en.wikipedia.org/wiki/Fourier_series)
+of order `n` over one period `T` centred on zero — numeric coefficients, each a definite integral,
+not to be confused with the Fourier *transform* `fourier`:
+
+```scala mdoc:passthrough
+lesson.show("taylor(1/x, x, 0, 3)", "laurent(cos(x)/x^2, x, 0, 2, 2)", "laurent(1/(x^2*(x - 1)), x, 0, 1)", "pade(exp(x), x, 1, 1)", "fourierSeries(x, x, 2*pi, 3)")
+```
+
+## Domain analysis
+
+`domain(f, x)` is where `f` is defined, `differentiable(f, x)` where it is
+[differentiable](https://en.wikipedia.org/wiki/Differentiable_function), and `singularities(f, x)`
+the [singularities](https://en.wikipedia.org/wiki/Singularity_(mathematics)) of a rational
+function with their orders — a `2×n` matrix of locations over orders, `0` for a
+[removable](https://en.wikipedia.org/wiki/Removable_singularity) one, or `false` for provably none.
+The answers are written in the language, as comparisons and connectives, and a third argument
+`real` or `complex` selects the reading. Two rules make them trustworthy:
+
+- **The analysis describes what the library computes**, not the analytic extension: `x^(2/3)` is
+  defined for `x >= 0` because a negative base takes the principal complex value, and `asin` of a
+  complex argument has an empty domain because the library leaves it unevaluated there.
+- **An infinite exclusion set is never shortened into a list** that would read as complete:
+  `domain(tan(x), x)` and `differentiable(floor(x), x)` stay symbolic.
+
+Cut points come from the written factors, poles from square-free factorisation (a repeated root
+is counted, never scattered), and under `exact on` the real roots are isolated exactly. A point a
+function is differentiable at despite its pieces — `x*abs(x)` at `0` — is not excluded, and the
+singularities of anything but a rational function are not listed at all, since a partial list
+would read as complete:
+
+```scala mdoc:passthrough
+lesson.show("domain(ln(x - 2), x)", "domain(1/(x^2 - 1), x)", "domain(asin(x), x)", "differentiable(abs(x), x)", "differentiable(x*abs(x), x)", "singularities(1/((x - 1)^2*(x + 2)), x)", "singularities((x^2 - 1)/(x - 1), x)", "singularities(sin(x)/x, x)")
+```
+
+The REPL also uses the analysis to explain an answer: when a result stays unevaluated because the
+point lies outside a function's domain, a note names the violated requirement.
 
 ## Vector calculus
 
@@ -167,13 +366,12 @@ The [gradient](https://en.wikipedia.org/wiki/Gradient) `grad`,
 result's components.  `grad`, `laplacian` and `hessian` take a scalar field, `div`, `curl` and
 `jacobian` a vector field, which is an n×1 matrix.  `jacobian` and `hessian` are Cartesian only:
 in a curvilinear system they need connection terms, and they stay symbolic rather than answer
-the Cartesian formula.
+the Cartesian formula. The result is evaluated in the environment, so a bound coordinate folds.
 
 ```scala mdoc
 import it.grypho.scala.leonardo.vector.*
 import it.grypho.scala.leonardo.matrix._Matrix
 
-val y = _Variable("y")
 // grad(x^2 * y) = [2xy, x^2]^T
 _Grad(Product(Power(x, _Number(2.0)), y), Vector(x, y)).eval(env).toExpression.toString
 ```
@@ -216,51 +414,11 @@ two spherical keywords differ in argument *order*, not in naming.  Exchanging th
 coordinates flips the handedness of the basis, so `curl`, a pseudo-vector, carries the
 matching sign; the two conventions agree on the curl of the same physical field.
 
-## Definite integration
-
-`_DefIntegral(e, v, lo, hi)` answers `F(hi) − F(lo)` when the indefinite integral closes and its
-antiderivative is smooth across the whole interval (exact in exact mode), and otherwise integrates
-numerically by certified
-[adaptive Simpson](https://en.wikipedia.org/wiki/Adaptive_Simpson%27s_method), to five digits
-beyond the display precision.  An integral across a pole, or one that does not settle within its
-evaluation budget, stays unevaluated rather than answering a wrong number:
-`integral(1/(x - 2), x, 0, 3)` and `integral(sec(x)^2, x, -pi, pi)` decline.
-
-**An improper integral** — an infinite limit, or an endpoint the integrand is undefined at — is
-`lim F(b) − lim F(a)` when the antiderivative closes and is smooth across the open interval:
-`integral(exp(-x), x, 0, inf)` is `1`, `integral(exp(-x^2), x, -inf, inf)` is `√π`, `integral(ln(x), x,
-0, 1)` is `-1`, and `integral(1/x, x, 1, inf)` is `inf`, the divergence it has.  `∞ − ∞`, or an
-antiderivative with no limit at an end (`integral(sin(x), x, 0, inf)`), stays unevaluated.
-
-The limits are **children**, not binders: only `v` is bound, so a limit may be any expression
-and may name other variables.  That is what gives iterated integration with variable limits
-(`integral(integral(x*y, y, 0, x), x, 0, 1)`) for free — the inner limit is an ordinary free
-occurrence of the outer variable, bound per sample by the outer pass.  In the grammar the
-limits are full expressions too, so `integral(sin(x), x, 0, 2*pi)` is written as it reads.
-
-The numeric path uses a compiled `Double ⇒ Double` closure when the integrand is free of
-unresolvable nodes — no per-step allocation:
-
-```scala mdoc
-// ∫₀¹ x² dx = 1/3
-_DefIntegral(Power(x, _Number(2.0)), x, _Number(0.0), _Number(1.0)).eval(env)
-```
-
-```scala mdoc
-// ∫₀π sin(x) dx = 2
-_DefIntegral(Sin(x), x, _Number(0.0), _Number(math.Pi)).eval(env)
-```
-
-```scala mdoc
-// ∫₁ᵉ 1/x dx = 1  (ln e − ln 1)
-_DefIntegral(Ratio(_Number(1.0), x), x, _Number(1.0), _Number(math.E)).eval(env)
-```
-
 ## Function sampling
 
 `sample(e, v, lo, hi, n, env)` evaluates an expression over a uniform grid of
 `n` points in `[lo, hi]`, returning `Vector[(Double, Double)]` with non-finite
-results silently dropped:
+results dropped (the REPL's `samples` command reports how many were):
 
 ```scala mdoc:silent
 val pts = sample(Sin(x), x, 0.0, math.Pi, 5, env)
@@ -324,14 +482,25 @@ val pts2 = Sin(x).sample(x, 0.0, math.Pi, 5, env)
 pts2 == pts
 ```
 
-## Systems of differential equations
+## Differential equations
 
-`ode(rhs, y, t, t0, y0, target)` solves the initial-value problem `y' = rhs(t, y)`,
-`y(t0) = y0`, at `target`.  When `y0` is a column the problem is a **system**: a
-constant-coefficient linear one closes through the matrix exponential, and a **time-varying or
-nonlinear** one is integrated numerically.  The state may be one name bound to the whole column
-(`A(t)*y`, or components read with `at(y, i, 1)`) or a **column of names**, each bound to its
-component, so a system reads as written:
+`ode(rhs, y, t, t0, y0, target)` solves the [initial value problem](https://en.wikipedia.org/wiki/Initial_value_problem)
+`y' = rhs(t, y)`, `y(t0) = y0`, of an [ordinary differential equation](https://en.wikipedia.org/wiki/Ordinary_differential_equation),
+and answers `y(target)`. A scalar equation is tried in closed form first: a linear one
+`y' = a(t)·y + b(t)` by its exact solution or an
+[integrating factor](https://en.wikipedia.org/wiki/Integrating_factor) (reusing `integrate`), a
+[separable](https://en.wikipedia.org/wiki/Separation_of_variables) one `y' = f(t)·g(y)` by
+separating the variables; only then numerically. A free initial value or target gives a formula:
+
+```scala mdoc:passthrough
+lesson.show("ode(-2*y, y, t, 0, 1, 1)", "ode(y^2, y, t, 0, 1, 0.5)", "ode(-k*y, y, t, 0, y0, T)")
+```
+
+When `y0` is a column the problem is a **system**: a constant-coefficient linear one closes
+through the matrix exponential, and a **time-varying or nonlinear** one is integrated numerically.
+The state may be one name bound to the whole column (`A(t)*y`, or components read with
+`at(y, i, 1)`) or a **column of names**, each bound to its component, so a system reads as
+written:
 
 ```scala mdoc:silent
 import it.grypho.scala.leonardo.parser.Parser

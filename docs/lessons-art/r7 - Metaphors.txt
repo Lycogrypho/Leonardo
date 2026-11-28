@@ -1,0 +1,97 @@
+R7 - Drawing and sampling
+Lesson file: docs/src/lessons/r7.md
+Side material for the lesson's comic. Nothing here is published.
+
+CONCEPTS THE LESSON TEACHES
+
+- plot (and points, bode, nyquist, rlocus, hist, curve, arrows, polygon) draw only in the
+  browser page; the same sampled data is available everywhere as the samples command, which
+  prints the grid as a table of numbers.
+- A curve is drawn from a grid of samples. A point where the expression has no finite value
+  (a pole, a point outside the domain) is dropped - and the drop is reported: the table adds
+  "only N of M samples had a finite value" and the page says "plotted N of M samples", so a
+  pole cannot hide inside a smooth-looking curve.
+- An expression that has a value only at whole numbers (a sum or product whose bound is the
+  plotting variable) is refused on a continuous grid, with the grid that fits suggested
+  (one point per integer) - and only when points are really being lost.
+- When a figure looks wrong, print the numbers.
+
+The central idea: a sweep tells you what it dropped.
+
+THREE METAPHORS
+
+A. The coach headcount  [GENERATED]  (idea: dropped samples are reported)
+   A teacher, before the coach leaves, points out to the driver the one empty window in a row
+   of children's faces.
+   Why faithful: the count of who came back is compared with the count of who set out, and a
+   shortfall is said out loud instead of driving off with a coach that merely looks full -
+   just as "plotted N of M samples" compares the points drawn with the points requested.
+   Caption: "All aboard but one. I'd rather say so than drive off."
+   Prompt (second attempt, the one kept):
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A school coach parked beside a park with trees, in the late afternoon. Along
+   the side of the coach, a row of windows shows smiling children's faces, one face in each
+   window, except one window in the very middle of the row, which is plainly empty, showing
+   only an empty seat. On the right, at the open coach door, a cheerful teacher with a
+   clipboard and a pencil points with her pencil at the empty window. On the left, the coach
+   driver leans out of his window with his cap pushed back, his hands on the steering wheel,
+   ready to go. The teacher is speaking to the driver. Below the panel, a typewritten caption,
+   spelled exactly: "All aboard but one. I'd rather say so than drive off." All characters
+   smile; the one speaking has the mouth open. Muted colours, a wide frame, a plain
+   background, a very cartoonish appearance, and no other text in the image: no signs, no
+   lettering on the coach.
+
+B. The stepping stones  (idea: a whole-numbered expression is refused on a continuous grid)
+   A hiker who insists on stepping every half stride across a river of stepping stones is
+   told to step on the stones instead.
+   Why faithful: the ground exists only at the stones, as sum(k, k, 1, n) has a value only at
+   whole n; a grid of regular steps lands mostly in the water, and the right recipe is one
+   step per stone - which is exactly the grid the refusal suggests.
+   Caption: "Your steps are regular. The stones are not where you step."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A shallow river crossed by a line of flat round stepping stones, evenly spaced
+   a long stride apart. In the middle, a hiker with a rucksack and very short, careful steps
+   stands with one boot on a stone and the other splashing into the water between stones, his
+   trousers wet to the knee. On the far bank on the right, a park ranger in a hat smiles and
+   points at the next stone. The ranger is speaking. Below the panel, a typewritten caption,
+   spelled exactly: "Your steps are regular. The stones are not where you step." All
+   characters smile; the one speaking has the mouth open. Muted colours, a wide frame, a plain
+   background, a very cartoonish appearance, and no other text in the image.
+
+C. The dot-to-dot across a hole  (idea: when a figure looks wrong, print the numbers)
+   A child joining the dots of a picture draws a straight line right across a hole in the
+   page, and her father checks the numbered dots instead of the drawing.
+   Why faithful: a plotted curve joins its samples, so a line can bridge a gap where the
+   function has no value; the table of samples shows what the line hides.
+   Caption: "The line says nothing happened there. The dots disagree."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A kitchen table. On the left, a small girl proudly holds up a dot-to-dot
+   puzzle book where her crayon line runs straight across a round hole torn in the middle of
+   the page. On the right, her father leans over with reading glasses, tapping the dots on
+   either side of the hole with one finger. The father is speaking. Below the panel, a
+   typewritten caption, spelled exactly: "The line says nothing happened there. The dots
+   disagree." All characters smile; the one speaking has the mouth open. Muted colours, a
+   wide frame, a plain background, a very cartoonish appearance, and no other text in the
+   image.
+
+GENERATED
+
+Option A, saved as "r7 - Comic.png". First attempt: the idea read (an empty window among the
+faces), but the museum behind the coach carried garbled lettering, against "no other text",
+and the teacher looked at the children rather than at the gap. The prompt moved the coach to
+a park, had the teacher point her pencil at the empty window and forbade signs; the second
+attempt is good and is the one kept.
+Placed in r7.md, section "When points go missing, you are told", at the end of the section;
+web copy art/r7-comic.jpg.
+
+WHAT THE PICTURE MUST TEACH
+
+A plot is built from a fixed number of samples, and a sample with no finite value is left
+out. Leonardo never leaves it out silently: it says how many came back out of how many were
+asked for, as a teacher counts the coach before it leaves. A missing point is a fact about
+the function, often a pole, and the count is how you notice it. The lesson's text states the
+same idea, so the picture supports it and never carries it alone.
+
+Check the generator's terms of use before publishing anything it produces.

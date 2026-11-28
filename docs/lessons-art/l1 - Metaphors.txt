@@ -1,0 +1,94 @@
+L1 - Reading an expression
+Lesson file: docs/src/lessons/l1.md
+Side material for the lesson's comic. Nothing here is published.
+
+CONCEPTS THE LESSON TEACHES
+
+- Parser.parse turns a string into an expression tree. It returns a ParseResult, the type of
+  the parser-combinator library, not an Option or Either of Leonardo's: check successful
+  before calling get, and convert it to your own type at the boundary of your program.
+- Handle the failure as well as the success: a syntax error arrives as an ordinary failed
+  ParseResult with a message and a position.
+- Input nested too deeply is refused with that same kind of ordinary parse error, not a stack
+  overflow - one handler covers it. Refusing rather than guessing is a habit of the library.
+- The failure that is not a failure: a name the grammar does not know parses perfectly well,
+  as a free variable. sqrt(x) is the variable sqrt times x, and nothing complains. A program
+  that takes names from users must validate them itself, against Parser.ReservedWords.
+
+The central idea, the one a program must guard against: the parser welcomes any unknown name
+as a new variable.
+
+THREE METAPHORS
+
+A. The doorman who admits a goat  [GENERATED]  (idea: an unknown name is welcomed, not refused)
+   A doorman with a guest list cheerfully waves in a goat in a top hat: not on the list, so
+   surely a new guest.
+   Why faithful: the grammar's list is of the names it knows (the functions and keywords);
+   anything else is not turned away but admitted as a newcomer, a fresh variable. Nothing at
+   the door complains, so if your program needs real guests only, it must check the list
+   itself.
+   Caption: "Not on the list? Then you must be a new guest."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. The grand entrance of an evening party, with a red carpet leading to an open
+   double door and warm light inside. On the right, a cheerful doorman in a red uniform with
+   gold buttons holds a long guest list in one hand and with the other hand bows and waves in
+   a white goat wearing a black top hat and a bow tie, who trots happily along the red carpet
+   past him through the door. On the left, a lady in an evening gown with long gloves, a real
+   guest, watches with her eyebrows raised. The doorman is speaking. Below the panel, a
+   typewritten caption, spelled exactly: "Not on the list? Then you must be a new guest." All
+   characters smile; the one speaking has the mouth open. Muted colours, a wide frame, a plain
+   background, a very cartoonish appearance, and no other text in the image.
+
+B. Opening the parcel before checking it arrived  (idea: check successful before get)
+   A man eagerly tears open an envelope from the postman, which turns out to be the
+   "sorry, we missed you" card, not the parcel.
+   Why faithful: a ParseResult may hold a tree or a failure; calling get without checking is
+   tearing open the delivery note as if it were the parcel. The note is useful - it says what
+   went wrong and where - if you read it as a note.
+   Caption: "Read the card first. It says why there is no parcel."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A front door. On the left, a man in a dressing gown has eagerly torn open a
+   small card from the postman and is shaking it upside down, as if a present should fall
+   out. On the right, the postman, with an empty sack, kindly taps the card with one finger.
+   The postman is speaking. Below the panel, a typewritten caption, spelled exactly: "Read the
+   card first. It says why there is no parcel." All characters smile; the one speaking has the
+   mouth open. Muted colours, a wide frame, a plain background, a very cartoonish appearance,
+   and no other text in the image.
+
+C. The nesting dolls  (idea: too deep is refused politely)
+   A shop assistant opening nested dolls for a customer stops at a sensible depth and
+   politely closes them up rather than letting the table collapse under them.
+   Why faithful: past a fixed nesting depth the parser stops and reports an ordinary error
+   instead of running out of stack, a refusal the program can handle like any other.
+   Caption: "That is deep enough, madam. I'll stop while the table holds."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A toy shop counter covered from end to end with opened wooden nesting dolls,
+   each a little smaller than the last, in a long row that reaches the edge of the counter. On
+   the right, a cheerful shop assistant gently closes the smallest doll and sets it down. On
+   the left, a customer holds out her hand for more. The shop assistant is speaking. Below the
+   panel, a typewritten caption, spelled exactly: "That is deep enough, madam. I'll stop while
+   the table holds." All characters smile; the one speaking has the mouth open. Muted colours,
+   a wide frame, a plain background, a very cartoonish appearance, and no other text in the
+   image.
+
+GENERATED
+
+Option A, saved as "l1 - Comic.png". Outcome: good, first attempt. The doorman waves the goat
+in top hat and bow tie along the red carpet, list in hand; the guest in the evening gown
+looks on. Minor: the goat seems to walk out of the door towards the viewer rather than in,
+and the guest smiles rather than raising her eyebrows; the joke still reads.
+Placed in l1.md, section "The failure that is not a failure", after the paragraph explaining
+that sqrt(x) is the variable sqrt times x and before the rule; web copy art/l1-comic.jpg.
+
+WHAT THE PICTURE MUST TEACH
+
+The parser does not turn away a name it does not know: it welcomes it as a brand-new
+variable, so a misspelt function quietly becomes a different, valid expression. Nobody at
+the door will complain; a program that must accept only real names has to check them
+itself, against the list the parser publishes. The lesson's text states the same idea, so the
+picture supports it and never carries it alone.
+
+Check the generator's terms of use before publishing anything it produces.

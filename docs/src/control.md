@@ -40,6 +40,13 @@ tier and the parser all operate on expressions; a transfer function that is not 
 each of them taught about it, or would be cut off from all of them. As an expression, a
 transfer function is differentiable, simplifiable, exactly representable and printable for free.
 
+A transfer function here is a standard bolt rather than a custom one. A bolt with an ornate head
+of its own would need a special spanner for every job; a plain hexagonal one fits every spanner
+already on the wall. As an ordinary `Ratio`, a transfer function fits every tool the library
+already has.
+
+![A single-panel cartoon in a garage workshop with a pegboard of ordinary spanners on the back wall. On the left a smiling customer in a suit holds up a gleaming bolt with an ornate, star-shaped head that no spanner on the wall could turn; on the right a cheerful mechanic in blue overalls holds up a plain hexagonal bolt between his fingers. The caption reads: "A standard bolt. Every spanner on the wall already fits it."](art/control-comic.jpg)
+
 The one thing a carrier genuinely buys — a result that is a single tidy fraction rather than a
 nested one — is supplied here instead: every interconnection returns `N(s)/D(s)` in **lowest
 terms**.
@@ -79,15 +86,16 @@ zeros(tf("(s+2)/((s+1)*(s+3))"), s).map(_.mkString(", "))
 dcgain(tf("5/(s+2)"), s)
 ```
 
-Poles are `_Value`s, not `Double`s, because **a complex pole is the interesting case** — an
-oscillatory mode is a conjugate pair, and reducing the result to reals would silently drop
+[Poles and zeros](https://en.wikipedia.org/wiki/Zeros_and_poles) are `_Value`s, not `Double`s,
+because **a complex pole is the interesting case** — an oscillatory mode is a conjugate pair, and reducing the result to reals would silently drop
 exactly the systems control theory is about.
 
 ```scala mdoc
 poles(tf("1/(s^2 + 1)"), s).map(_.mkString(", "))
 ```
 
-Stability is decided **from the poles**, strictly:
+Stability — [BIBO stability](https://en.wikipedia.org/wiki/BIBO_stability) of a proper rational
+function, every pole strictly in the left half-plane — is decided **from the poles**, strictly:
 
 ```scala mdoc
 isStable(tf("1/(s^2 + 3*s + 2)"), s)
@@ -110,7 +118,9 @@ stepResponse(tf("1/(s+1)"), s, t).toString
 impulseResponse(tf("2/(s+3)"), s, t).toString
 ```
 
-These are the inverse Laplace transform of `G(s)/s` and of `G(s)` — almost entirely a
+These are the inverse [Laplace transform](https://en.wikipedia.org/wiki/Laplace_transform) of
+`G(s)/s` and of `G(s)` — the [step response](https://en.wikipedia.org/wiki/Step_response) and
+the [impulse response](https://en.wikipedia.org/wiki/Impulse_response), almost entirely a
 re-spelling of machinery that already existed. The response variable `t` is free in the result,
 so it can be evaluated, plotted with `sample`, or differentiated like any other expression.
 
@@ -124,7 +134,8 @@ nyquist(tf("1/(s+1)"), s, 1.0)
 `(magnitude, phase-in-radians)` — the data of a
 [Bode plot](https://en.wikipedia.org/wiki/Bode_plot) — and `(real, imaginary)` — the data of
 a [Nyquist plot](https://en.wikipedia.org/wiki/Nyquist_stability_criterion) — one
-computation presented two ways.
+computation presented two ways, the
+[frequency response](https://en.wikipedia.org/wiki/Frequency_response) at one `ω`.
 At the corner frequency of a first-order lag the magnitude is `1/√2` (−3 dB) and the phase
 −45°, as it should be. The whole of the frequency response is a single substitution `s → iω`
 riding the existing complex closure; no new arithmetic was written for it.
@@ -188,13 +199,53 @@ controllable(tf("[[1, 0], [0, 2]]"), tf("[[1], [0]]"))
 ```
 
 Observability is *defined* as controllability of the dual pair `(Aᵀ, Cᵀ)` rather than restated,
-so the two can never disagree.
+so the two can never disagree. At the prompt both also take the model row (`controllable(sys)`),
+and `ctrb(A, B)` / `obsv(A, C)` return the controllability and observability matrices themselves,
+a number read as a `1×1` matrix.
 
 Both answers are **independent of the units the model is written in**, which is less obvious
 than it sounds. Rank is decided by QR of the transposed controllability matrix, not by
 `det(M·Mᵀ)` against a threshold: a determinant scales like `‖M‖^(2n)`, so with the older test
 the same plant with `B` in millivolts rather than volts came back *uncontrollable*. Scaling
 `B` cannot change which states the input can reach, and the tests pin that it does not.
+
+## Pole placement and the root locus
+
+`acker(A, B, poles)` is [pole placement](https://en.wikipedia.org/wiki/Full_state_feedback) for a
+single-input plant by [Ackermann's formula](https://en.wikipedia.org/wiki/Ackermann%27s_formula),
+`K = eₙᵀ·C⁻¹·φ(A)`, in the **`u = −K·x`** convention `dlqr` uses below, so `A − B·K` has the
+requested eigenvalues. The poles are `(re, im)` pairs, closed under conjugation. The double
+integrator with its closed-loop poles at `−1 ± i`:
+
+```scala mdoc
+acker(_MatrixValue(2, 2, Array(0.0, 1.0, 0.0, 0.0)), _MatrixValue(2, 1, Array(0.0, 1.0)),
+      Vector((-1.0, 1.0), (-1.0, -1.0)))
+```
+
+The formula is badly conditioned as the order grows, so the gain is **certified** before it is
+returned: the eigenvalues of `A − B·K` are computed and each must match a requested pole within
+`10⁻⁶` of the problem's own scale (the larger of `‖A‖` and the poles' moduli). A gain that misses
+is `None`, and so are a plant with several inputs or one that is not controllable, and poles not
+closed under conjugation. At the prompt the poles are a row: `acker(A, B, [[-1 + i, -1 - i]])`.
+
+`rootLocus(G, s, gains)` is the [root locus](https://en.wikipedia.org/wiki/Root_locus_analysis):
+the closed-loop poles of `K·G` under unity negative feedback — the roots of `den + K·num` — at
+each gain, as **continuous branches**, one per pole:
+
+```scala mdoc
+rootLocus(tf("1/(s*(s+2))"), s, Vector(0.5, 1.0, 2.0)).map(_.size)
+rootLocus(tf("1/(s*(s+2))"), s, Vector(2.0))
+```
+
+The matching is the substance. A root finder returns its roots in no particular order, and the
+order changes wherever two roots meet — at every breakaway point, here at `K = 1` — so joining
+the `i`-th root of one gain to the `i`-th of the next would cross-connect the branches. Each gain's
+roots are matched to the previous gain's by nearest continuation, the closest pair first. A gain
+where the degree drops, or the roots do not resolve, is dropped from **every** branch at once, so
+no later point pairs with the wrong partner. `rootLocusSweep` builds the gain grid (geometric when
+it starts above zero, since a locus is read across decades of gain) and adds the open-loop poles
+and zeros, which is what the [browser REPL](https://lycogrypho.github.io/Leonardo/app/) draws with
+`rlocus G s kMin kMax [n]`. An improper `G` is declined.
 
 ## Linearising a nonlinear model
 
@@ -236,6 +287,7 @@ moves beyond `Nc` set to zero, gives a different `Γ` for the same plant. A numb
 `1×1` matrix, as here; a name with no value yet is never guessed to be one. The matrices are
 built from ordinary products and the block-matrix words (`hcat`, `vcat`, `blkdiag`, `kron`,
 `submatrix` — see [Matrices](matrix.md)), so exact input gives exact `Φ` and `Γ`.
+
 ### From a program: the MPC building blocks
 
 A controller running in a loop needs numbers, not expressions, so the library also offers the
@@ -244,21 +296,32 @@ pieces of an MPC step as Scala functions (no prompt form):
 - `mpcPrediction(A, B, C, Np, Nc, limits)` gives `Φ` and `Γ` as dense matrices, in the convention
   above; `mpcIncrementalPrediction` the `Δu` form `y = Φ·x + Ψ·u(k−1) + Θ·Δu`, in which the input
   weight acts on the moves and a constant reference is tracked without offset.
-- `mpcQp(prediction, Q, R, reference, x, uPrev, bounds, limits)` assembles the quadratic programme
-  with bounds on `u`, `Δu` and `y`; output bounds may be **soft**, one slack per output with a
-  linear and a quadratic penalty, so a disturbance that makes them unreachable relaxes them instead
-  of leaving no answer. `solve(warm, env)` runs `qpSolve` and returns the first input, the moves and
-  the slacks.
+- `mpcQp(prediction, Q, R, reference, x, uPrev, bounds, limits)` assembles the
+  [quadratic programme](https://en.wikipedia.org/wiki/Quadratic_programming) `½ zᵀHz + fᵀz`,
+  `H = 2(ΓᵀQ̄Γ + R̄)` before any terminal or slack terms, with bounds on `u`, `Δu` and `y` (an `MpcBounds`, `±∞` for an entry with
+  none, and an infinite bound is no row at all); output bounds may be **soft**, one slack per output
+  with a linear and a quadratic penalty `ρ₁·s + ρ₂·s²`, so a disturbance that makes them
+  unreachable relaxes them instead of leaving no answer, and once `ρ₁` exceeds the bound's
+  multiplier no slack is used while the hard problem is feasible. `solve(warm, env)` solves it
+  through the certified `qpSolve` of [Optimization](optimization.md#quadratic-programming) and
+  returns the input to apply now, the moves and the slacks; its `qp.active` is the **warm start** of
+  the next cycle, which changes the iteration count and never the answer.
 - In a control loop, **prepare once per model and tuning**: `mpcQpPrepared(prediction, weights, bounds,
   limits)` builds the Hessian, the constraint rows and the QP's factor of `H`, and its
   `at(reference, x, uPrev, bounds)` forms each cycle's programme from the linear term and the
   right-hand sides alone — the programme `mpcQp` builds, solving to the same bits, for less work and
   far less allocation. The bounds given to `mpcQpPrepared` fix the **shape**: which of `u`, `Δu` and
   `y` are bounded, which entries are finite, and the soft outputs; `at` takes new finite values and
-  refuses another shape, since a bound turning finite adds a row and makes another programme.
+  refuses another shape, since a bound turning finite adds a row and makes another programme. `at`
+  also takes this cycle's **targets** — `inputTarget`, `positionTarget`, `terminalTarget` — each
+  replacing the prepared one: a target enters only the linear term, so a steady state that moves
+  every cycle (the target layer's below) needs no new preparation. A target whose cost the prepared
+  weights do not carry is refused.
 - `augmentDisturbance(A, B, C, Bd, Cd, env)` — or `inputDisturbanceModel` / `outputDisturbanceModel`
   — adds integrating disturbances, declining an augmentation the outputs cannot observe (an output
-  disturbance on a plant with an integrator, say); `disturbanceObserver` gives its Kalman gain, and
+  disturbance on a plant with an integrator, say): `(A, C)` must be detectable and
+  `[[A − I, Bd], [C, Cd]]` of full column rank, both decided by singular values, never a
+  determinant. `disturbanceObserver` gives its [Kalman filter](https://en.wikipedia.org/wiki/Kalman_filter) gain, and
   `steadyStateTarget` the `(x_s, u_s)` that brings the outputs to the setpoint given the disturbance
   estimate, or the closest reachable one under input bounds. Together they remove the steady-state
   offset a mismatched model leaves.
@@ -273,7 +336,16 @@ pieces of an MPC step as Scala functions (no prompt form):
   unique and does not jump between equivalent points from cycle to cycle. `TargetSpec.of` puts every
   output bound first. The answer `TargetLayer(x, u, y, unmet)` names every goal it could not meet — a
   setpoint a fouled filter cannot hold, say — which is a report, not a failure. `steadyStateTarget` is
-  its one-level case.
+  its one-level case. Each level is one certified `qpSolve`, and what it achieved is **held** by two
+  inequalities within the rounding of the output's own terms — never by a tolerance on a squared
+  cost, which would be a claim about its units.
+- A target layer asked every cycle is **prepared once**: `steadyStateTargetsPrepared(model, spec,
+  uBounds, env)` fixes the model's matrices, each goal's kind, output and weight, the resting weight
+  and which input bounds are finite, and its `at(model, spec, uBounds, u, env, from)` answers a cycle
+  exactly as `steadyStateTargets` does, to the bit, reusing each level's prepared QP. With `from` the
+  previous cycle's target the first level starts there when it is still feasible — cheaper, and
+  certified to the same tolerance, but dependent on the previous answer inside the held band; with
+  `from = None` (the default) the answer depends on this cycle's data alone.
 - `mpcQp` also takes an `MpcWeights` record: a weight per step or one for all, a **terminal cost** on
   `x(k+Np)` (its prediction from `mpcTerminalPrediction`) and, in the absolute form, an **input target**
   `u_s`. Without `u_s` the absolute form's `R` pulls every input towards zero, so a plant that needs a
@@ -281,8 +353,14 @@ pieces of an MPC step as Scala functions (no prompt form):
   terminal weight that turns an unconstrained MPC into the LQR law is `P − CᵀQC`, `P` from `dlqr`.
 - `arx2nmss(model, nk)` realises an ARX model with the **measured** state `[y(k), …, u(k−1), …]`, and
   `arx2nmssIncremental` the same in increments with `y(k)` appended, so a controller on either needs no
-  observer; `minreal(A, B, C, D, env)` reduces any realisation to the states that reach its
-  input-output map.
+  observer (`nk = 0` is declined: `y(k+1)` would need `u(k+1)`); `minreal(A, B, C, D, env)` reduces
+  any [realisation](https://en.wikipedia.org/wiki/Realization_%28systems%29) to the states that reach its
+  input-output map, by the [Kalman decomposition](https://en.wikipedia.org/wiki/Kalman_decomposition)
+  over orthonormal bases of the controllable and observable subspaces. It is **certified**: the
+  reduced model's Markov parameters `C·Aᵏ·B` must agree with the original's against the largest of
+  them, or the call declines with the disagreement; a transfer function that is `D` alone has no
+  state to keep and is declined too. It is exact reduction, not balanced truncation, which
+  approximates.
 - A model whose **input is already an increment** — `arx2nmssIncremental`'s, or any model that keeps
   `u(k−1)` in its state — is predicted with `mpcAccumulatedPrediction(A, B, C, Np, Nc, limits)`. Its
   moves are increments, so `mpcQp` reads the `u` bounds as bounds on the actuator **position**
@@ -295,10 +373,41 @@ pieces of an MPC step as Scala functions (no prompt form):
   a plant with more inputs than setpoints: one input as low as possible, say, and the others left to
   hold the outputs.
 
+One cycle of a controller on the plant `x⁺ = 0.5·x + u`, `y = x`, with `|u| ≤ 0.8`, starting at
+rest and asked for `y = 1`, whose steady input is `u_s = 0.5`: prepared once, then formed with this
+cycle's state and target and solved. Reaching the setpoint at once needs a first move near `1`, so
+it stops at its bound, which the active set reports — the set to hand the next cycle as its warm start:
+
+```scala mdoc
+val box   = MpcBounds(u = Some((Vector(-0.8), Vector(0.8))))
+val cycle = for
+  pred <- mpcPrediction(_MatrixValue(1, 1, Array(0.5)), _MatrixValue(1, 1, Array(1.0)),
+                        _MatrixValue(1, 1, Array(1.0)), 10, 3, env.limits)
+  prep <- mpcQpPrepared(pred, MpcWeights(Vector(_MatrixValue(1, 1, Array(1.0))),
+                                         Vector(_MatrixValue(1, 1, Array(0.1)))), box, env.limits)
+  qp   <- prep.at(Vector(1.0), Vector(0.0), Vector(0.0), box, inputTarget = Some(Vector(0.5)))
+  sol  <- qp.solve(Set.empty, env)
+yield (sol.input, sol.qp.active)
+```
+
+The target layer, with a priority it cannot fully satisfy: one input, a pressure drop `y₁ = 2u`
+kept at most `1.8`, and a flow `y₂ = u` asked to reach `1`. The bound comes first, so the flow
+stops at `0.9`, and the setpoint it could not meet is named rather than hidden:
+
+```scala mdoc
+steadyStateTargets(
+  GainSteadyState(_MatrixValue(2, 1, Array(2.0, 1.0)), Vector(0.0, 0.0), Vector(0.0)),
+  TargetSpec(Vector(Vector(TargetGoal.OutputBound(0, Double.NegativeInfinity, 1.8)),
+                    Vector(TargetGoal.Setpoint(1, 1.0)))),
+  None, Vector(0.0), env
+).map(t => (t.u.map(v => math.rint(v * 1e6) / 1e6 + 0.0), t.unmet))
+```
+
 
 ## Identifying a model from data (ARX)
 
-A black-box model can be learned from recorded inputs and outputs. An
+A black-box model can be learned from recorded inputs and outputs —
+[system identification](https://en.wikipedia.org/wiki/System_identification). An
 [ARX model](https://en.wikipedia.org/wiki/Autoregressive_model#Variants) is written here in the
 **predictor form**
 
@@ -307,7 +416,8 @@ A black-box model can be learned from recorded inputs and outputs. An
 and **the sign of `a` is stated because it cannot be inferred**: MATLAB's `arx` writes
 `A(q) = 1 + a₁q⁻¹ + …`, so its coefficients are the negatives of these (`a_MATLAB = −a`). The
 predictor sign is the one every recurrence and regression in this library already uses.
-`arx(u, y, na, nb, nk)` fits `[[a, b]]` by least squares; here noise-free data from
+`arx(u, y, na, nb, nk)` fits `[[a, b]]` by [least squares](https://en.wikipedia.org/wiki/Least_squares)
+(QR of the regressor matrix, never the normal equations); here noise-free data from
 `y[k] = 0.8·y[k−1] + 0.5·u[k−1]`:
 
 ```scala mdoc:silent
@@ -352,14 +462,21 @@ form**, `p·max(na, nb + nk − 1)` states. That realisation is **not minimal** 
 simple, simulates identically, and `controllable` / `observable` show what is redundant. In
 Scala the model is `arxMimo(u, y, na, nb, nk, env)`, an `ArxMimoModel` of blocks, which `arx2tf`
 and `arx2ss` also take.
+
 **Choosing the orders.** `arxOrderSelection(u, y, nas, nbs, nks, criterion, validation, env)` (Scala
-only) fits every `(na, nb, nk)` of a grid and ranks them by `AIC`, `BIC` or `FPE`, named by the
-caller; given validation data, the loss is measured there. Every candidate is scored on the same
+only) fits every `(na, nb, nk)` of a grid and ranks them by the
+[Akaike](https://en.wikipedia.org/wiki/Akaike_information_criterion) or
+[Bayesian](https://en.wikipedia.org/wiki/Bayesian_information_criterion) information criterion or
+Akaike's final prediction error — `AIC` (`N·ln V + 2d`), `BIC` (`N·ln V + d·ln N`) or `FPE`
+(`V(1 + d/N)/(1 − d/N)`), `V` the determinant of the residual covariance and `d` the number of
+coefficients — always named by the caller; given validation data, the loss is measured there. Every candidate is scored on the same
 samples, so the losses compare; a candidate the data does not excite is skipped and listed with its
 reason; and an exact fit beats any other, the fewest coefficients winning a tie, so noise-free data
 from an ARX model returns its true orders. The grid is held to a work budget,
-`Limit.MaxArxOrderWork`. A recursive estimate updated each cycle is `rlsUpdate` over numbers, which
-answers with the reason when it declines.
+`Limit.MaxArxOrderWork`. A recursive estimate updated each cycle is `rlsUpdate` over numbers, one
+step of [recursive least squares](https://en.wikipedia.org/wiki/Recursive_least_squares_filter)
+with forgetting, state in and state out, which answers with the reason when it declines (`rls(…)`
+at the prompt; see the [feature list](features.md)).
 
 **Scoring a model on new data.** `arxPredictionError(model, nk, u, y, env)` (Scala only) gives each
 output's root-mean-square **one-step** error and the residual series on any window, the model's own or
@@ -400,9 +517,10 @@ step, rather than answering with a matrix of `Infinity`.
 `dare(A, B, Q, R)` solves the
 [discrete algebraic Riccati equation](https://en.wikipedia.org/wiki/Algebraic_Riccati_equation)
 `AᵀPA − P − AᵀPB(R + BᵀPB)⁻¹BᵀPA + Q = 0` for its **stabilising** solution, and
-`dlqr(A, B, Q, R)` returns `[[K, P]]`, the gain of the law **`u = −K·x`** that minimises
-`Σ xᵀQx + uᵀRu`. The sign is stated because the literature also writes `u = K·x`. The scalar
-case `A = B = Q = R = 1` gives the golden ratio:
+`dlqr(A, B, Q, R)` returns `[[K, P]]`, the gain of the
+[linear–quadratic regulator](https://en.wikipedia.org/wiki/Linear%E2%80%93quadratic_regulator)
+**`u = −K·x`** that minimises `Σ xᵀQx + uᵀRu`. The sign is stated because the literature also writes `u = K·x`. The scalar
+case `A = B = Q = R = 1` gives the [golden ratio](https://en.wikipedia.org/wiki/Golden_ratio):
 
 ```scala mdoc
 tf("dlqr(1, 1, 1, 1)").eval(env).toExpression.toString
@@ -413,9 +531,12 @@ The solver is structure-preserving doubling, which needs only products and inver
 proved stable. So a problem with no stabilising solution is refused, never answered with one that
 does not stabilise: `(A, B)` not stabilisable, or an unstable mode `Q` does not penalise. `R` must be
 symmetric positive definite and `Q` symmetric positive semidefinite. `dlyap(A, Q)` solves the Stein
-equation `A·X·Aᵀ − X + Q = 0` for a stable `A`.
+equation `A·X·Aᵀ − X + Q = 0`, the discrete
+[Lyapunov equation](https://en.wikipedia.org/wiki/Lyapunov_equation), for a stable `A`, by the same
+doubling. The problem is held to `Limit.MaxRiccatiOrder` (200 states).
 
-The Kalman filter is the same equation in its dual form. `kalmanGain(A, C, Qw, Rv)` returns
+The [Kalman filter](https://en.wikipedia.org/wiki/Kalman_filter) is the same equation in its dual
+form. `kalmanGain(A, C, Qw, Rv)` returns
 `[[M, P]]`: the steady-state measurement-update gain and the a priori error covariance. The model is
 `x[k+1] = A·x + B·u + w`, `y = C·x + D·u + v`, with process noise `w ~ N(0, Qw)` and measurement noise
 `v ~ N(0, Rv)`. `kalmanStep(xhat, P, u, y, sys, Qw, Rv)` takes one **update, then predict** step on the
@@ -434,7 +555,7 @@ rounding where the textbook `(I − M·C)·P` does not.
 
 ## Discrete time
 
-Discretisation always names its method — the
+[Discretisation](https://en.wikipedia.org/wiki/Discretization) always names its method — the
 [zero-order hold](https://en.wikipedia.org/wiki/Zero-order_hold) `Zoh` or the
 [bilinear (Tustin) transform](https://en.wikipedia.org/wiki/Bilinear_transform) `Tustin`.
 The same plant discretised the two ways has **different** discrete poles, so a silent
@@ -458,7 +579,12 @@ back.map(_.toString)
 back.map(_.eval(env.withBinding("s", _Number(1.0))))    // 2/(1+3) = 0.5
 ```
 
-Five more methods cover the rest of the usual menu, each with its convention stated:
+Five more methods cover the rest of the usual menu — the
+[first-order hold](https://en.wikipedia.org/wiki/First-order_hold),
+[impulse invariance](https://en.wikipedia.org/wiki/Impulse_invariance), the
+[matched pole-zero method](https://en.wikipedia.org/wiki/Matched_Z-transform_method) and the
+forward and backward [Euler](https://en.wikipedia.org/wiki/Euler_method) substitutions — each with
+its convention stated:
 
 | Method | Rule | Note |
 |---|---|---|
@@ -504,8 +630,8 @@ c2dExact(tf("[[0, 1], [0, 0]]"), tf("[[0], [1]]"), 0.5)
 The refusals are as much of the design as the features.
 
 A [dead-time](https://en.wikipedia.org/wiki/Dead_time) term is not rational, so it has no
-poles — and it is not silently Padé-approximated. `pade` exists, and reaching for it is the
-user's decision:
+poles — and it is not silently [Padé](https://en.wikipedia.org/wiki/Pad%C3%A9_approximant)-approximated.
+`pade` exists, and reaching for it is the user's decision:
 
 ```scala mdoc
 poles(tf("exp(-2*s)/(s+1)"), s).map(_.mkString(", "))
@@ -526,16 +652,15 @@ isStable(tf("1/(s^2 + a*s + 1)"), s)
 ```
 
 The three response equivalences — `zoh`, `foh` and `impulse` — sample the plant's time response
-and z-transform it, and the z-transform table has no entry for a damped oscillation
+and [z-transform](https://en.wikipedia.org/wiki/Z-transform) it, and the z-transform table has no entry for a damped oscillation
 `e^(an)·cos(bn)`. **A plant with a complex pole pair is therefore declined by those three**, not
 answered in part: `tustin`, `matched` and the two Euler methods are substitutions and take it
 unchanged.
 
 Also absent, deliberately: `d2c` by zero-order hold (it needs a matrix logarithm), margin
 *plots* (the numbers are here), multi-input pole placement (`acker` is Ackermann's single-input
-formula), and a discrete Kronecker delta, which `core` has no node for.  The root locus is
-`rootLocus(G, s, gains)` — the closed-loop poles at each gain, matched into continuous branches
-so a breakaway point does not cross-connect them — and the browser REPL draws it with `rlocus`.
+formula), and a discrete [Kronecker delta](https://en.wikipedia.org/wiki/Kronecker_delta), which
+`core` has no node for.
 
 ## From the REPL
 
@@ -569,12 +694,12 @@ requested eigenvalues — Ackermann's formula is badly conditioned as the order 
 
 The poles and zeros are **`tfpoles`/`tfzeros`** at the prompt, because `zeros(r, c)` already
 builds a zero matrix and `zeros(G, s)` could not be told from `zeros(3, n)`; in Scala they keep
-the names `poles`/`zeros` used above. The roots come back as a row sorted by real part, or
-`false` when there are provably none. Every analysis word reads `G` with the session's bound
+the names `poles`/`zeros` used above. The roots come back as a row sorted by real part, then
+imaginary part, or `false` when there are provably none. Every analysis word reads `G` with the session's bound
 parameters but never with a binding of the frequency variable itself, and stays as written with
 a note when it cannot answer. The `c2d` method is a word in that slot only — `zoh`, `tustin`,
-`foh`, `impulse`, `matched`, `forward` and `backward` — and the first six stay free as names
-(`impulse` names the impulse response elsewhere). `tustin` may be followed by a prewarp
+`foh`, `impulse`, `matched`, `forward` and `backward` — and all but `impulse` stay free as names
+(`impulse` is reserved, since `impulse(G, s, t)` is the impulse response). `tustin` may be followed by a prewarp
 frequency: `c2d(G, s, z, Ts, tustin, w)`.
 
 Note that `step` is **arity-overloaded**: `step(x)` is the

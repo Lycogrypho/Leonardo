@@ -1,0 +1,111 @@
+R8 - Exact arithmetic
+Lesson file: docs/src/lessons/r8.md
+Side material for the lesson's comic. Nothing here is published.
+
+CONCEPTS THE LESSON TEACHES
+
+- Ordinary numbers are binary floating point (Double): 0.1 is stored as the nearest binary
+  fraction, not as one tenth, so most decimal arithmetic carries a tiny representation error.
+  Each error is far below what is displayed, but errors accumulate along a computation: too
+  small to display and too real to ignore.
+- exact on makes literals exact: 0.1 becomes the fraction 1/10, 1/3 stays 1/3, and 14 prints as
+  an integer. It is a parse-time switch - a literal is read as a fraction or as a Double when
+  the line is parsed - so it must be set before typing the numbers.
+- A square root of a fraction stays an exact surd (typed and shown with the root sign); other
+  irrationals (pi in a computation, exp(1), ...) are computed to "exact precision" digits and
+  then carried on exactly.
+- precision decides how many digits are shown; exact precision decides how many are computed.
+  They are separate on purpose.
+- Exactness earns its keep past about fifteen significant digits, where a Double stops
+  counting, but it is no substitute for a well-conditioned algorithm. Off by default; leaving
+  it off changes nothing.
+
+The central idea: "nearly right" errors are invisible one at a time and add up; exact
+arithmetic does not make them at all.
+
+THREE METAPHORS
+
+A. The copy of a copy  [GENERATED]  (idea: small errors accumulate)
+   A clerk proudly holds up the last of a row of photocopies, each made from the one before;
+   the first is crisp, the last is a grey fog with two dots for eyes.
+   Why faithful: each copy differs from its source by an amount nobody would notice, as each
+   floating-point operation rounds by less than the display shows; the loss compounds along
+   the chain. Exact arithmetic is working from the original every time: no copy, no loss.
+   (The picture exaggerates the size of the drift for the sake of the joke; real rounding
+   drift is usually tiny, which is exactly why it goes unseen.)
+   Caption: "Each copy was nearly perfect."
+   Prompt (second attempt, the one kept):
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. An office copy room with a big photocopier. Along a long table in the
+   background lies a long row of eight paper sheets, each a photocopy of the one before it,
+   showing the same portrait of a smiling woman: the first sheet is crisp and sharp, the next
+   ones are only a little fuzzier each time, and by the end of the row the portrait has faded
+   into a grey cloud with only two dots for eyes. In the foreground on the right, a cheerful
+   clerk proudly holds up the last sheet, a grey fog with two dots. On the left, his smiling
+   boss holds the crisp original portrait next to it and raises one eyebrow. The clerk is
+   speaking. Below the panel, a typewritten caption, spelled exactly: "Each copy was nearly
+   perfect." All characters smile; the one speaking has the mouth open. Muted colours, a wide
+   frame, a plain background, a very cartoonish appearance, and no other text in the image.
+
+B. "Enhance!"  (idea: exact mode is a parse-time decision)
+   A detective asks a technician to zoom into a blurry photograph; the technician cheerfully
+   zooms, and the pixels only get bigger.
+   Why faithful: once 0.1 has been read as a Double, the exact tenth is gone, and no later
+   setting can recover digits that were never kept - which is why exact on must come before
+   the numbers are typed, as the detail must be captured when the photograph is taken.
+   Caption: "Zoom all you like. The detail was never taken."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A dim police office. On the left, a detective in a trench coat leans eagerly
+   towards a large computer screen. On the screen, a face made of a few huge coloured squares,
+   so coarse that nothing can be recognised. On the right, a cheerful technician at the
+   keyboard turns to the detective with a shrug. The technician is speaking. Below the panel,
+   a typewritten caption, spelled exactly: "Zoom all you like. The detail was never taken."
+   All characters smile; the one speaking has the mouth open. Muted colours, a wide frame, a
+   plain background, a very cartoonish appearance, and no other text in the image.
+
+C. The jeweller's scale  (idea: precision shows, exact precision computes)
+   A jeweller's scale shows a rounded weight on its little display, while the jeweller weighs
+   the gold far more finely on an old balance with tiny weights.
+   Why faithful: what is displayed (precision) and what is computed (exact precision) are two
+   different quantities; rounding the display never changes the gold.
+   Caption: "The display rounds. The gold doesn't."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A jeweller's workshop. On the right, an old jeweller with a loupe in one eye
+   carefully adds a tiny brass weight, no bigger than a grain of rice, to an antique balance
+   holding a gold ring. On the left, a customer looks at a small modern electronic scale on
+   the counter whose display shows only a short blank grey bar. The jeweller is speaking.
+   Below the panel, a typewritten caption, spelled exactly: "The display rounds. The gold
+   doesn't." All characters smile; the one speaking has the mouth open. Muted colours, a wide
+   frame, a plain background, a very cartoonish appearance, and no other text in the image.
+
+GENERATED
+
+Option A, saved as "r8 - Comic.png". First attempt weak: the copies faded too gently, the
+last one still a clear portrait, so the accumulation did not show; the boss frowned. The
+prompt was rewritten to make the last copy a grey cloud with two dots and the boss smile; the
+second attempt is good and is the one kept. Minor: the last two sheets in the row jump from
+fuzzy to fog rather than fading evenly.
+Placed in r8.md, section "The error you cannot see", at the end of the section; web copy
+art/r8-comic.jpg.
+
+Second picture: option B, saved as "r8 - Comic 2.png" (seed 29, 16:9). It teaches a different
+concept from the first - exact on is a parse-time switch, so it must be set before the numbers
+are typed - which the lesson gives a section of its own. First attempt (seed 11) rejected: the
+screen showed a clearly recognisable face under coloured patches, so detail was plainly there.
+The prompt was sharpened to "only a grid of nine huge flat coloured squares, three by three,
+in beige and brown tones, with no face, no eyes, no features"; the second attempt is good:
+nine flat squares, the technician shrugs, the caption is spelled correctly. Minor: the
+detective wears a deerstalker as well as the trench coat. Placed in r8.md, section "Why the
+switch has to come first", after "Set it before you enter the numbers"; web copy
+art/r8-comic-2.jpg.
+
+WHAT THE PICTURE MUST TEACH
+
+Ordinary decimal arithmetic is a copy of a copy: every operation is nearly perfect, rounded
+by far less than you can see, and the losses add up along the chain. Exact arithmetic keeps
+the original - fractions stay fractions - so there is nothing to drift. The lesson's text
+states the same idea, so the picture supports it and never carries it alone.
+
+Check the generator's terms of use before publishing anything it produces.

@@ -1,0 +1,77 @@
+Logic
+Page file: docs/src/logic.md
+Side material for the page's comic. Nothing here is published.
+
+CONCEPTS THE PAGE TEACHES
+
+- The connectives over untyped operands, with short-circuits.
+- Three-valued (Kleene) logic: unknown as a third value.
+- Symmetric ternary: the same logic spelled in the digits -1, 0, 1.
+- Fuzzy logic: a truth value is any degree in [0, 1]; false and true are its ends; membership
+  curves and hedges produce degrees, t-norm families combine them, defuzzification reads one
+  number back.
+- Simplification, normal forms, minimal forms, equivalence, truth tables.
+
+The central idea chosen: truth as a degree, with the crisp values as its two ends.
+
+THREE METAPHORS
+
+A. The dimmer switch  [GENERATED]  (idea: a truth value is a degree in [0, 1])
+   A man turns a dimmer to the middle; the lamp is neither on nor off.
+   Why faithful: a switch has two positions, a dimmer every position between and the same two
+   at its ends, as the fuzzy tier holds every degree and false and true are 0 and 1. Nothing
+   new is needed for the ends: the boolean tier is the special case.
+   Caption: "Not on, not off. About sixty per cent."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A cosy living room in the evening. A single ceiling lamp hangs in the middle of
+   the room, glowing at half brightness, so the room is neither dark nor bright. On the wall on
+   the right, a round light dimmer knob turned to a middle position. A cheerful man stands
+   beside it with one hand on the knob. On the left, an old man sits in an armchair holding a
+   closed book on his lap and looks up at the half-lit lamp. The man at the dimmer is
+   speaking. Below the panel, a typewritten caption, spelled exactly: "Not on, not off. About
+   sixty per cent." All characters smile; the one speaking has the mouth open. Muted colours, a
+   wide frame, a plain background, a very cartoonish appearance, and no other text in the
+   image.
+
+B. The sealed envelope  (idea: unknown in Kleene logic)
+   "Is the letter a yes and also not a yes?" - "Ask me when it is opened."
+   Why faithful: unknown and not unknown is unknown, not false; but the point needs words a
+   single panel cannot carry.
+   Caption: "Yes and not yes? Ask me when it's open."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A cheerful postman holds up a sealed envelope to a curious neighbour on a
+   doorstep. The postman is speaking. Below the panel, a typewritten caption, spelled exactly:
+   "Yes and not yes? Ask me when it's open." All characters smile; the one speaking has the
+   mouth open. Muted colours, a wide frame, a plain background, a very cartoonish appearance,
+   and no other text in the image.
+
+C. The ripe bananas  (idea: membership curves)
+   A grocer sorts bananas from green to brown, "ripe" being a matter of degree.
+   Why faithful: a membership curve maps a crisp measurement to a degree; less direct than A.
+   Caption: "Ripe? That one's about seventy per cent."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A market stall with a row of bananas from bright green to dark brown; a
+   cheerful grocer points at one in the middle for a customer. The grocer is speaking. Below
+   the panel, a typewritten caption, spelled exactly: "Ripe? That one's about seventy per
+   cent." All characters smile; the one speaking has the mouth open. Muted colours, a wide
+   frame, a plain background, a very cartoonish appearance, and no other text in the image.
+
+GENERATED
+
+Option A, saved as "logic - Comic.png". Outcome: good on the second attempt (seed 29). The
+first (seed 11) put a separate table lamp at nearly full brightness and gave the old man a
+newspaper with garbled lettering; the second has one ceiling lamp at half brightness, the man
+at the dimmer, the old man with a book. Caption spelled correctly. Placed in logic.md, section
+"Fuzzy logic: the full [0, 1] interval", after its first paragraph; web copy
+art/logic-comic.jpg.
+
+WHAT THE PICTURE MUST TEACH
+
+In the fuzzy tier a truth value is a degree anywhere in [0, 1], and false and true are just its
+two ends, so the boolean behaviour is the special case rather than a separate logic. The
+page's text states the same idea, so the picture supports it and never carries it alone.
+
+Check the generator's terms of use before publishing anything it produces.

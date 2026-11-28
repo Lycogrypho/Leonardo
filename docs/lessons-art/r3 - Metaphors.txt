@@ -1,0 +1,96 @@
+R3 - Naming things
+Lesson file: docs/src/lessons/r3.md
+Side material for the lesson's comic. Nothing here is published.
+
+CONCEPTS THE LESSON TEACHES
+
+- Assignment is :=. A bare = always builds an equation, a relation you can test or solve, so
+  := stores and = relates.
+- A right-hand side that is all numbers is stored as a value.
+- A right-hand side with free variables is stored as a formula, a late-bound definition: each
+  time it is used, it is expanded with whatever its names mean at that moment. Change a name
+  it depends on, and the next use of the definition follows the change.
+- consolidate(...) does the opposite: it evaluates now, with the current bindings, and stores
+  the result frozen, so later changes to its ingredients do not reach it.
+- The echo tells you which you got, a number or a formula; a formula that already computes
+  shows its current value on a "= ..." line.
+- env lists bindings and settings; unset removes a name, the usual cure when an answer is
+  unexpectedly numeric. Some names (sin, solve, ...) are taken by the language.
+
+The central idea: a definition follows its ingredients (late binding); consolidate takes a
+snapshot.
+
+THREE METAPHORS
+
+A. The window and the photograph  [GENERATED]  (idea: late binding versus consolidate)
+   A window shows the garden in bloom today; a framed photograph of the same garden on the
+   same wall still shows it under snow.
+   Why faithful: the window, like a definition, shows its subject as it is at the moment you
+   look; the photograph, like a consolidated value, shows it as it was when it was taken, and
+   no change in the garden reaches it. Both are legitimate; they answer different questions.
+   Caption: "The window keeps up. The photograph does not."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A cosy living room seen from inside. On the left of the back wall, a large
+   open window looks out on a sunny garden in full spring bloom, with a cherry tree covered in
+   pink blossom and a bird on a branch. On the right of the same wall, a framed photograph of
+   exactly the same garden and the same tree, but under deep snow, the branches bare. In the
+   middle of the room, an old man in a cardigan holding a cup of tea points with his free hand
+   from the window to the photograph, talking to his small grandchild beside him, who looks
+   from one to the other. The old man is speaking. Below the panel, a typewritten caption,
+   spelled exactly: "The window keeps up. The photograph does not." All characters smile; the
+   one speaking has the mouth open. Muted colours, a wide frame, a plain background, a very
+   cartoonish appearance, and no other text in the image.
+
+B. The weather vane and the painted arrow  (idea: late binding versus consolidate)
+   On a barn roof, a weather vane turns with today's wind, while an arrow painted on the barn
+   door still points the way the wind blew on the day it was painted.
+   Why faithful: the vane reads the wind each time you look, as a definition reads its
+   variables at each use; the painted arrow is a value fixed at one moment.
+   Caption: "One follows the wind. The other remembers it."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A red farm barn on a windy day. On the roof, a weather vane shaped like a
+   rooster points firmly to the right, and the trees beside the barn bend to the right in the
+   wind. On the barn door below, a large white arrow painted on the wood points to the left.
+   In front of the barn, a farmer in a straw hat leans on a pitchfork and talks to a puzzled
+   visitor, nodding from the vane to the painted arrow. The farmer is speaking. Below the
+   panel, a typewritten caption, spelled exactly: "One follows the wind. The other remembers
+   it." All characters smile; the one speaking has the mouth open. Muted colours, a wide
+   frame, a plain background, a very cartoonish appearance, and no other text in the image.
+
+C. The name tag and the balance  (idea: := stores, = relates)
+   At a post-office counter, one clerk sticks a name tag on a parcel while another puts two
+   parcels on the pans of a balance to see whether they weigh the same.
+   Why faithful: := attaches a name to something and keeps it; = asks whether two sides are
+   equal, a question with an answer (true, false, or a condition to solve), and stores nothing.
+   Caption: "Mine names it. Hers asks a question."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd
+   and deadpan. A small post office with a long counter. On the left, a clerk firmly presses a
+   blank paper tag onto a brown parcel with the flat of his hand. On the right, a second clerk
+   watches a balance scale with two pans, a parcel on each pan, the beam level, and she leans
+   in to look at it closely. The clerk on the left is speaking to a customer in front of the
+   counter. Below the panel, a typewritten caption, spelled exactly: "Mine names it. Hers asks
+   a question." All characters smile; the one speaking has the mouth open. Muted colours, a
+   wide frame, a plain background, a very cartoonish appearance, and no other text in the
+   image.
+
+GENERATED
+
+Option A, saved as "r3 - Comic.png". Outcome: good, first attempt. The open window shows a
+cherry tree in pink blossom with a bird; the framed photograph on the same wall shows a bare
+tree in snow; the grandfather points at the window while explaining to the child. Minor: the
+tree in the photograph is drawn a little differently from the one outside.
+Placed in r3.md, section "When you want the opposite, freeze it", at the end of the section,
+after late binding and consolidate have both been shown; web copy art/r3-comic.jpg.
+
+WHAT THE PICTURE MUST TEACH
+
+A definition with free variables is a window: every time you use it, it shows its
+ingredients as they are now, so changing one of them changes the answer. consolidate is a
+photograph: it keeps the answer as it was when it was taken, and nothing that happens
+afterwards reaches it. Neither is wrong; you choose which one you want. The lesson's text
+states the same idea, so the picture supports it and never carries it alone.
+
+Check the generator's terms of use before publishing anything it produces.
