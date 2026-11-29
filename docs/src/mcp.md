@@ -29,17 +29,18 @@ connection.
 
 Each [GitHub Release](https://github.com/lycogrypho/Leonardo/releases) from the release after 3.8.3
 carries a runnable [jar](https://en.wikipedia.org/wiki/JAR_(file_format)),
-`leonardo-mcp-@VERSION@.jar`; from a clone, `sbt mcp/assembly` builds the same jar under
-`mcp/target`. Run it over stdio:
+`leonardo-mcp-@MCP_VERSION@.jar`; from a clone, `sbt mcp/assembly` builds the same jar under
+`mcp/target`. Where this page writes `<version>`, no release of the server was out when it was
+built: put the number of the release you download. Run it over stdio:
 
 ```bash
-java --sun-misc-unsafe-memory-access=allow -jar leonardo-mcp-@VERSION@.jar
+java --sun-misc-unsafe-memory-access=allow -jar leonardo-mcp-@MCP_VERSION@.jar
 ```
 
 Or straight from Maven Central with [coursier](https://get-coursier.io):
 
 ```bash
-cs launch it.grypho:leonardo-mcp_3:@VERSION@ -M it.grypho.scala.leonardo.mcp.leonardoMcp --java-opt --sun-misc-unsafe-memory-access=allow
+cs launch it.grypho:leonardo-mcp_3:@MCP_VERSION@ -M it.grypho.scala.leonardo.mcp.leonardoMcp --java-opt --sun-misc-unsafe-memory-access=allow
 ```
 
 The `--sun-misc-unsafe-memory-access=allow` option only silences a warning JDK 25 prints about the
@@ -55,13 +56,13 @@ A client starts the server as a command. For Claude Desktop, in `claude_desktop_
   "mcpServers": {
     "leonardo": {
       "command": "java",
-      "args": ["--sun-misc-unsafe-memory-access=allow", "-jar", "/path/to/leonardo-mcp-@VERSION@.jar"]
+      "args": ["--sun-misc-unsafe-memory-access=allow", "-jar", "/path/to/leonardo-mcp-@MCP_VERSION@.jar"]
     }
   }
 }
 ```
 
-For Claude Code: `claude mcp add leonardo -- java --sun-misc-unsafe-memory-access=allow -jar /path/to/leonardo-mcp-@VERSION@.jar`.
+For Claude Code: `claude mcp add leonardo -- java --sun-misc-unsafe-memory-access=allow -jar /path/to/leonardo-mcp-@MCP_VERSION@.jar`.
 The `java` must be a JDK 25; give its full path if an older one comes first on the `PATH`.
 
 ## What the server offers
