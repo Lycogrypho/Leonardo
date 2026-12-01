@@ -359,7 +359,7 @@ Leonardo is published to Maven Central for **Scala 3.3 LTS**. The library is wha
 always want:
 
 ```scala
-libraryDependencies += "it.grypho" %% "leonardo" % "3.8.3"
+libraryDependencies += "it.grypho" %% "leonardo" % "3.9.0"
 ```
 
 The interactive REPL is a second artifact: a standalone program that drives Leonardo from the
@@ -367,20 +367,21 @@ command line. It depends on `leonardo`, so this line replaces the one above rath
 joining it:
 
 ```scala
-libraryDependencies += "it.grypho" %% "leonardo-repl" % "3.8.3"
+libraryDependencies += "it.grypho" %% "leonardo-repl" % "3.9.0"
 ```
 
 To simply *try* the REPL, nothing needs to be cloned, built or added to a project — with
 [coursier](https://get-coursier.io/) installed, one command fetches it and starts a session:
 
 ```
-cs launch it.grypho:leonardo-repl_3:3.8.3 -M it.grypho.scala.leonardo.cli.repl
+cs launch it.grypho:leonardo-repl_3:3.9.0 -M it.grypho.scala.leonardo.cli.repl
 ```
 
-**From the next release, every module requires JDK 25**, and a third artifact, `leonardo-mcp`, makes
-Leonardo a tool an AI assistant can call through the Model Context Protocol: Claude Desktop, Claude Code
-and other MCP clients delegate symbolic and certified numeric work to it. A runnable jar is attached to
-each GitHub Release; see the [MCP page](https://lycogrypho.github.io/Leonardo/mcp.html).
+**Since 3.9.0 every module requires JDK 25** (3.8.x runs on Java 8), and a third artifact,
+`leonardo-mcp`, makes Leonardo a tool an AI assistant can call through the Model Context Protocol:
+Claude Desktop, Claude Code and other MCP clients delegate symbolic and certified numeric work to it.
+A runnable `leonardo-mcp-<version>.jar` is attached to each GitHub Release; see the
+[MCP page](https://lycogrypho.github.io/Leonardo/mcp.html).
 
 ### First steps in code
 

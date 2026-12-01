@@ -79,12 +79,11 @@ reach no one who only wants the library.
 | `it.grypho:leonardo-repl` | `cli` (sources in `repl/`); depends on `leonardo` | `jline` (JVM only) |
 | `it.grypho:leonardo-mcp` | The [MCP server](mcp.md) (sources in `mcp/`); depends on `leonardo-repl`; JVM only | the MCP Java SDK with its Jackson and Reactor stack, `slf4j-simple` |
 
-The first two are on [Maven Central](https://en.wikipedia.org/wiki/Apache_Maven) since 3.7.1;
-the current release is 3.8.3. `leonardo-mcp` is new on `main` and publishes with the next
-release, as does the **JDK floor of 25**: every published module is compiled with `-release 25`
-(class-file major 69), pinned by a `ClassFileVersionTest` in each, where 3.8.3 and earlier were
-Java 8 bytecode. A class-file version is a break no signature check can see, so that release is
-at least a minor one. The build checks the generated POMs on every run (`sbt checks`), so neither
+The first two are on [Maven Central](https://en.wikipedia.org/wiki/Apache_Maven) since 3.7.1,
+`leonardo-mcp` since 3.9.0, the current release. 3.9.0 also brought the **JDK floor of 25**: every
+published module is compiled with `-release 25` (class-file major 69), pinned by a
+`ClassFileVersionTest` in each, where 3.8.3 and earlier were Java 8 bytecode. A class-file version is
+a break no signature check can see, which is why 3.9.0 is a minor release. The build checks the generated POMs on every run (`sbt checks`), so neither
 `leonardo` nor `leonardo-repl` can come to name the MCP server's dependencies by accident; the
 check reads the POM, not the settings, because the POM is what a consumer resolves.
 

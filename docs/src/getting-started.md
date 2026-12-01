@@ -15,8 +15,8 @@ rather type at a prompt than write Scala, start at
 
 ## Prerequisites
 
-- **[JDK](https://en.wikipedia.org/wiki/Java_Development_Kit) 25** or later: from the release after
-  3.8.3 every Leonardo module is compiled for Java 25 (3.8.3 itself runs on Java 8)
+- **[JDK](https://en.wikipedia.org/wiki/Java_Development_Kit) 25** or later: since 3.9.0 every
+  Leonardo module is compiled for Java 25 (3.8.x runs on Java 8)
 - Scala 3.3 or later
 - [sbt](https://en.wikipedia.org/wiki/Sbt_(software)) 1.9 or later
 
@@ -26,7 +26,7 @@ None of these is needed to *try* Leonardo: the
 ## Adding Leonardo to your project
 
 Leonardo is published to **[Maven Central](https://central.sonatype.com/artifact/it.grypho/leonardo_3)**
-for Scala 3.3 LTS, and ships as **three artifacts** (the third from the release after 3.8.3).
+for Scala 3.3 LTS, and ships as **three artifacts** (the third since 3.9.0).
 The library is what you almost always want:
 
 ```scala

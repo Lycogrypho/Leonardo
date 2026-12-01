@@ -57,7 +57,7 @@ Three artifacts publish: `it.grypho:leonardo` (the library, sources in `core/`),
 `it.grypho:leonardo-repl` (the `cli` package, sources in `repl/`, the only module with JLine)
 and `it.grypho:leonardo-mcp` (the [Model Context
 Protocol](https://en.wikipedia.org/wiki/Model_Context_Protocol) server, sources in `mcp/`, JVM
-only; it publishes from the release after 3.8.3).  The library and the REPL cross-build for the
+only; it publishes since 3.9.0).  The library and the REPL cross-build for the
 [JVM](https://en.wikipedia.org/wiki/Java_virtual_machine) and Scala.js; the `web`, `docs` and
 `tools` projects publish nothing.
 

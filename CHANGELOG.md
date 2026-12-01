@@ -23,11 +23,12 @@ Each section's body is published verbatim as that tag's GitHub Release, extracte
 `.github/workflows/release.yml`. **Write the section before tagging**, and keep the heading in
 the form `## <version>` or `## <version> - <date>` so the extractor finds it.
 
-## 3.8.4 — unreleased
+## 3.9.0 — 2026-12-01
 
-*Gathered for the next release; set its version and date before tagging.  Its number is decided at
-release time from MiMa's report — **except that the JDK floor below makes it at least a minor release
-(3.9.0)**, a break MiMa cannot see.*
+A minor release: a third published module, the MCP server, and a JDK 25 floor for every module — a
+class-file version is a break no signature check can see, which is what makes it a minor rather than a
+patch.  Beside them, a month of answers made more exact, more complete or honestly declined, and the
+library-only MPC building blocks listed at the end.
 
 **Requires JDK 25.**  `leonardo` and `leonardo-repl` are now compiled for Java 25 (class-file major 69);
 until this release they ran on Java 8.  A consumer on an older JDK stays on 3.8.x.  The change comes

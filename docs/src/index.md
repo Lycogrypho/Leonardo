@@ -84,8 +84,8 @@ a session:
 cs launch it.grypho:leonardo-repl_3:@VERSION@ -M it.grypho.scala.leonardo.cli.repl
 ```
 
-The MCP server for an AI assistant: see [MCP server](mcp.md). From the release after 3.8.3 every
-module needs **JDK 25**; 3.8.3 itself runs on Java 8. [Getting Started](getting-started.md) has the
+The MCP server for an AI assistant: see [MCP server](mcp.md). Since 3.9.0 every module needs
+**JDK 25**; 3.8.x runs on Java 8. [Getting Started](getting-started.md) has the
 details.
 
 ## Quick start

@@ -20,14 +20,14 @@ The assistant is the speaker and Leonardo the accountant.
 ![A single-panel cartoon on a town-hall stage. A cheerful orator in a bow tie stands at a wooden podium, one arm raised towards a small seated audience, and reaches down to take a folded slip of paper from a neat accountant in spectacles, who sits at a little desk beside the podium with an old adding machine and a long paper tape. The caption reads: "I'll do the talking. You do the sums."](art/mcp-comic.jpg)
 
 It needs **[JDK](https://en.wikipedia.org/wiki/Java_Development_Kit) 25** (as every Leonardo module
-does from the release after 3.8.3, the first to ship the server) and nothing else: no Python, no
+does since 3.9.0, the first release to ship the server) and nothing else: no Python, no
 Mathematica. It runs locally, talks to its client over
 [standard input and output](https://en.wikipedia.org/wiki/Standard_streams), and opens no network
 connection.
 
 ## Installing
 
-Each [GitHub Release](https://github.com/lycogrypho/Leonardo/releases) from the release after 3.8.3
+Each [GitHub Release](https://github.com/lycogrypho/Leonardo/releases) since 3.9.0
 carries a runnable [jar](https://en.wikipedia.org/wiki/JAR_(file_format)),
 `leonardo-mcp-@MCP_VERSION@.jar`; from a clone, `sbt mcp/assembly` builds the same jar under
 `mcp/target`. Where this page writes `<version>`, no release of the server was out when it was
