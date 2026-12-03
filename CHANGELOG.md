@@ -36,6 +36,12 @@ last three complete cycles, and declines a record with fewer, one whose cycles d
 cycle is not at the phase crossover**: the result names the phase `−π + arcsin(ε/a)` the gain belongs
 to, which is `−π`, the ultimate point, only without it.  Additive.
 
+**`lu`, `eigen`, `eig` and `jordan` say why they declined**, as `qr` already did: a matrix that is not
+square, the first cell that did not evaluate to a number, a singular `Double` matrix for `lu` (written
+with `exact on`, it factors), the exact budgets, no convergence, a defective matrix.  `qr` now names a
+non-numeric cell too, and a tuple assignment such as `L, U, P := lu(A)` reports the call's own reason
+instead of advising the call it is.  Each node gains an additive `declineReason(env)`.
+
 ## 3.9.0 — 2026-12-01
 
 A minor release: a third published module, the MCP server, and a JDK 25 floor for every module — a

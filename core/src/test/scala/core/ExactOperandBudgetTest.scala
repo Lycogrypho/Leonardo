@@ -104,3 +104,12 @@ class ExactOperandBudgetTest extends AnyFlatSpec:
       assert(exactly(call).isRight || exactly(call).left.exists(!_.toString.startsWith(s"$f(")), call)
       assert(exactly(call, tight).left.exists(_.toString.startsWith(s"$f(")), s"$call under a tight budget")
   }
+
+  it should "say so when lu is stopped by it (F_0405)" in {
+    val tight = env.withLimit(Limit.MaxExactReductionWork, 50)
+    parser.Parser.parse("lu([[1/3, 1/5], [1/7, 1/11]])", Some(30)).get match
+      case l: matrix._LUDecomposition =>
+        assert(l.declineReason(tight).exists(_.contains("exact-arithmetic budgets")))
+        assert(l.declineReason(env).isEmpty)
+      case other => fail(s"parsed as $other")
+  }

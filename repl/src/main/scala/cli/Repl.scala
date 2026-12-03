@@ -1154,7 +1154,16 @@ final class Session:
    *  solve on the decline path only.
    */
   private def optimizeNote(e: _Expression, result: Either[_Expression, _Value], env: Environment): String =
-    val text = (e, result) match
+    noteText(e, result, env).fold("")(n => s"\n  note: $n")
+
+  /** The text of [[optimizeNote]], without its prefix: what the tuple assignment reports for a
+   *  declined right-hand side too (F_0405).
+   *  @param e      the expression as written
+   *  @param result its evaluation
+   *  @param env    the bindings
+   *  @return the note's text */
+  private def noteText(e: _Expression, result: Either[_Expression, _Value], env: Environment): Option[String] =
+    (e, result) match
       case (s: _Stationary, Left(points: _Matrix)) => classification(s, points)
       // F_0282: a periodic equation, or a scan that found more roots than it keeps, says the list is
       // partial.  Only when solve answered: an unsolved equation has no list to qualify.
@@ -1244,6 +1253,16 @@ final class Session:
       // F_0232: a qr of dependent columns says so, rather than echoing the call.
       case (q: matrix._QRDecomposition, Left(_: matrix._QRDecomposition)) =>
         q.declineReason(env).map(w => s"qr declined: $w")
+      // F_0405: the other decompositions say why too -- not square, a cell that is not a number, the
+      // exact budget, a singular dense lu, no convergence, a defective matrix.
+      case (l: matrix._LUDecomposition, Left(_: matrix._LUDecomposition)) =>
+        l.declineReason(env).map(w => s"lu declined: $w")
+      case (d: matrix._EigenDecomposition, Left(_: matrix._EigenDecomposition)) =>
+        d.declineReason(env).map(w => s"eigen declined: $w")
+      case (d: matrix._EigDecomposition, Left(_: matrix._EigDecomposition)) =>
+        d.declineReason(env).map(w => s"eig declined: $w")
+      case (d: matrix._JordanDecomposition, Left(_: matrix._JordanDecomposition)) =>
+        d.declineReason(env).map(w => s"jordan declined: $w")
       // F_0170: a rationalize that declined names the value with no exact form, or the digits.
       case (r: matrix._Rationalize, Left(_: matrix._Rationalize)) =>
         r.declineReason(env).map(w => s"rationalize declined: $w")
@@ -1281,7 +1300,6 @@ final class Session:
       case (n: probability._Prbs, Left(_: probability._Prbs)) =>
         n.detailed(env).left.toOption.map(w => s"prbs declined: ${describeSampling(w)}")
       case _ => None
-    text.fold("")(n => s"\n  note: $n")
 
   /** The second-order test at each numeric stationary point, as one line of prose.
    *
@@ -1823,7 +1841,10 @@ final class Session:
             resolveDerivativeBinders(rhs) match
               case Left(message) => message
               case Right(resolved) =>
-                val row = withDefinitions(resolved).eval(env) match
+                val expanded = withDefinitions(resolved)
+                val here     = env
+                val result   = expanded.eval(here)
+                val row = result match
                   case Left(_Matrix(1, _, elems))                => Some(elems)
                   case Right(v: _MatrixValue) if v.rows == 1    => Some(_Matrix.fromValue(v).elems)
                   case _                                         => None
@@ -1833,7 +1854,14 @@ final class Session:
                   case Some(elems) =>
                     s"tuple assignment: ${names.size} names on the left but ${elems.size} elements on the right"
                   case None =>
-                    s"tuple assignment: right-hand side must evaluate to a 1xn row (use lu, qr, eig, jordan, eigen)"
+                    // F_0405: a call that declined says why, rather than advising the call it is.  Only
+                    // a refusal -- the node echoed back -- so no success note stands in for the error.
+                    val declined = result match
+                      case Left(echo) if echo.getClass == expanded.getClass => noteText(expanded, result, here)
+                      case _                                               => None
+                    declined.fold(
+                      s"tuple assignment: right-hand side must evaluate to a 1xn row (use lu, qr, eig, jordan, eigen)")(
+                      w => s"tuple assignment: $w")
 
   /** Samples an expression over a range, returning the POINTS rather than a rendering of them.
    *

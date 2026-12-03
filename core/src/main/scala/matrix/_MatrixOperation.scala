@@ -578,17 +578,6 @@ case class _Ones(nRows: _Expression, nCols: _Expression) extends _MatrixOperatio
       case (rr, rc) => Left(_Ones(rr.toExpression, rc.toExpression))
 
 
-/** LU decomposition: `lu(A)` -- returns `[[L, U, P]]` where `P * A = L * U`.
- *
- *  `L` is unit lower triangular, `U` is upper triangular, `P` is the permutation
- *  matrix.  Evaluates when `A` reduces to a dense `_MatrixValue`; stays symbolic
- *  otherwise.  Singular or non-square matrices give no result (node stays symbolic).
- *
- *  The result is `Left(_Matrix(1, 3, ...))` because a matrix of matrices is not a
- *  `_Value`; individual factors are accessible via `at(result, 1, k)`.
- *
- *  @param m the matrix expression to decompose
- */
 /** The operand of a decomposition as a **dense** matrix, demoting exact entries.
  *
  *  `lu`, `qr`, `eigen`, `eig` and `jordan` are iterative `Double` algorithms — QR iteration,
@@ -622,7 +611,55 @@ private def withDense(r: Either[_Expression, _Value], self: _Expression, rebuild
       case Left(expr) => Left(rebuild(expr))
       case _          => Left(self)
 
+/** Why a decomposition's evaluated operand cannot be read as a real matrix (F_0405): it is a value
+ *  that is not a matrix, it is not square when `square` is asked for, or a cell is complex or did
+ *  not evaluate to a number (the first, by position; under `exact on` a named constant stays a
+ *  symbol, F_0289, and is reported here).  `None` when it can be read, and when it is not yet known to be a
+ *  matrix at all -- a free name may still be bound to one (issue 1.2).
+ *
+ *  @param r      the evaluated operand
+ *  @param square whether the decomposition needs a square matrix
+ *  @return the reason */
+private def operandDecline(r: Either[_Expression, _Value], square: Boolean): Option[String] =
+  def notSquare(rows: Int, cols: Int) = Option.when(square && rows != cols)(s"a $rows×$cols matrix is not square")
+  r match
+    case Right(mv: _MatrixValue) => notSquare(mv.rows, mv.cols)
+    case Left(lit: _Matrix) =>
+      notSquare(lit.rows, lit.cols).orElse {
+        val k = lit.elems.indexWhere { case _Number(_) => false; case _ => true }
+        Option.when(k >= 0) {
+          val at = s"entry (${k / lit.cols + 1}, ${k % lit.cols + 1})"
+          lit.elems(k) match
+            case c: _Complex => s"$at, $c, is complex: the decomposition is over the real numbers"
+            case c           => s"$at, $c, did not evaluate to a number"
+        }
+      }
+    case Right(v) => Some(s"its argument, $v, is not a matrix")
+    case Left(_)  => None
 
+/** The eigenvalue kernel's refusal of a square real matrix, in words. */
+private def eigenDecline(mv: _MatrixValue): String =
+  if !mv.toVector.forall(_.isFinite) then "an entry is not finite"
+  else "the QR iteration did not converge (60 iterations for one eigenvalue)"
+
+/** What `eig` and the numeric `jordan` say when the eigenvalues were found but the eigenvectors do
+ *  not form a basis. */
+private val DefectiveDecline =
+  "the eigenvectors do not form a basis: the matrix is defective (or nearly so), so it has no A·V = V·D"
+
+
+/** LU decomposition: `lu(A)` -- returns `[[L, U, P]]` where `P * A = L * U`.
+ *
+ *  `L` is unit lower triangular, `U` is upper triangular, `P` is the permutation
+ *  matrix.  An **exact** square operand is factored over its field, singular included (F_0226,
+ *  F_0231); a dense one by the `Double` kernel, which declines a singular matrix (a zero pivot).
+ *  A non-square or symbolic operand stays unevaluated, and [[declineReason]] says why (F_0405).
+ *
+ *  The result is `Left(_Matrix(1, 3, ...))` because a matrix of matrices is not a
+ *  `_Value`; individual factors are accessible via `at(result, 1, k)`.
+ *
+ *  @param m the matrix expression to decompose
+ */
 case class _LUDecomposition(m: _Expression) extends _Expression:
   override def toString: String = s"lu($m)"
   override def children: List[_Expression] = List(m)
@@ -631,32 +668,47 @@ case class _LUDecomposition(m: _Expression) extends _Expression:
   override def eval(env: Environment): Either[_Expression, _Value] =
     val r = m.eval(env)
     r match
-      // F_0226: an exact square operand is factored over the rationals, singular included.
-      // F_0231 Decision B: over Q(√d) as over Q.
-      case Left(lit: _Matrix) if lit.rows == lit.cols && lit.elems.forall(_Surd.isExact) =>
-        val n = lit.rows
-        def mat(c: Vector[_Value]) = _Matrix(n, n, c.map(x => x: _Expression))
-        overExactField(lit.elems, env.workingPrecision, env.rationalPolicy, ExactBudget.of(env.limits))(
-          [T] => (f: ExactField[T], c: Vector[T]) =>
-            val (l, u, p) = fieldLu(f, c, n)
-            (l.map(f.toValue), u.map(f.toValue), p.map(f.toValue))
-        ).fold(Left(this))((l, u, p) => Left(_Matrix(1, 3, Vector(mat(l), mat(u), mat(p)))))
+      case Left(lit: _Matrix) if exactSquare(lit) =>
+        Left(exactLu(lit, env).getOrElse(this))
       case _ =>
         withDense(r, this, _LUDecomposition(_))(
           _.luDecompose.map((l, u, p) => Left(_Matrix(1, 3, Vector(l, u, p)))))
 
+  /** Why `lu` stays unevaluated, or `None` when it answers or its operand is not yet a matrix (F_0405).
+   *
+   *  Not square, a cell that is not a real number, an exact factorisation stopped by the exact
+   *  budgets, or a singular dense matrix -- which the `Double` kernel declines (a zero pivot, pinned
+   *  by `MatrixDecompositionTest`) while the same matrix written exactly is factored.  The exact case
+   *  runs the factorisation again, on the decline path only (the `minimize` arrangement).
+   *
+   *  @param env the bindings
+   *  @return the reason */
+  def declineReason(env: Environment): Option[String] =
+    val r = m.eval(env)
+    operandDecline(r, square = true).orElse(r match
+      case Left(lit: _Matrix) if exactSquare(lit) =>
+        Option.when(exactLu(lit, env).isEmpty)(
+          "the exact factorisation passed the exact-arithmetic budgets (Limit.MaxExactOperandBits / MaxExactReductionWork)")
+      case _ =>
+        denseOperand(r).filter(_.luDecompose.isEmpty).map(_ =>
+          "the matrix is singular (a zero pivot), which the floating-point factorisation does not handle; " +
+            "a matrix written with exact on is factored exactly, singular or not"))
 
-/** QR decomposition: `qr(A)` -- returns `[[Q, R]]` where `A = Q * R`.
- *
- *  `Q` is orthogonal (`m x n`, orthonormal columns), `R` is upper triangular
- *  (`n x n`).  Requires `rows >= cols`; rank-deficient matrices give no result.
- *  Evaluates when `A` reduces to a dense `_MatrixValue`; stays symbolic otherwise.
- *
- *  The result is `Left(_Matrix(1, 2, ...))` because a matrix of matrices is not a
- *  `_Value`; individual factors are accessible via `at(result, 1, k)`.
- *
- *  @param m the matrix expression to decompose
- */
+  /** A square literal of exact cells: the operand the exact factorisation takes. */
+  private def exactSquare(lit: _Matrix): Boolean = lit.rows == lit.cols && lit.elems.forall(_Surd.isExact)
+
+  /** F_0226: an exact square operand factored over the rationals, singular included; F_0231 Decision B:
+   *  over Q(√d) as over Q.  `None` past the exact budgets (F_0264). */
+  private def exactLu(lit: _Matrix, env: Environment): Option[_Matrix] =
+    val n = lit.rows
+    def mat(c: Vector[_Value]) = _Matrix(n, n, c.map(x => x: _Expression))
+    overExactField(lit.elems, env.workingPrecision, env.rationalPolicy, ExactBudget.of(env.limits))(
+      [T] => (f: ExactField[T], c: Vector[T]) =>
+        val (l, u, p) = fieldLu(f, c, n)
+        (l.map(f.toValue), u.map(f.toValue), p.map(f.toValue))
+    ).map((l, u, p) => _Matrix(1, 3, Vector(mat(l), mat(u), mat(p))))
+
+
 /** Matrix exponential: `expm(A)`.
  *
  *  Evaluates when `A` reduces to a square dense `_MatrixValue`, via the
@@ -715,6 +767,17 @@ case class _Cholesky(m: _Expression) extends _MatrixOperation:
         case None      => Left(_Cholesky(r.toExpression))
 
 
+/** QR decomposition: `qr(A)` -- returns `[[Q, R]]` where `A = Q * R`.
+ *
+ *  `Q` is orthogonal (`m x n`, orthonormal columns), `R` is upper triangular
+ *  (`n x n`).  Requires `rows >= cols`; rank-deficient matrices give no result.
+ *  Evaluates when `A` reduces to a dense `_MatrixValue`; stays symbolic otherwise.
+ *
+ *  The result is `Left(_Matrix(1, 2, ...))` because a matrix of matrices is not a
+ *  `_Value`; individual factors are accessible via `at(result, 1, k)`.
+ *
+ *  @param m the matrix expression to decompose
+ */
 case class _QRDecomposition(m: _Expression) extends _Expression:
   override def toString: String = s"qr($m)"
   override def children: List[_Expression] = List(m)
@@ -733,11 +796,13 @@ case class _QRDecomposition(m: _Expression) extends _Expression:
    *  @param env the bindings
    *  @return the reason */
   def declineReason(env: Environment): Option[String] =
-    denseOperand(m.eval(env)).filter(_.qrDecompose.isEmpty).map { mv =>
+    val r = m.eval(env)
+    // F_0405: a cell that is not a real number, or an argument that is not a matrix, first.
+    operandDecline(r, square = false).orElse(denseOperand(r).filter(_.qrDecompose.isEmpty).map { mv =>
       if mv.rows < mv.cols then s"a ${mv.rows}×${mv.cols} matrix has more columns than rows, so its columns are linearly dependent"
       else if !mv.toVector.forall(_.isFinite) then "an entry is not finite"
       else "the columns are linearly dependent, so R would be singular; rank and nullspace show the dependence"
-    }
+    })
 
 
 /** Eigenvalue decomposition: `eigen(A)` -- returns `[[lambda_1, lambda_2, ..., lambda_n]]`.
@@ -763,6 +828,14 @@ case class _EigenDecomposition(m: _Expression) extends _Expression:
     withDense(m.eval(env), this, _EigenDecomposition(_))(
       _.eigenDecompose.map(eigs => Left(_Matrix(1, eigs.size, eigs.sortBy(rootOrder)))))
 
+  /** Why `eigen` stays unevaluated -- not square, a cell that is not a real number, a non-finite
+   *  entry, no convergence -- or `None` when it answers or its operand is not yet a matrix (F_0405).
+   *  @param env the bindings
+   *  @return the reason */
+  def declineReason(env: Environment): Option[String] =
+    val r = m.eval(env)
+    operandDecline(r, square = true).orElse(denseOperand(r).filter(_.eigenDecompose.isEmpty).map(eigenDecline))
+
 
 /** Eigenvalue/eigenvector decomposition: `eig(A)` -- returns `[[V, D]]` where `A * V = V * D`.
  *
@@ -784,6 +857,16 @@ case class _EigDecomposition(m: _Expression) extends _Expression:
   override def eval(env: Environment): Either[_Expression, _Value] =
     withDense(m.eval(env), this, _EigDecomposition(_))(
       diagonalisingVD(_).map((v, d) => Left(_Matrix(1, 2, Vector(v, d)))))
+
+  /** Why `eig` stays unevaluated -- the operand, the eigenvalues, or eigenvectors that are no basis
+   *  (a defective matrix) -- or `None` when it answers or its operand is not yet a matrix (F_0405).
+   *  @param env the bindings
+   *  @return the reason */
+  def declineReason(env: Environment): Option[String] =
+    val r = m.eval(env)
+    operandDecline(r, square = true).orElse(denseOperand(r).filter(diagonalisingVD(_).isEmpty).map(mv =>
+      if mv.eigenDecompose.isEmpty then eigenDecline(mv)
+      else s"$DefectiveDecline; jordan gives the Jordan form of a matrix written with exact on whose eigenvalues are rational"))
 
 
 /** Jordan decomposition: `jordan(A)` -- returns `[[P, J]]` where `A = P * J * P^(-1)`.
@@ -823,6 +906,27 @@ case class _JordanDecomposition(m: _Expression) extends _Expression:
     // P must be invertible for P*J*P^-1 = A to hold; diagonalisingVD is the test eig shares.
     withDense(r0, this, _JordanDecomposition(_))(
       diagonalisingVD(_).map((p, j) => Left(_Matrix(1, 2, Vector(p, j)))))
+
+  /** Why `jordan` stays unevaluated, or `None` when it answers or its operand is not yet a matrix
+   *  (F_0405): the operand, the eigenvalues, or a defective matrix -- with the rule of the exact
+   *  form beside it, since that is the way to a Jordan block (its eigenvalues rational, its order
+   *  within `Limit.MaxJordanOrder`).
+   *  @param env the bindings
+   *  @return the reason */
+  def declineReason(env: Environment): Option[String] =
+    val r = m.eval(env)
+    if exactJordanOf(r, env).isDefined then None
+    else operandDecline(r, square = true).orElse(denseOperand(r).filter(diagonalisingVD(_).isEmpty).map { mv =>
+      val why = if mv.eigenDecompose.isEmpty then eigenDecline(mv) else DefectiveDecline
+      val exactRule = r match
+        case Left(lit: _Matrix) if exactCells(lit).isDefined =>
+          val cap = env.limits(Limit.MaxJordanOrder)
+          if lit.rows > cap then s"the exact Jordan form is held to Limit.MaxJordanOrder = $cap rows"
+          else "the exact Jordan form is built only when every eigenvalue is rational"
+        case _ => "a Jordan block is not computable in floating point; written with exact on, " +
+          "a matrix whose eigenvalues are rational gets its exact Jordan form"
+      s"$why; $exactRule"
+    })
 
 
 /** Element access: `at(A, i, j)` returns the element at 1-based row `i`, column `j`.

@@ -284,10 +284,14 @@ Parser.parse("eigen([[2, 1], [1, 2]])").get.eval(env).toExpression.toString
 Parser.parse("lu([[4, 3], [6, 3]])").get.eval(env).toExpression.toString
 ```
 
-A singular `Double` matrix has no `lu` here (the dense kernel needs a non-zero pivot), and `qr` of
-dependent columns stays unevaluated too: at the prompt the note reads *qr declined: the columns are
-linearly dependent, so R would be singular; rank and nullspace show the dependence*. `svd` below
-decomposes any matrix.
+A singular `Double` matrix has no `lu` here (the dense kernel needs a non-zero pivot; written with
+`exact on` it factors, below), and `qr` of dependent columns stays unevaluated too: at the prompt
+the note reads *qr declined: the columns are linearly dependent, so R would be singular; rank and
+nullspace show the dependence*. Every decomposition here says why it declined: a matrix that is
+not square, the first cell that did not evaluate to a number (*lu declined: entry (2, 1), k, did
+not evaluate to a number*), a singular dense `lu`, an `eigen` that did not converge, a defective
+matrix for `eig` and the numeric `jordan`; a tuple assignment such as `L, U, P := lu(A)` reports
+the same reason. `svd` below decomposes any matrix.
 
 ## Exact linear algebra
 
