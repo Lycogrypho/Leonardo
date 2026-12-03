@@ -4182,6 +4182,23 @@ certified by the Markov parameters</y:AttributeLabel>
             </y:UMLClassNode>
           </data>
         </node>
+        <node id="n9::n25">
+          <data key="d1">https://lycogrypho.github.io/Leonardo/control.html</data>
+          <data key="d0">
+            <y:UMLClassNode>
+              <y:Geometry height="124.0" width="420.0" x="0.0" y="0.0"/>
+              <y:Fill color="#E1ECFB" transparent="false"/>
+              <y:BorderStyle color="#5B7FBF" type="line" width="1.0"/>
+              <y:NodeLabel modelName="internal" modelPosition="c">Relay</y:NodeLabel>
+              <y:UML stereotype="utility">
+                <y:AttributeLabel>-- F_0401: relay autotuning --
+last 3 cycles; declines a drifting cycle</y:AttributeLabel>
+                <y:MethodLabel>relayStep(e, state, d, hysteresis) -&gt; (u, state')
+relayAnalyze(t, y, d, hysteresis) -&gt; Ku, Pu, phase</y:MethodLabel>
+              </y:UML>
+            </y:UMLClassNode>
+          </data>
+        </node>
       </graph>
     </node>
     <node id="n10" yfiles.foldertype="group">

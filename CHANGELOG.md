@@ -23,6 +23,19 @@ Each section's body is published verbatim as that tag's GitHub Release, extracte
 `.github/workflows/release.yml`. **Write the section before tagging**, and keep the heading in
 the form `## <version>` or `## <version> - <date>` so the extractor finds it.
 
+## 3.9.1 — unreleased
+
+*Gathered for the next release; set its version and date before tagging.  Its number is decided at
+release time from MiMa's report.*
+
+**Library-only, for a PID application**: relay autotuning (Åström–Hägglund).  `relayStep(e, state, d,
+hysteresis)` is one sample of a relay with hysteresis, state in and new state out; `relayAnalyze(t, y,
+d, hysteresis)` reads the recorded limit cycle as `Ku = 4d/(π·a)` and the period `Pu`, averaged over the
+last three complete cycles, and declines a record with fewer, one whose cycles differ by more than 5 %
+(a growing or decaying oscillation), or a hysteresis as wide as the oscillation.  **With hysteresis the
+cycle is not at the phase crossover**: the result names the phase `−π + arcsin(ε/a)` the gain belongs
+to, which is `−π`, the ultimate point, only without it.  Additive.
+
 ## 3.9.0 — 2026-12-01
 
 A minor release: a third published module, the MCP server, and a JDK 25 floor for every module — a

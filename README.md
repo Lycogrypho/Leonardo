@@ -18,6 +18,8 @@ This project was loosely inspired by the Scala project [Cascala/Galileo](https:/
 
 **[▶ Try Leonardo in your browser](https://lycogrypho.github.io/Leonardo/app/)** — explore every feature right now: the whole CAS compiled to JavaScript, with no install, no sign-up and no server. Nothing you type leaves the tab.
 
+**[▶ Use Leonardo from your AI assistant](#the-mcp-server)** — since 3.9.0, `leonardo-mcp` lets Claude Desktop, Claude Code and any other [Model Context Protocol](https://en.wikipedia.org/wiki/Model_Context_Protocol) client hand its mathematics to Leonardo, instead of computing it in-model where [language models](https://en.wikipedia.org/wiki/Large_language_model) are unreliable. Every answer is Leonardo's own: exact, certified, or declined with the reason.
+
 ## A first look
 
 Four independent examples from an actual session. The REPL needs no project and no build, so
@@ -355,8 +357,8 @@ More: [Sequences](https://lycogrypho.github.io/Leonardo/sequences.html).
 
 ## Installation
 
-Leonardo is published to Maven Central for **Scala 3.3 LTS**. The library is what you almost
-always want:
+Leonardo is published to Maven Central for **Scala 3.3 LTS** and needs **JDK 25** or later (3.8.x
+and earlier run on Java 8). The library is what you almost always want:
 
 ```scala
 libraryDependencies += "it.grypho" %% "leonardo" % "3.9.0"
@@ -377,11 +379,25 @@ To simply *try* the REPL, nothing needs to be cloned, built or added to a projec
 cs launch it.grypho:leonardo-repl_3:3.9.0 -M it.grypho.scala.leonardo.cli.repl
 ```
 
-**Since 3.9.0 every module requires JDK 25** (3.8.x runs on Java 8), and a third artifact,
-`leonardo-mcp`, makes Leonardo a tool an AI assistant can call through the Model Context Protocol:
-Claude Desktop, Claude Code and other MCP clients delegate symbolic and certified numeric work to it.
-A runnable `leonardo-mcp-<version>.jar` is attached to each GitHub Release; see the
-[MCP page](https://lycogrypho.github.io/Leonardo/mcp.html).
+### The MCP server
+
+The third artifact, `leonardo-mcp`, serves the REPL to an AI assistant over the Model Context
+Protocol, through standard input and output: it runs locally and opens no network connection. The
+assistant gets an `evaluate` tool for any REPL line, typed `simplify`, `derive`, `integrate`,
+`solve` and `limit` tools, `scala_value` for a result as Scala source, and the grammar as a
+resource. Each connection has its own session, and every request is bounded by a timeout.
+
+With coursier, `latest.release` always starts the newest release:
+
+```
+cs launch it.grypho:leonardo-mcp_3:latest.release -M it.grypho.scala.leonardo.mcp.leonardoMcp --java-opt --sun-misc-unsafe-memory-access=allow
+```
+
+To register it with Claude Code, put `claude mcp add leonardo --` in front of that command. Each
+GitHub Release also carries a runnable `leonardo-mcp-<version>.jar`, for
+`java --sun-misc-unsafe-memory-access=allow -jar leonardo-mcp-<version>.jar`. The option only
+silences a JDK 25 warning about the Scala runtime. Client configuration, the tools in detail and
+the limits: the [MCP page](https://lycogrypho.github.io/Leonardo/mcp.html).
 
 ### First steps in code
 

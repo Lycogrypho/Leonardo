@@ -361,6 +361,17 @@ pieces of an MPC step as Scala functions (no prompt form):
   them, or the call declines with the disagreement; a transfer function that is `D` alone has no
   state to keep and is declined too. It is exact reduction, not balanced truncation, which
   approximates.
+- **Relay autotuning** ([Åström–Hägglund](https://en.wikipedia.org/wiki/Relay_feedback)):
+  `relayStep(e, state, d, hysteresis)` is one sample of a relay, `±d` with a band of half-width `ε` in
+  which it holds its side, state in and new state out. Put in the loop in place of the controller, it
+  drives the plant into a limit cycle, and `relayAnalyze(t, y, d, hysteresis)` reads the recorded output:
+  the period `Pu` and `Ku = 4d/(π·a)` from the amplitude `a`, over the last three complete cycles, so a
+  settling transient before them is ignored. It **declines** a record with fewer cycles, cycles whose
+  periods or amplitudes differ by more than 5 % (an oscillation still growing or decaying is not a limit
+  cycle), and a hysteresis as wide as the oscillation. **With hysteresis the cycle is not at the phase
+  crossover**: the relay's describing function puts it where `G` has phase `−π + arcsin(ε/a)`, which the
+  answer reports beside `Ku` — the ultimate point is the `ε = 0` case. The describing function is an
+  approximation: on `1/(s+1)³` the loop reads `Ku = 7.71`, `Pu = 3.70` against the true `8` and `3.628`.
 - A model whose **input is already an increment** — `arx2nmssIncremental`'s, or any model that keeps
   `u(k−1)` in its state — is predicted with `mpcAccumulatedPrediction(A, B, C, Np, Nc, limits)`. Its
   moves are increments, so `mpcQp` reads the `u` bounds as bounds on the actuator **position**

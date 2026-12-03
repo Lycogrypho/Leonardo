@@ -1993,6 +1993,12 @@ package "control" {
         minreal(A, B, C, D, env) -> MinimalRealisation
         certified by the Markov parameters
     }
+    class "Relay" <<utility>> [[control.html]] {
+        __ F_0401: relay autotuning __
+        relayStep(e, state, d, hysteresis) -> (u, state')
+        relayAnalyze(t, y, d, hysteresis) -> Ku, Pu, phase
+        last 3 cycles; declines a drifting cycle
+    }
 }
 "Riccati" ..> "_MatrixValue" : cholesky (definiteness), inverse
 "Linearize" ..> "_Jacobian" : the four blocks

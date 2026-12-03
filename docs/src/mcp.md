@@ -9,7 +9,7 @@ The **[Model Context Protocol](https://en.wikipedia.org/wiki/Model_Context_Proto
 a client built on a [large language model](https://en.wikipedia.org/wiki/Large_language_model) —
 Claude Desktop, Claude Code, and other assistants — calls external tools. `leonardo-mcp` is a server
 that gives such a client Leonardo's [REPL](repl.md): the assistant delegates symbolic and exact or
-certified numeric work to it instead of computing in-model, where language models are unreliable.
+certified numeric work to it, instead of computing in-model, where language models are unreliable.
 Every answer is Leonardo's own: when it cannot compute something it says so with a note, rather than
 guessing.
 
@@ -42,6 +42,11 @@ Or straight from Maven Central with [coursier](https://get-coursier.io):
 ```bash
 cs launch it.grypho:leonardo-mcp_3:@MCP_VERSION@ -M it.grypho.scala.leonardo.mcp.leonardoMcp --java-opt --sun-misc-unsafe-memory-access=allow
 ```
+
+Write `latest.release` in place of the version to always start the newest release: coursier
+looks for one at start-up once its cached listing is older than a day (`--ttl 1h` checks more
+often). The first start downloads the server and can take longer than a client's connection
+timeout, so run the command once in a terminal before adding it to a client.
 
 The `--sun-misc-unsafe-memory-access=allow` option only silences a warning JDK 25 prints about the
 Scala 3.3 runtime; the server works the same without it. `--timeout <seconds>` (default 30) bounds
