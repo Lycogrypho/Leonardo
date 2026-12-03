@@ -142,7 +142,7 @@ jobs:
         run: sbt checks tools/test docs/test
 
       - name: Binary compatibility
-        # Checks both published modules against the `mimaBaseline` in build.sbt (issue 2.9).
+        # Checks the three published modules against the `mimaBaseline` in build.sbt (issue 2.9).
         # `versionScheme := early-semver` promises that a patch release stays binary-compatible;
         # this is what enforces it. An intended break is declared in `mimaBinaryIssueFilters`
         # with a comment, so the diff shows the decision rather than hiding it.

@@ -80,8 +80,9 @@ ThisBuild / developers := List(
 // artifact that does not exist yet, which turns ci.yml red.  Do it promptly -- 3.7.2, 3.8.0, 3.8.1
 // and 3.8.3 each left it a release behind, so the API they first published went unprotected.
 //
-// 3.8.3 since 2026-11-14 (F_0344), checked green with the filter list empty before the bump.
-lazy val mimaBaseline = "3.8.3"
+// 3.9.0 since 2026-12-01 (F_0001 step 6, the day it resolved from Central), checked green with the filter list
+// empty after the bump; it is also leonardo-mcp's first baseline.
+lazy val mimaBaseline = "3.9.0"
 
 // The JDK every published module requires (F_0126 Decision A, the owner's choice of 2026-11-06): ONE
 // floor for leonardo, leonardo-repl and leonardo-mcp, emitted with `-release` so the class files say so
@@ -603,9 +604,9 @@ lazy val mcp = (project in file("mcp"))
         (Compile / fullClasspath).value.files, Seq(sheet.getPath, out.getPath), streams.value.log).get
       Seq(out)
     }.taskValue,
-    // No baseline until the first release that ships it.
-    mimaPreviousArtifacts := Set.empty,
-    mimaFailOnNoPrevious  := false,
+    // Binary compatibility against the previous release (issue 2.9); 3.9.0 was the first to ship it.
+    mimaPreviousArtifacts := Set("it.grypho" %% "leonardo-mcp" % mimaBaseline),
+    mimaBinaryIssueFilters ++= Seq(),
 
     // The runnable jar (sbt-assembly): `java -jar leonardo-mcp-<version>.jar`.  The SDK finds its JSON
     // mapper and schema validator through java.util.ServiceLoader, so META-INF/services files are
