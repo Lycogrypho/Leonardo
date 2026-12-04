@@ -236,7 +236,10 @@ case class Power(base: _Expression, exp: _Expression) extends _Operation:
       case (Left(m: _MatrixShaped), Right(_Number(e))) if exactSquare(m) =>
         exactMatrixPower(m, e, env).getOrElse(Left(this))
       case (Left(m: _MatrixShaped), Right(_Number(e))) =>
-        denseFromShaped(m).flatMap(mv => matrixPower(mv, e)).getOrElse(Left(this))
+        denseFromShaped(m) match
+          case Some(mv) => matrixPower(mv, e).getOrElse(Left(this))
+          // F_0409: a cell that is no number -- a free name, a symbolic constant under `exact on`.
+          case None     => symbolicMatrixPower(m, e, env).getOrElse(Left(this))
       case (Right(bv: _Value), Right(ev: _Value)) if eitherInterval(bv, ev) =>
         _Interval.power(bv, ev, env).toRight(Power(bv, ev))
       // Both operands are concrete: try principal complex power; None → stay symbolic.
@@ -339,6 +342,56 @@ case class Power(base: _Expression, exp: _Expression) extends _Operation:
           fieldMatrixPower(f, c, m.rows, e.toLong, env.limits(Limit.MaxExactPowerBits),
                            env.limits(Limit.MaxExactReductionWork)).map(_.map(f.toValue))
       ).flatten.map(c => Left(m.rebuild(c.toList)))
+
+  /** `m^e` for a square matrix with a cell that is no number, `e` whole in `0 ..
+   *  Limit.MaxExpandPower` (F_0409); `None` otherwise, past `Limit.MaxSymbolicDim` rows, or when a
+   *  cell's expansion is refused or too deep.
+   *
+   *  `[[x, 1], [1, 2]]^2` stayed as written while `[[x, 1], [1, 2]] * [[x, 1], [1, 2]]` answered.
+   *  Binary exponentiation over the cells, each product cell `Σₖ aᵢₖ·bₖⱼ` evaluated, expanded and
+   *  simplified in the matrix's tier, so the cells are polynomials (`x^2 + 1`) rather than a nest of
+   *  products and their size is held by `expand`'s own budget.  The exponent cap is `expand`'s
+   *  power cap: a symbolic power of a matrix grows as `(a + b)^n` does.  **A negative power stays
+   *  unevaluated**: the cofactor inverse lives in `matrix`, which `scalar` cannot import, and
+   *  `inv(A)^n` is the spelling that reaches it.
+   *
+   *  @param m   the square matrix node
+   *  @param e   the exponent
+   *  @param env supplies the budgets and the tier
+   *  @return the power, rebuilt on `m`'s own node */
+  private def symbolicMatrixPower(m: _MatrixShaped, e: Double, env: Environment): Option[Either[_Expression, _Value]] =
+    val n = m.rows
+    if m.cols != n || n > env.limits(Limit.MaxSymbolicDim) || !Whole.isWhole(e) || e < 0 ||
+       e > env.limits(Limit.MaxExpandPower) then None
+    else
+      val exact = _Rational.containsExactIn(m, env)
+      def cell(raw: _Expression): Option[_Expression] =
+        val (expanded, refusal) = expandReporting(raw.eval(env).toExpression, env.limits)
+        val c = simplifyFullyInTier(expanded, exact)
+        Option.when(refusal.isEmpty && !tooDeep(c))(c)
+      // Stops at the first refused cell: the cells of one product grow alike, so the rest would only
+      // spend the expansion budget again before refusing too.
+      def times(a: Vector[_Expression], b: Vector[_Expression]): Option[Vector[_Expression]] =
+        (0 until n * n).foldLeft(Option(Vector.empty[_Expression])) { (acc, idx) =>
+          acc.flatMap { done =>
+            val (i, j) = (idx / n, idx % n)
+            cell((0 until n).map(k => Product(a(i * n + k), b(k * n + j)): _Expression).reduce(Sum(_, _))).map(done :+ _)
+          }
+        }
+      @annotation.tailrec
+      def loop(result: Vector[_Expression], factor: Vector[_Expression], k: Long): Option[Vector[_Expression]] =
+        val next = if (k & 1L) == 1L then times(result, factor) else Some(result)
+        next match
+          case Some(r) if k > 1 => times(factor, factor) match
+            case Some(f) => loop(r, f, k >> 1)
+            case None    => None
+          case other            => other
+      val k = e.toLong
+      if k == 1 then Some(Left(m))
+      else
+        val identity = Vector.tabulate(n * n)(i => _Rational.literalLike(if i / n == i % n then 1 else 0, m, env): _Expression)
+        if k == 0 then Some(m.rebuild(identity.toList).eval(env))
+        else loop(identity, m.children.toVector, k).map(c => m.rebuild(c.toList).eval(env))
 
   /** Whether `m` is square with every cell exact: the operand [[exactMatrixPower]] takes. */
   private def exactSquare(m: _MatrixShaped): Boolean =

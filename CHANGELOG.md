@@ -55,6 +55,11 @@ is a decimal approximation.  `lu` and `chol` factor such a matrix **symbolically
 `Q, R := qr(…)` the note that the result is a decimal approximation, once, after the last name.  Not while `:load`
 replays a script.
 
+**A matrix with symbolic cells can be raised to a whole power.**  `[[x, 1], [1, 2]]^2` is `[[x^2 + 1, x + 2], [x + 2,
+5]]` where it stayed as written, and under `exact on` `[[pi, 1], [1, 2]]^2` keeps `pi`.  Powers `0` to `20` (the
+expansion's power cap) of a square matrix of at most six rows, the cells expanded; a negative power stays unevaluated,
+written `inv(A)^n` instead.
+
 ## 3.9.0 — 2026-12-01
 
 A minor release: a third published module, the MCP server, and a JDK 25 floor for every module — a

@@ -151,7 +151,10 @@ references:
 `A^n` (or `pow(A, n)`) is the integer power of a square matrix by
 [binary exponentiation](https://en.wikipedia.org/wiki/Exponentiation_by_squaring): `A^0` is the
 identity and `A^-n` is `(A⁻¹)^n`, so a negative power of a singular matrix stays unevaluated, as
-does a fractional exponent (`expm` below is the exponential, a different operation):
+does a fractional exponent (`expm` below is the exponential, a different operation).  A matrix with
+symbolic cells is raised the same way, its cells expanded: `[[x, 1], [1, 2]]^2` is
+`[[x^2 + 1, x + 2], [x + 2, 5]]`, for powers `0` to `20` of a matrix of at most six rows; a negative
+power of one stays unevaluated, and `inv(A)^n` is its spelling:
 
 ```scala mdoc
 Parser.parse("[[1, 1], [1, 0]]^10").get.eval(env)
