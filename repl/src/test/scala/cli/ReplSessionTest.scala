@@ -2224,3 +2224,50 @@ class ReplSessionTest extends AnyFlatSpec:
     assert(s.execute("B") == "5.0")
     assert(!parser.Parser.parse("B(1, 4)").successful, "B(...) must not be a Beta call")
   }
+
+  // ── F_0406: an assignment carries the exact-mode notes its right-hand side gets at the prompt ──
+
+  /** A session holding a decimal matrix entered with `exact off`, then switched to `exact on`. */
+  private def decimalMatrixInExactMode: Session =
+    val s = session
+    s.execute("A := [[1.0, 2.0, 3.0], [2.0, 3.0, 1.0], [3.0, 1.0, 2.0]]")
+    s.execute("exact on")
+    s
+
+  "a tuple assignment under exact on" should "carry the rationalize offer lu gets at the prompt, once, last" in
+  {
+    val s = decimalMatrixInExactMode
+    assert(s.execute("lu(A)").contains("rationalize(...) gives"))
+    val out = s.execute("L, U, P := lu(A)")
+    assert(out.linesIterator.count(_.contains("note:")) == 1, out)
+    assert(out.linesIterator.toList.last.contains("rationalize(...) gives"), out)
+    assert(out.startsWith("L := "), out)
+  }
+
+  it should "carry the decimal note qr gets at the prompt" in
+  {
+    val s = session
+    s.execute("exact on")
+    assert(s.execute("qr([[1, 2], [3, 4]])").contains("a decimal approximation"))
+    val out = s.execute("Q, R := qr([[1, 2], [3, 4]])")
+    assert(out.contains("note: a decimal approximation"), out)
+  }
+
+  "a single assignment under exact on" should "carry the rationalize offer inv gets at the prompt" in
+  {
+    val s = decimalMatrixInExactMode
+    assert(s.execute("inv(A)").contains("rationalize(...) gives"))
+    val out = s.execute("M := inv(A)")
+    assert(out.startsWith("M := "), out)
+    assert(out.linesIterator.toList.last.contains("rationalize(...) gives"), out)
+  }
+
+  "an assignment's exact-mode notes" should "not be printed while a script replays, nor outside exact mode" in
+  {
+    val s = decimalMatrixInExactMode
+    assert(!s.load("L, U, P := lu(A)\nM := inv(A)").contains("note:"))
+    val off = session
+    off.execute("A := [[1.0, 2.0, 3.0], [2.0, 3.0, 1.0], [3.0, 1.0, 2.0]]")
+    assert(!off.execute("L, U, P := lu(A)").contains("note:"))
+    assert(!off.execute("x := 1/3").contains("note:"))
+  }

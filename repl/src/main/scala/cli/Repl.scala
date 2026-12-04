@@ -356,7 +356,7 @@ final class Session:
     case functionDefinition(name, params, rhs) => defineFunction(name, params.split(",").map(_.trim).toList, rhs)
     case multiAssignment(namesStr, rhs) =>
       withParsed(rhs)(multiAssign(namesStr.split(",").map(_.trim).toList, _))
-    case assignment(name, rhs)  => withParsed(rhs)(assign(name, _))
+    case assignment(name, rhs)  => withParsed(rhs)(assignAtPrompt(name, _))
     case expression             => withParsed(expression)(evaluate)
 
   /** Serialises a `_Value` for a `:save` script so that it round-trips exactly.
@@ -1728,6 +1728,32 @@ final class Session:
         s"${signature(name)} := ${plain(body)}"
       }
 
+  /** A single assignment typed at the prompt: [[assign]], then the exact-mode notes its
+   *  right-hand side would get as a line of its own (F_0406).
+   *
+   *  `M := inv(A)` under `exact on` echoed the matrix with no `rationalize` offer, which `inv(A)`
+   *  alone carries: the note that says the decimals are an approximation vanished exactly where a
+   *  result is kept.  The right-hand side is evaluated before the binding lands, so a formula
+   *  naming its own target reads the old value, as the prompt would; outside exact mode, and
+   *  while a script replays, nothing more is evaluated.  Only the exact-mode notes: a decline
+   *  reason would describe a late-bound definition's formula NOW, which a later binding may change.
+   *  @param name the name assigned
+   *  @param rhs  the right-hand side
+   *  @return the echo, then the note when there is one */
+  private def assignAtPrompt(name: String, rhs: _Expression): String =
+    val note = resolveDerivativeBinders(rhs).toOption.fold("")(resolved => exactNotes(withDefinitions(resolved)))
+    assign(name, rhs) + note
+
+  /** The exact-mode notes of an evaluated right-hand side, `""` outside exact mode or during a
+   *  replay, where the evaluation is skipped (F_0406).
+   *  @param expanded the right-hand side with the definitions substituted
+   *  @return the note line, or `""` */
+  private def exactNotes(expanded: _Expression): String =
+    if !exactMode || replaying then ""
+    else
+      val here = env
+      rationalizeNote(expanded, expanded.eval(here), here)
+
   private def assign(name: String, rhs: _Expression): String =
     // Before the binding lands, or `isNewName` would already see it (issue F_0030). The name
     // an assignment creates appears in no expression, so `parsed` cannot have collected it.
@@ -1850,7 +1876,9 @@ final class Session:
                   case _                                         => None
                 row match
                   case Some(elems) if elems.size == names.size =>
-                    names.zip(elems).map((name, elem) => assign(name, elem)).mkString("\n")
+                    // The note once, after the last name, from the row the prompt would show (F_0406).
+                    val note = if !exactMode || replaying then "" else rationalizeNote(expanded, result, here)
+                    names.zip(elems).map((name, elem) => assign(name, elem)).mkString("\n") + note
                   case Some(elems) =>
                     s"tuple assignment: ${names.size} names on the left but ${elems.size} elements on the right"
                   case None =>

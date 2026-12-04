@@ -50,6 +50,11 @@ is a decimal approximation.  `lu` and `chol` factor such a matrix **symbolically
 `inv` already did: `lu([[pi, 1], [1, 2]])` has `U = [[pi, 1], [0, 2 − 1/pi]]`.  A scalar argument holding a constant
 (`cdf(normal(0, 1), pi)`) still comes back as written; that is open.
 
+**Fixed: an assignment dropped the exact-mode notes its right-hand side gets at the prompt.**  Under `exact on`,
+`M := inv(A)` and `L, U, P := lu(A)` of a decimal `A` now carry the `rationalize` offer `inv(A)` and `lu(A)` carry, and
+`Q, R := qr(…)` the note that the result is a decimal approximation, once, after the last name.  Not while `:load`
+replays a script.
+
 ## 3.9.0 — 2026-12-01
 
 A minor release: a third published module, the MCP server, and a JDK 25 floor for every module — a
