@@ -36,6 +36,14 @@ last three complete cycles, and declines a record with fewer, one whose cycles d
 cycle is not at the phase crossover**: the result names the phase `−π + arcsin(ε/a)` the gain belongs
 to, which is `−π`, the ultimate point, only without it.  Additive.
 
+**Library-only: a discrete PID.**  `pid(PidParams(…))` validates a controller in the parallel form, with
+`PidParams.ideal` and `PidParams.series` to convert; `pidStep` is one sample, state in and new state out.
+Setpoint weights, output and rate limits, anti-windup by clamping or back-calculation, positional or
+velocity form, the discretisation always named; with no limit active it equals `c2d` of the continuous PID
+by the same method.  `pidInit`, `pidTrack` and `pidRetune` switch to automatic, follow an applied output
+and change parameters without a jump, and decline rather than jump when they cannot (a controller with no
+integral action).  Additive.
+
 **`lu`, `eigen`, `eig` and `jordan` say why they declined**, as `qr` already did: a matrix that is not
 square, the first cell that did not evaluate to a number, a singular `Double` matrix for `lu` (written
 with `exact on`, it factors), the exact budgets, no convergence, a defective matrix.  `qr` now names a

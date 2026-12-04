@@ -372,6 +372,22 @@ pieces of an MPC step as Scala functions (no prompt form):
   crossover**: the relay's describing function puts it where `G` has phase `−π + arcsin(ε/a)`, which the
   answer reports beside `Ku` — the ultimate point is the `ε = 0` case. The describing function is an
   approximation: on `1/(s+1)³` the loop reads `Ku = 7.71`, `Pu = 3.70` against the true `8` and `3.628`.
+- **A discrete PID** ([PID controller](https://en.wikipedia.org/wiki/PID_controller)), state in and new
+  state out: `pid(PidParams(kp, ki, kd, tf, ts, method, …))` validates the parameters, in the
+  **parallel** form `Kp·(b·r − y) + Ki·∫(r − y) + Kd·s/(1 + tf·s)·(c·r − y)`, and
+  `PidParams.ideal(kp, ti, td, n, ts, method)` / `PidParams.series(kc, ti, td, n, ts, method)` convert
+  from the other two (the ideal form cannot hold a pure integral controller, which is why the stored form
+  is the parallel one). The discretisation is always named — forward Euler, backward Euler or Tustin —
+  and with no limit active the controller **is** `c2d` of the continuous PID by that method. Setpoint
+  weights `b` and `c` (`c = 0` is derivative on the measurement), output limits, a rate limit,
+  anti-windup by clamping or back-calculation (which treats the rate limit as a limit too), and a
+  positional or velocity form; the velocity form stores no integral, cannot wind up, and takes no
+  anti-windup. `pidStep(P, state, r, y)` is one sample; `pidInit(P, u0, r, y)` is the state from which the
+  next step outputs exactly `u0` (a switch to automatic), `pidTrack(P, state, uApplied)` lets the
+  integrator follow an output applied from outside, and `pidRetune(P, P', state, r, y)` changes the
+  parameters with no jump. Each **declines** what it cannot do rather than jump: a controller with no
+  integral action cannot absorb a difference, and forward Euler with `Ts ≥ 2·tf` is refused because it makes
+  the derivative filter unstable.
 - A model whose **input is already an increment** — `arx2nmssIncremental`'s, or any model that keeps
   `u(k−1)` in its state — is predicted with `mpcAccumulatedPrediction(A, B, C, Np, Nc, limits)`. Its
   moves are increments, so `mpcQp` reads the `u` bounds as bounds on the actuator **position**

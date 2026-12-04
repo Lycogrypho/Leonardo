@@ -2001,7 +2001,15 @@ package "control" {
         relayAnalyze(t, y, d, hysteresis) -> Ku, Pu, phase
         last 3 cycles; declines a drifting cycle
     }
+    class "Pid" <<utility>> [[control.html]] {
+        __ F_0398: discrete PID __
+        pid(PidParams) -> Pid (parallel form; ideal, series)
+        pidStep(P, state, r, y) -> (u, state')
+        pidInit / pidTrack / pidRetune: bumpless
+        no limit active: equals c2d, same method
+    }
 }
+"Pid" ..> "Discretisation" : the method's substitution
 "Riccati" ..> "_MatrixValue" : cholesky (definiteness), inverse
 "Linearize" ..> "_Jacobian" : the four blocks
 "Arx" ..> "Regression" : leastSquares (QR)
