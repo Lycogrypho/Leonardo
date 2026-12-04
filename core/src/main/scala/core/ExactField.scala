@@ -2,6 +2,29 @@ package it.grypho.scala.leonardo
 package core
 
 
+/** What Gaussian elimination needs of its elements (F_0404): the operations [[fieldLu]] is written
+ *  over, so the exact fields and `matrix`'s field of closed expressions -- the cells of a matrix
+ *  holding a named constant, factored symbolically -- share one LU.
+ *
+ *  @tparam T the element type
+ */
+private[leonardo] trait EliminationField[T]:
+  /** The additive identity. */
+  def zero: T
+  /** The multiplicative identity. */
+  def one: T
+  /** `a − b`. */
+  def sub(a: T, b: T): T
+  /** `a · b`. */
+  def mul(a: T, b: T): T
+  /** `a / b`, or `None` for a zero divisor. */
+  def div(a: T, b: T): Option[T]
+  /** Whether `a` is zero. */
+  def isZero(a: T): Boolean
+  /** `|a|` as a `Double`: only the LU pivot choice reads it, to pick the pivot the dense kernel
+   *  picks, and exactness never depends on it. */
+  def magnitude(a: T): Double
+
 /** An exact field the matrix kernels eliminate over (F_0231 Decision B): the rationals, or
  *  `Q(√d)` for one radical `d`.  **One code path for both** -- `det`, `inv`, `lu` and `A^n` are
  *  written once over this, the `statistics.Rls` `Field` precedent, so the surd case cannot drift
@@ -9,26 +32,11 @@ package core
  *
  *  @tparam T the element type
  */
-private[leonardo] trait ExactField[T]:
-  /** The additive identity. */
-  def zero: T
-  /** The multiplicative identity. */
-  def one: T
+private[leonardo] trait ExactField[T] extends EliminationField[T]:
   /** `a + b`. */
   def add(a: T, b: T): T
-  /** `a − b`. */
-  def sub(a: T, b: T): T
-  /** `a · b`. */
-  def mul(a: T, b: T): T
-  /** `a / b`, or `None` for a zero divisor. */
-  def div(a: T, b: T): Option[T]
   /** `-a`. */
   def negate(a: T): T
-  /** Whether `a` is exactly zero. */
-  def isZero(a: T): Boolean
-  /** `|a|` as a `Double`: only the LU pivot choice reads it, to pick the pivot the dense kernel
-   *  picks, and exactness never depends on it. */
-  def magnitude(a: T): Double
   /** The largest bit length in `a`, the size the power budget estimates from. */
   def bits(a: T): Int
   /** The denominators of `a`'s rational parts (F_0249): what the power budget clears first. */
@@ -294,7 +302,7 @@ private[leonardo] def fieldDeterminant[T](f: ExactField[T], cells: Vector[T], n:
 /** `P·A = L·U` over a field (F_0226): the pivot is the largest in magnitude, so `P` is the one the
  *  dense kernel picks, and a column with no non-zero pivot is skipped, so a singular matrix factors
  *  too.  Returns the cells of `L`, `U` and `P`, row-major. */
-private[leonardo] def fieldLu[T](f: ExactField[T], cells: Vector[T], n: Int): (Vector[T], Vector[T], Vector[T]) =
+private[leonardo] def fieldLu[T](f: EliminationField[T], cells: Vector[T], n: Int): (Vector[T], Vector[T], Vector[T]) =
   def step(state: (Vector[Vector[T]], Vector[Int]), k: Int): (Vector[Vector[T]], Vector[Int]) =
     val (m, perm) = state
     val p = (k until n).maxBy(i => f.magnitude(m(i)(k)))

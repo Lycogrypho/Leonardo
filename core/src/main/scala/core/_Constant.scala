@@ -94,6 +94,26 @@ def foldConstants(e: _Expression, env: Environment): _Expression = e match
   case other if other.children.isEmpty => other
   case other => other.rebuild(other.children.map(foldConstants(_, env)))
 
+/** A closed expression holding a named constant, read as the real number it is outside exact mode
+ *  (F_0404): every constant replaced by its `Double`, then evaluated.  What a reader that demotes
+ *  to `Double` takes such a cell as, so a matrix holding `pi` under `exact on` is computed as
+ *  `exact off` computes it rather than left unevaluated.  Needs no environment, since a `Double`
+ *  reading has no working precision.
+ *
+ *  @param e the expression
+ *  @return the number, or `None` when `e` has a free name, holds no constant, or is not a finite
+ *          real number
+ */
+private[leonardo] def doubleReading(e: _Expression): Option[_Number] =
+  def asDouble(x: _Expression): _Expression = x match
+    case c: _Constant                 => _Number(c.kind.value)
+    case other if other.children.isEmpty => other
+    case other                        => other.rebuild(other.children.map(asDouble))
+  if e.freeVars.nonEmpty || !containsConstant(e) then None
+  else asDouble(e).eval(new Environment()) match
+    case Right(_Number(d)) if d.isFinite => Some(_Number(d))
+    case _                               => None
+
 /** `e` evaluated where a number is needed (F_0289): as `eval`, and when that leaves a closed
  *  expression holding a named constant, evaluated again with every constant read at the working
  *  precision — what the parser's rational reading of `pi` gave every computation before.

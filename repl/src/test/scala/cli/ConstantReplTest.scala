@@ -37,6 +37,20 @@ class ConstantReplTest extends AnyFlatSpec:
     assert(y.startsWith("2.1932"), y)
   }
 
+  // F_0404: a matrix holding pi made ten matrix functions echo themselves under exact on.
+  it should "factor a matrix holding pi symbolically with lu, and the numeric nodes answer with the decimal note" in {
+    val s = exactSession()
+    s.execute("C := [[pi, 1], [1, 2]]")
+    val lu = s.execute("lu(C)")
+    assert(lu.startsWith("[[[[1, 0], [") && lu.contains("[[pi, 1], [0, ") && !lu.contains("note"), lu)
+    assert(s.execute("L, U, P := lu(C)").linesIterator.toList.size == 3)
+    for call <- Seq("qr(C)", "eigen(C)", "eig(C)", "svd(C)", "expm(C)", "mean(C)") do
+      val out = s.execute(call)
+      assert(!out.startsWith(call.takeWhile(_ != '(') + "(") && out.contains("\n  note: "), s"$call: $out")
+    assert(s.execute("rank(C)") == "2")   // a rank answers in the operand's tier: an integer, no decimal
+    assert(s.execute("chol(C)").startsWith("[[(pi ^ (1/2)), 0], ["))
+  }
+
   "outside exact mode" should "evaluate the constants as before" in {
     val s = new Session()
     assert(s.execute("pi/2") == "1.5708")

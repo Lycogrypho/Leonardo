@@ -613,8 +613,8 @@ private def withDense(r: Either[_Expression, _Value], self: _Expression, rebuild
 
 /** Why a decomposition's evaluated operand cannot be read as a real matrix (F_0405): it is a value
  *  that is not a matrix, it is not square when `square` is asked for, or a cell is complex or did
- *  not evaluate to a number (the first, by position; under `exact on` a named constant stays a
- *  symbol, F_0289, and is reported here).  `None` when it can be read, and when it is not yet known to be a
+ *  not evaluate to a number (the first, by position; a closed cell holding a named constant, which
+ *  stays a symbol under `exact on`, is a number here, as `cellsOf` reads it, F_0404).  `None` when it can be read, and when it is not yet known to be a
  *  matrix at all -- a free name may still be bound to one (issue 1.2).
  *
  *  @param r      the evaluated operand
@@ -626,7 +626,8 @@ private def operandDecline(r: Either[_Expression, _Value], square: Boolean): Opt
     case Right(mv: _MatrixValue) => notSquare(mv.rows, mv.cols)
     case Left(lit: _Matrix) =>
       notSquare(lit.rows, lit.cols).orElse {
-        val k = lit.elems.indexWhere { case _Number(_) => false; case _ => true }
+        // A closed cell holding a named constant is a number to every reader (F_0404).
+        val k = lit.elems.indexWhere { case _Number(_) => false; case c => doubleReading(c).isEmpty }
         Option.when(k >= 0) {
           val at = s"entry (${k / lit.cols + 1}, ${k % lit.cols + 1})"
           lit.elems(k) match
@@ -670,6 +671,10 @@ case class _LUDecomposition(m: _Expression) extends _Expression:
     r match
       case Left(lit: _Matrix) if exactSquare(lit) =>
         Left(exactLu(lit, env).getOrElse(this))
+      // F_0404 Decision A1: a matrix holding a named constant is factored symbolically, π kept on
+      // the page; past MaxSymbolicDim its reading is factored numerically below, as exact off does.
+      case Left(lit: _Matrix) if closedSymbolic(lit) && lit.rows <= env.limits(Limit.MaxSymbolicDim) =>
+        Left(closedLu(lit, env))
       case _ =>
         withDense(r, this, _LUDecomposition(_))(
           _.luDecompose.map((l, u, p) => Left(_Matrix(1, 3, Vector(l, u, p)))))
@@ -763,6 +768,9 @@ case class _Cholesky(m: _Expression) extends _MatrixOperation:
           exactCholeskyValues(cells, lit.rows, env.rationalPolicy, env.workingPrecision) match
             case Some(l) => Left(_Matrix(lit.rows, lit.cols, l.map(x => x: _Expression)))
             case None    => Left(_Cholesky(r.toExpression))
+        // F_0404 Decision A1: a matrix holding a named constant, symbolically (`lu`'s arm).
+        case Some(lit) if closedSymbolic(lit) && lit.rows <= env.limits(Limit.MaxSymbolicDim) =>
+          Left(closedCholesky(lit, env).getOrElse(_Cholesky(r.toExpression)))
         case Some(lit) => denseOf(lit).flatMap(_.cholesky).toRight(_Cholesky(r.toExpression))
         case None      => Left(_Cholesky(r.toExpression))
 

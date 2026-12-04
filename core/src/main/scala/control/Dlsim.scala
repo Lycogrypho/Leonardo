@@ -170,6 +170,8 @@ private[control] def matrixOperand(r: Either[_Expression, _Value], zeroShape: =>
   r match
     case Right(_Number(0.0)) => zeroShape.map((rows, cols) => _MatrixValue(rows, cols, new Array[Double](rows * cols)))
     case Right(_Number(v))   => Some(_MatrixValue(1, 1, Array(v)))
+    // F_0404: a closed number holding a named constant (`pi` under exact on), read as cellsOf reads it.
+    case Left(e) if doubleReading(e).isDefined => doubleReading(e).map(n => _MatrixValue(1, 1, Array(n.d)))
     case other               => _MatrixValue.ofEvaluated(other)
 
 

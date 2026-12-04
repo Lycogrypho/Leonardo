@@ -564,6 +564,12 @@ object _MatrixValue:
    *  `probability`'s, which each matched the two carriers by hand; they differ now only in the
    *  filter they apply afterwards (a vector shape, a real cell, a complex one).
    *
+   *  **A closed cell holding a named constant is read as its `Double`** ([[doubleReading]], F_0404):
+   *  under `exact on` `pi` stays a symbol (F_0289), so a matrix holding it was no matrix of values
+   *  at all and every reader above this one left its node unevaluated where `exact off` answers.
+   *  It is read as `exact off` reads it; the REPL's decimal note says the answer is an
+   *  approximation.  `lu` and `chol` take such a matrix symbolically before they get here.
+   *
    *  @param r the evaluated operand
    *  @return `(rows, cols, cells)` row-major, or `None` for a scalar, a non-matrix or a cell that
    *          is not a value
@@ -571,7 +577,10 @@ object _MatrixValue:
   private[leonardo] def cellsOf(r: Either[_Expression, _Value]): Option[(Int, Int, Vector[_Value])] = r match
     case Right(m: _MatrixValue) => Some((m.rows, m.cols, m.toVector.map(d => _Number(d))))
     case Left(m: _MatrixShaped) =>
-      val cells = m.children.toVector.collect { case v: _Value => v }
+      val cells = m.children.toVector.flatMap {
+        case v: _Value => Some(v)
+        case e         => doubleReading(e)
+      }
       Option.when(cells.size == m.rows * m.cols)((m.rows, m.cols, cells))
     case _ => None
 

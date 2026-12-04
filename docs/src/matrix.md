@@ -325,6 +325,12 @@ Jordan block cannot be computed and a defective `Double` matrix stays unevaluate
 Parser.parse("jordan([[3, 1], [-1, 1]])", Some(30)).get.eval(env).toExpression.toString
 ```
 
+**A matrix holding a named constant** (`pi`, `e`, `eulergamma`, which stay symbols in exact mode) is
+factored symbolically by `lu` and `chol`, the constant kept, as `det` and `inv` answer it: `lu([[pi, 1], [1, 2]])`
+has `U = [[pi, 1], [0, 2 − 1/pi]]`, the pivots chosen and tested on the cells' readings at the working precision.
+The numeric functions (`qr`, `eigen`, `svd`, `expm`, the statistics, the control and optimization
+calls) read such a cell as its `Double` and answer as with `exact off`, the REPL noting the decimals.
+
 **Surds of one radical are exact too**: `det`, `inv`, `lu`, `A^n`, `norm` and `chol` work over
 `ℚ(√d)` ([quadratic irrationals](https://en.wikipedia.org/wiki/Quadratic_irrational_number)) when
 the cells' roots combine, so in exact mode `det([[√2, 1], [1, √2]])` is `1` and its inverse

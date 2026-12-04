@@ -339,10 +339,11 @@ private def valueCells(e: _Expression, env: Environment): Option[(Int, Int, Vect
   def number(x: _Expression): Option[_Value] = x match
     case r: _Rational => Some(r)
     case _Number(d)   => Some(_Number(d))
-    case _            => None
+    case other        => doubleReading(other)   // F_0404: `pi` under exact on, as cellsOf reads it
   e.eval(env) match
     case Right(m: _MatrixValue)  => Some((m.rows, m.cols, m.toVector.map(_Number(_))))
     case Right(v)                => number(v).map(x => (1, 1, Vector(x)))
+    case Left(c) if doubleReading(c).isDefined => number(c).map(x => (1, 1, Vector(x)))
     case Left(m: _MatrixShaped)  => sequence(m.children.map(number)).map(cs => (m.rows, m.cols, cs.toVector))
     case _                       => None
 
@@ -350,6 +351,8 @@ private def valueCells(e: _Expression, env: Environment): Option[(Int, Int, Vect
 private[optimize] def numericMatrix(e: _Expression, env: Environment): Option[_MatrixValue] =
   e.eval(env) match
     case Right(_Number(d)) => Some(_MatrixValue(1, 1, Array(d)))
+    // F_0404: a closed number holding a named constant, as cellsOf reads it.
+    case Left(c) if doubleReading(c).isDefined => doubleReading(c).map(n => _MatrixValue(1, 1, Array(n.d)))
     case r                 => _MatrixValue.ofEvaluated(r)
 
 /** A constraint group: `Some(None)` for the absent `0`/`0`, `Some(Some((A, b)))` for a matrix

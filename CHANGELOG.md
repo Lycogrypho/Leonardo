@@ -42,6 +42,14 @@ with `exact on`, it factors), the exact budgets, no convergence, a defective mat
 non-numeric cell too, and a tuple assignment such as `L, U, P := lu(A)` reports the call's own reason
 instead of advising the call it is.  Each node gains an additive `declineReason(env)`.
 
+**Fixed: under `exact on` a matrix holding `pi`, `e` or `eulergamma` lost its answers.**  Since 3.8.3 a named
+constant stays a symbol in exact mode, so `qr`, `eigen`, `eig`, `jordan`, `svd`, `rank`, `expm`, `mean`, `dft`,
+`dlsim`, `dlyap`, `qp`, `lp`, an `ode` with a column of initial values and the rest of the numeric matrix functions
+came back as written where `exact off` answers.  They now answer as `exact off` does, with the note that the result
+is a decimal approximation.  `lu` and `chol` factor such a matrix **symbolically**, `π` kept on the page, as `det` and
+`inv` already did: `lu([[pi, 1], [1, 2]])` has `U = [[pi, 1], [0, 2 − 1/pi]]`.  A scalar argument holding a constant
+(`cdf(normal(0, 1), pi)`) still comes back as written; that is open.
+
 ## 3.9.0 — 2026-12-01
 
 A minor release: a third published module, the MCP server, and a JDK 25 floor for every module — a
