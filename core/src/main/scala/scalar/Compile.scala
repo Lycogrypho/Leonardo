@@ -172,6 +172,8 @@ private def kernel(e: _Expression, leaves: Map[String, Kernel], env: Environment
   case Ln(a)         => unary(a, leaves, env)(log)
   case LogBase(a, b) => binary(a, b, leaves, env)((p, q) => log(p) / log(q))
   case Abs(a)        => unary(a, leaves, env)(math.abs)
+  // F_0399: the unit step, as its eval reads it (1 at and above 0); a NaN argument stays NaN.
+  case _Heaviside(a) => unary(a, leaves, env)(x => if x >= 0 then 1.0 else if x < 0 then 0.0 else Double.NaN)
   // F_0324: the integer parts; a point the remainder is undefined at is NaN, as for Ln.
   case Floor(a)      => unary(a, leaves, env)(Rounding.floorD)
   case Ceil(a)       => unary(a, leaves, env)(Rounding.ceilD)
@@ -195,6 +197,10 @@ private def kernel(e: _Expression, leaves: Map[String, Kernel], env: Environment
   case Asin(a)       => unary(a, leaves, env)(asin)
   case Acos(a)       => unary(a, leaves, env)(acos)
   case Atan(a)       => unary(a, leaves, env)(atan)
+  // F_0400: the hyperbolics the SOPDT fit is written in.
+  case Sinh(a)       => unary(a, leaves, env)(math.sinh)
+  case Cosh(a)       => unary(a, leaves, env)(math.cosh)
+  case Tanh(a)       => unary(a, leaves, env)(math.tanh)
   // Special functions: an undefined point yields NaN, which `sample` and Simpson
   // already drop -- the same contract `Ln` has for a negative argument.
   case Factorial(a) => unary(a, leaves, env)(factorialOf(_).getOrElse(Double.NaN))

@@ -337,7 +337,9 @@ calls) read such a cell as its `Double` and answer as with `exact off`, the REPL
 **Surds of one radical are exact too**: `det`, `inv`, `lu`, `A^n`, `norm` and `chol` work over
 `ℚ(√d)` ([quadratic irrationals](https://en.wikipedia.org/wiki/Quadratic_irrational_number)) when
 the cells' roots combine, so in exact mode `det([[√2, 1], [1, √2]])` is `1` and its inverse
-`[[√2, -1], [-1, √2]]`; two radicals that do not combine are read at the working precision. The
+`[[√2, -1], [-1, √2]]`; two radicals that do not combine are read at the working precision, a
+reading whose fraction is too long to print showing as a decimal with the note *shown as a decimal:
+an exact fraction of N digits*. The
 iterative kernels — `qr`, `eigen`, `eig`, `svd`, `expm` — cannot be exact and **demote** an exact
 operand to `Double` rather than refuse it; at the prompt such an answer carries the note *a
 decimal approximation — no exact method answers this here*, or, when every decimal looks like a

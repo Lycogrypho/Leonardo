@@ -114,6 +114,24 @@ private[leonardo] def doubleReading(e: _Expression): Option[_Number] =
     case Right(_Number(d)) if d.isFinite => Some(_Number(d))
     case _                               => None
 
+/** An evaluated operand that is a closed expression holding a named constant with a finite real reading
+ *  (F_0408): what `eval` leaves for `pi` under `exact on`, which a reader of numbers would otherwise miss.
+ *  @param r the evaluated operand
+ *  @return the expression, or `None` for a value or anything else */
+private[leonardo] def closedConstant(r: Either[_Expression, _Value]): Option[_Expression] = r match
+  case Left(e) if doubleReading(e).isDefined => Some(e)
+  case _                                     => None
+
+/** An evaluated operand as a real number (F_0408): a number, or a closed expression holding a named
+ *  constant read as its `Double` ([[doubleReading]]) -- what `exact off` computes with.  The reader of
+ *  every parameter whose kernel is `Double` anyway.
+ *  @param r the evaluated operand
+ *  @return the number, or `None` */
+private[leonardo] def realReading(r: Either[_Expression, _Value]): Option[Double] = r match
+  case Right(_Number(d)) => Some(d)
+  case Left(e)           => doubleReading(e).collect { case _Number(d) => d }
+  case _                 => None
+
 /** `e` evaluated where a number is needed (F_0289): as `eval`, and when that leaves a closed
  *  expression holding a named constant, evaluated again with every constant read at the working
  *  precision — what the parser's rational reading of `pi` gave every computation before.

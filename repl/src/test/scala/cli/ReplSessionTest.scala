@@ -897,8 +897,10 @@ class ReplSessionTest extends AnyFlatSpec:
     val s = session
     s.execute("exact on")
     // Exact, but a 30-digit-over-30-digit fraction tells the reader nothing.  `exp(1)`, not `pi`,
-    // which is a symbol since F_0289.
-    assert(s.execute("exp(1)") == "2.71828")
+    // which is a symbol since F_0289.  Since F_0407 a note says the decimal is an exact fraction.
+    val out = s.execute("exp(1)")
+    assert(out.takeWhile(_ != '\n') == "2.71828")
+    assert(out.contains("note: shown as a decimal: an exact fraction of 29 digits"), out)
   }
 
   it should "accept a working precision and keep it separate from display precision" in
@@ -943,7 +945,7 @@ class ReplSessionTest extends AnyFlatSpec:
     val s = session
     assert(s.execute(s"exact precision ${Session.MaxWorkingPrecision}") == s"exact precision = ${Session.MaxWorkingPrecision}")
     s.execute("exact on")
-    assert(s.execute("exp(1)") == "2.71828")
+    assert(s.execute("exp(1)").takeWhile(_ != '\n') == "2.71828")
   }
 
   it should "bound a working precision arriving from a script, which is how a link carries one" in
@@ -968,7 +970,7 @@ class ReplSessionTest extends AnyFlatSpec:
     val s = session
     s.execute("exact on")
     s.execute("p := exp(1)")
-    assert(s.execute("p") == "2.71828", "displays readably")
+    assert(s.execute("p").takeWhile(_ != '\n') == "2.71828", "displays readably")
     val saved = s.script
     assert(saved.linesIterator.exists(l => l.startsWith("p := ") && l.contains("/")),
            s"the saved script must carry the exact fraction:\n$saved")

@@ -289,11 +289,12 @@ e.execute("exact precision 40")
 e.execute("exp(1000)")     // 435 digits; floating point gives Infinity
 ```
 
-A short result displays as a fraction and a long one as a decimal, but `:save` always
-writes the exact fraction, so nothing is lost across a round-trip:
+A short result displays as a fraction and a long one as a decimal, which says so in a note,
+since the text alone would read like a floating-point answer; `:save` always writes the exact
+fraction, so nothing is lost across a round-trip:
 
 ```scala mdoc
-e.execute("pi")            // readable
+e.execute("exp(1)")        // a long exact fraction, shown as a decimal
 ```
 
 Matrices and factorials are exact too:

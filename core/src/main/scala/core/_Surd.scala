@@ -299,6 +299,15 @@ final class _Surd private (val a: _Rational, val b: _Rational, val d: BigInt) ex
   /** Renders at [[Environment.DefaultPrecision]], as [[display]] does. */
   override def toString: String = display(Environment.DefaultPrecision)
 
+  /** The digits of the longest part when [[display]] shows this surd as a decimal (F_0407), a part being a
+   *  term of `a` or `b` or the radicand; `None` when it is shown as `a + b√d`.
+   *  @return the digit count, or `None` */
+  private[leonardo] def shownAsDecimalDigits: Option[Int] =
+    val (ra, sa) = _Rational.reduce(a.num, a.den)
+    val (p, q)   = _Rational.reduce(b.num, b.den)
+    val n = List(ra, sa, p, q, d).map(_.abs.toString.length).max
+    Option.when(n > _Rational.MaxDisplayDigits)(n)
+
   /** `3 + 2√13`, `√2/2`, `-√5`: the form a reader writes and the grammar's `√` prefix reads back
    *  (Decision A).  A value with a part past [[_Rational.MaxDisplayDigits]] shows as a decimal at
    *  `precision` places, the `_Rational` rule; `:save` writes [[exact]] whatever is shown.
@@ -306,11 +315,10 @@ final class _Surd private (val a: _Rational, val b: _Rational, val d: BigInt) ex
    *  @return the text
    */
   def display(precision: Int): String =
-    val (ra, sa) = _Rational.reduce(a.num, a.den)
-    val (p, q)   = _Rational.reduce(b.num, b.den)
-    val long = List(ra, sa, p, q, d).exists(n => n.abs.toString.length > _Rational.MaxDisplayDigits)
-    if long then _Number.render(_Number.round(toDouble, precision))
+    if shownAsDecimalDigits.isDefined then _Number.render(_Number.round(toDouble, precision))
     else
+      val (ra, _) = _Rational.reduce(a.num, a.den)
+      val (p, q)  = _Rational.reduce(b.num, b.den)
       val root = if p.abs == BigInt(1) then s"√$d" else s"${p.abs}√$d"
       val term = if q == BigInt(1) then root else s"$root/$q"
       val sign = if p.signum < 0 then "-" else ""

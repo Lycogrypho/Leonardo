@@ -200,6 +200,11 @@ private def reduceProduct(ra: Either[_Expression, _Value], rb: Either[_Expressio
       if x.cols == y.rows then x.multiply(y).guarded(orElse) else Left(orElse)
     case (Right(_Number(s)), Right(mv: _MatrixValue)) => mv.scale(s).guarded(orElse)
     case (Right(mv: _MatrixValue), Right(_Number(s))) => mv.scale(s).guarded(orElse)
+    // A named constant under `exact on` (F_0408): a dense matrix is scaled by its `Double`, as it is inexact anyway.
+    case (r, Right(mv: _MatrixValue)) if closedConstant(r).isDefined =>
+      realReading(r).map(s => mv.scale(s).guarded(orElse)).getOrElse(Left(orElse))
+    case (Right(mv: _MatrixValue), r) if closedConstant(r).isDefined =>
+      realReading(r).map(s => mv.scale(s).guarded(orElse)).getOrElse(Left(orElse))
     case _ => (asLiteral(ra), asLiteral(rb)) match
       case (Some(x), Some(y)) if x.cols == y.rows =>
         val elems =
@@ -207,9 +212,9 @@ private def reduceProduct(ra: Either[_Expression, _Value], rb: Either[_Expressio
             (0 until x.cols).map(k => productOf(x(i, k), y(k, j))).reduce(sumOf)
         collapse(_Matrix(x.rows, y.cols, elems.toVector), orElse)
       case (Some(_), Some(_)) => Left(orElse)   // dimension mismatch
-      case (Some(lit), None) if isScalarValue(rb) =>
+      case (Some(lit), None) if isScalarValue(rb) || closedConstant(rb).isDefined =>   // the symbol kept, F_0408
         collapse(_Matrix(lit.rows, lit.cols, lit.elems.map(productOf(_, rb.toExpression))), orElse)
-      case (None, Some(lit)) if isScalarValue(ra) =>
+      case (None, Some(lit)) if isScalarValue(ra) || closedConstant(ra).isDefined =>
         collapse(_Matrix(lit.rows, lit.cols, lit.elems.map(productOf(ra.toExpression, _))), orElse)
       case _ => Left(MatProduct(ra.toExpression, rb.toExpression))
 
@@ -413,6 +418,7 @@ case class MatScale(k: _Expression, m: _Expression) extends _MatrixOperation:
     (k.eval(env), m.eval(env)) match
       case (Right(_Number(s)), Right(mv: _MatrixValue)) => mv.scale(s).guarded(this)
       case (rk, rm) if asLiteral(rk).isDefined          => reduceProduct(rk, rm, this)
+      case (rk, rm) if closedConstant(rk).isDefined     => reduceProduct(rk, rm, this)   // F_0408
       case (rk, rm) => asLiteral(rm) match
         case Some(lit) if !mayBeMatrix(rk.toExpression) =>
           collapse(_Matrix(lit.rows, lit.cols, lit.elems.map(productOf(rk.toExpression, _))), this)

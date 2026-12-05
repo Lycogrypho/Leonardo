@@ -54,24 +54,46 @@ private[leonardo] def compareReal(a: _Expression, b: _Expression): Option[Int] =
   case (_Number(x), _Number(y)) if !x.isNaN && !y.isNaN => Some(if x < y then -1 else if x > y then 1 else 0)
   case _                                                 => None
 
+/** The value an operand is compared by: a value itself, a closed expression holding a named constant
+ *  (`pi` under `exact on`, F_0408) its reading at the working precision. */
+private def orderValue(a: _Expression, env: Environment): _Expression = a match
+  case v: _Value => v
+  case e         => evalNumeric(e, env).toOption.getOrElse(e)
+
+/** [[compareReal]] of two operands' [[orderValue]]s. */
+private def compareIn(a: _Expression, b: _Expression, env: Environment): Option[Int] =
+  compareReal(orderValue(a, env), orderValue(b, env))
+
+/** Whether a cell or operand has an order: a real value, or a closed expression holding a constant. */
+private def hasOrder(e: _Expression): Boolean = e match
+  case _Number(_) => true
+  case _: _Value  => false
+  case other      => closedConstant(Left(other)).isDefined
+
+/** An answer as an evaluation result: a value, or the selected constant expression kept as it is. */
+private def asResult(e: _Expression): Either[_Expression, _Value] = e match
+  case v: _Value => Right(v)
+  case other     => Left(other)
+
 /** The extreme of `vs`, the first winning a tie, or `None` when two cannot be ordered. */
-private def pick[V <: _Expression](k: Extreme, vs: Seq[V]): Option[V] =
+private def pick[V <: _Expression](k: Extreme, vs: Seq[V], env: Environment): Option[V] =
   vs.tail.foldLeft(Option(vs.head)) { (acc, b) =>
-    acc.flatMap(a => compareReal(a, b).map(c => if (k == Extreme.Max && c < 0) || (k == Extreme.Min && c > 0) then b else a))
+    acc.flatMap(a => compareIn(a, b, env).map(c => if (k == Extreme.Max && c < 0) || (k == Extreme.Min && c > 0) then b else a))
   }
 
 /** One evaluated operand, by shape. */
 private enum Operand:
-  case Scalar(v: _Value)
+  case Scalar(v: _Expression)
   case Dense(m: _MatrixValue)
   case Shaped(m: _MatrixShaped)
 
-/** An evaluated operand's shape, or `None` when it has no order or its shape is unknown. */
+/** An evaluated operand's shape, or `None` when it has no order or its shape is unknown.  A closed
+ *  expression holding a named constant is a scalar (F_0408), kept as written so it can be selected. */
 private def operandOf(r: Either[_Expression, _Value]): Option[Operand] = r match
   case Right(m: _MatrixValue)  => Some(Operand.Dense(m))
   case Left(m: _MatrixShaped)  => Some(Operand.Shaped(m))
   case Right(v @ _Number(_))   => Some(Operand.Scalar(v))
-  case _                       => None
+  case _                       => closedConstant(r).map(Operand.Scalar(_))
 
 /** Evaluates an order-based node: numbers go to `scalar`, matrices element-wise with numbers
  *  spreading over every cell, anything else leaves the node unevaluated with its operands
@@ -82,14 +104,14 @@ private def operandOf(r: Either[_Expression, _Value]): Option[Operand] = r match
  *  first symbolic matrix operand (so exact cells stay exact), or dense when every operand was.
  */
 private def orderEval(node: _Expression, args: List[_Expression], env: Environment)
-                     (scalar: List[_Value] => Option[_Value]): Either[_Expression, _Value] =
+                     (scalar: List[_Expression] => Option[_Expression]): Either[_Expression, _Value] =
   val reduced = args.map(_.eval(env))
   lazy val unevaluated = Left(node.rebuild(reduced.map(_.toExpression)))
   val ops = reduced.flatMap(operandOf)
   if ops.size != reduced.size then unevaluated
   else
     val shapes = ops.collect { case Operand.Dense(m) => (m.rows, m.cols); case Operand.Shaped(m) => (m.rows, m.cols) }
-    if shapes.isEmpty then scalar(ops.collect { case Operand.Scalar(v) => v }).map(Right(_)).getOrElse(unevaluated)
+    if shapes.isEmpty then scalar(ops.collect { case Operand.Scalar(v) => v }).map(asResult).getOrElse(unevaluated)
     else if shapes.distinct.size > 1 then unevaluated
     else
       val (rows, cols) = shapes.head
@@ -104,8 +126,8 @@ private def orderEval(node: _Expression, args: List[_Expression], env: Environme
         case Some(template) => template.rebuild(cells.toList).eval(env)
         case None =>
           // Every operand was dense: the cells are numbers (an exact scalar spread over a dense
-          // matrix is read inexact, as the dense operand already is).
-          val ds = cells.collect { case _Number(d) => d }
+          // matrix is read inexact, as the dense operand already is; so is a constant, F_0408).
+          val ds = cells.flatMap(c => realReading(asResult(c)))
           if ds.size == cells.size then _MatrixValue(rows, cols, ds.toArray).guarded(node) else unevaluated
 
 
@@ -119,7 +141,7 @@ case class _Join(kind: Extreme, args: List[_Expression]) extends NamedFunction:
   override def children: List[_Expression] = args
   override def rebuild(c: List[_Expression]): _Expression = _Join(kind, c)
   override def eval(env: Environment): Either[_Expression, _Value] =
-    orderEval(this, args, env)(vs => pick(kind, vs))
+    orderEval(this, args, env)(vs => pick(kind, vs, env))
 
 /** The reduction: `max(v)` / `min(v)`, the extreme entry of one array.
  *
@@ -136,11 +158,11 @@ case class _Extreme(kind: Extreme, arg: _Expression) extends NamedFunction:
   override def eval(env: Environment): Either[_Expression, _Value] =
     arg.eval(env) match
       case Right(v @ _Number(_))   => Right(v)
-      case Right(m: _MatrixValue)  => pick(kind, m.toVector.map(_Number(_))).toRight(this)
+      case Right(m: _MatrixValue)  => pick(kind, m.toVector.map(_Number(_)), env).toRight(this)
       case r @ Left(m: _MatrixShaped) =>
-        val values = m.children.collect { case v: _Value => v }
-        (if values.size == m.children.size then pick(kind, values) else None)
-          .toRight(_Extreme(kind, r.toExpression))
+        (if m.children.forall(hasOrder) then pick(kind, m.children, env) else None)
+          .map(asResult).getOrElse(Left(_Extreme(kind, r.toExpression)))
+      case r if closedConstant(r).isDefined => r   // a number is its own extreme (F_0408)
       case r => Left(_Extreme(kind, r.toExpression))
 
 /** Saturation: `clamp(x, lo, hi)`, `x` limited to `[lo, hi]`, element-wise with numbers spreading
@@ -159,9 +181,9 @@ case class _Clamp(x: _Expression, lo: _Expression, hi: _Expression) extends Name
     orderEval(this, children, env) {
       case List(v, l, h) =>
         for
-          lh <- compareReal(l, h) if lh <= 0
-          vl <- compareReal(v, l)
-          vh <- compareReal(v, h)
+          lh <- compareIn(l, h, env) if lh <= 0
+          vl <- compareIn(v, l, env)
+          vh <- compareIn(v, h, env)
         yield if vl < 0 then l else if vh > 0 then h else v
       case _ => None
     }
@@ -182,10 +204,15 @@ case class _Softplus(x: _Expression, k: _Expression) extends NamedFunction:
   override def rebuild(c: List[_Expression]): _Expression = _Softplus(c.head, c(1))
   override def eval(env: Environment): Either[_Expression, _Value] =
     orderEval(this, children, env) {
-      case List(xv @ _Number(xd), kv @ _Number(kd)) if kd > 0 =>
-        val d = softplusOf(xd, kd)
-        if xv.isInstanceOf[_Rational] || kv.isInstanceOf[_Rational] then _Rational.fromApproximation(d, env.workingPrecision)
-        else Some(_Number(d))
+      case List(xv, kv) =>
+        // A constant under `exact on` is read as its `Double` and keeps the answer in the exact tier (F_0408).
+        def exactish(v: _Expression): Boolean = v.isInstanceOf[_Rational] || !v.isInstanceOf[_Value]
+        for
+          xd <- realReading(asResult(xv))
+          kd <- realReading(asResult(kv)) if kd > 0
+          r  <- if exactish(xv) || exactish(kv) then _Rational.fromApproximation(softplusOf(xd, kd), env.workingPrecision)
+                else Some(_Number(softplusOf(xd, kd)))
+        yield r
       case _ => None
     }
 

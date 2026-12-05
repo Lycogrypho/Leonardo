@@ -34,7 +34,8 @@ class CompileTest extends AnyFlatSpec:
     "x^3 + 2*x*y - z/4", "sin(x)*cos(y) + tan(z/3)", "exp(x - y) + ln(z) + log(x, 2)",
     "x^0.5 * y^z", "abs(x - y) + atan(z) + asin(x/3) + acos(y/3)",
     "maximum(x, y, z) - minimum(x, 2*y)", "clamp(x, y - 3, z) + softplus(x - y, 3)",
-    "Gamma(x) + lgamma(y) + erf(z - 1) + Beta(x, y)", "gammaP(x, y) + betaI(x/3, y, z) + digamma(z)"
+    "Gamma(x) + lgamma(y) + erf(z - 1) + Beta(x, y)", "gammaP(x, y) + betaI(x/3, y, z) + digamma(z)",
+    "sinh(x) * cosh(y) - tanh(z)"
   )
 
   "compile over several variables" should "agree with eval within 1e-12 at random points" in {
@@ -55,6 +56,16 @@ class CompileTest extends AnyFlatSpec:
     val at = Array(1.0, 2.0, 0.5)
     assert(compile(e, xyz, empty).exists(f => f(at).isNaN))
     assert(e.eval(xyz.zip(at).foldLeft(empty)((en, p) => en.withBinding(p._1.variable, _Number(p._2)))).isLeft)
+  }
+
+  it should "compile the unit step, 1 at and after 0 and 0 before, as eval reads it (F_0399)" in {
+    val e = parse("step(x - y)")
+    compile(e, xyz, empty) match
+      case None => fail("step did not compile")
+      case Some(f) =>
+        for at <- Seq(Array(2.0, 1.0, 0.0), Array(1.0, 1.0, 0.0), Array(0.5, 1.0, 0.0)) do
+          assert(f(at) == interpreted(e, at), s"at ${at.mkString(", ")}")
+        assert(f(Array(1.0, 1.0, 0.0)) == 1.0 && f(Array(0.5, 1.0, 0.0)) == 0.0)
   }
 
   it should "read the arguments in the order the variables are given" in {

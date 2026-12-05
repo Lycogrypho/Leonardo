@@ -131,10 +131,9 @@ class DiscreteFamiliesTest extends AnyFlatSpec:
         case Left(_) | Right(_) => ()
       (System.nanoTime() - start) / 1e9
     val one   = timed("pdf(hypergeometric(2000002, 999999, 999999), 500000)")
-    val start = System.nanoTime()
-    ev("tabulate(pdf(hypergeometric(2000000, 999998, 999998), k), k, 499980, 500019)") match
-      case Left(_) | Right(_) => ()
-    val seconds = (System.nanoTime() - start) / 1e9
+    // The fastest of three (F_0400's full suite): a pause under load slowed one run 10x on Node, while a
+    // table rebuilt per evaluation, the regression pinned here, would make every repetition slow.
+    val seconds = (1 to 3).map(_ => timed("tabulate(pdf(hypergeometric(2000000, 999998, 999998), k), k, 499980, 500019)")).min
     assert(close(num("sum(pdf(hypergeometric(2000000, 999998, 999998), k), k, 499980, 500019)"),
                  num("cdf(hypergeometric(2000000, 999998, 999998), 500019)") -
                  num("cdf(hypergeometric(2000000, 999998, 999998), 499979)"), 1e-9))

@@ -257,7 +257,7 @@ package "core" {
     }
 
     class "Numeric" <<utility>> [[developer.html]] {
-        + numberOf(r): Option[Double]
+        + numberOf(r): Option[Double], a named constant read as its Double (F_0408)
         + finiteOption(d): Option[Double]
         + Whole.isWhole / asInt / asCount
         + rootOrder(v): the order roots and eigenvalues are listed in (F_0230)
@@ -2008,8 +2008,37 @@ package "control" {
         pidInit / pidTrack / pidRetune: bumpless
         no limit active: equals c2d, same method
     }
+    class "Fopdt" <<utility>> [[control.html]] {
+        __ F_0399: first order plus dead time __
+        fopdtFit(t, y, u, twoPoint | lsq) -> Fopdt(k, tau, theta)
+        fopdtStep(m, times); fopdtDiscrete(m, Ts) -> A, B, C, D, G(z)
+        fractional dead time: the modified z-transform
+        sopdtFit(t, y, u) -> Sopdt (F_0400; critical damping fitted too)
+    }
+    class "PidTuning" <<utility>> [[control.html]] {
+        __ F_0400: tuning rules __
+        tunePid(Fopdt | Sopdt | UltimatePoint, rule, n, ts, method) -> PidParams
+        SIMC, IMC, Ziegler-Nichols (step, ultimate), Tyreus-Luyben
+        wrong model or out of range: declined with the reason
+    }
+    class "Interaction" <<utility>> [[control.html]] {
+        __ F_0402: steady-state interaction __
+        rga(G) ; niederlinski(G, pairing) ; staticDecoupler(G, pairing)
+        pairing a permutation: det of the permuted G
+        exact on exact gains; singular by rankTolerance
+    }
+    class "MimoPi" <<utility>> [[control.html]] {
+        __ F_0403: multivariable PI __
+        mimoPi(G0, Davison | PenttinenKoivo(CB), eps, delta) -> Kp, Ki
+        firstMarkovParameter(B, C, D) -> C B
+    }
 }
+"Interaction" ..> "Svd" : numericalRank, rankTolerance
+"MimoPi" ..> "Svd" : numericalRank, rankTolerance
+"PidTuning" ..> "Pid" : PidParams.ideal / series, pid
+"PidTuning" ..> "Fopdt" : the models it reads
 "Pid" ..> "Discretisation" : the method's substitution
+"Fopdt" ..> "LeastSquares" : curveFit (lsq)
 "Riccati" ..> "_MatrixValue" : cholesky (definiteness), inverse
 "Linearize" ..> "_Jacobian" : the four blocks
 "Arx" ..> "Regression" : leastSquares (QR)

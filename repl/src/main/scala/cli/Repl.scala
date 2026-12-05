@@ -1125,7 +1125,25 @@ final class Session:
     // The bare call's default digits are these since F_0240, so the offer names no digits.
     offered.fold(decimalNote(e, result)) { (_, exact) =>
       s"\n  note: the decimals look exact; if they are, rationalize(...) gives ${formatExpression(exact.eval(env).toExpression, false)}"
-    }
+    } + longExactNote(e, result)
+
+  /** Says that an exact value is shown as a decimal (F_0407, the owner's Decision 2): a fraction or surd
+   *  with a part past `MaxDisplayDigits` prints as a decimal exactly like a `Double`, while it is carried
+   *  exactly, or to the working precision when it is a reading of an irrational.  The test is the display's
+   *  own fallback, so it needs no record of where the value came from.  Not for the call echoed back, nor
+   *  while a script replays. */
+  private def longExactNote(e: _Expression, result: Either[_Expression, _Value]): String =
+    def parts(x: _Expression): List[(Int, Boolean)] = x match
+      case r: _Rational => r.shownAsDecimalDigits.map((_, false)).toList
+      case s: _Surd     => s.shownAsDecimalDigits.map((_, true)).toList
+      case _: _Value    => Nil
+      case other        => other.children.flatMap(parts)
+    val answer = result.toExpression
+    val found  = if replaying || answer == e then Nil else parts(answer)
+    if found.isEmpty then ""
+    else
+      val what = if found.exists(_._2) then "an exact value with parts of up to" else "an exact fraction of"
+      s"\n  note: shown as a decimal: $what ${found.map(_._1).max} digits, correct at least to the working precision"
 
   /** Says that an answer under `exact on` is a decimal approximation (F_0273, the owner's decision):
    *  a path with no exact method (`limit`'s numeric tiers, RK4, `pade`, `eig`) answers in `Double`, and

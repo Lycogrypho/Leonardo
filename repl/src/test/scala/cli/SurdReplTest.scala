@@ -32,8 +32,10 @@ class SurdReplTest extends AnyFlatSpec:
 
   it should "leave the field the way every irrational did: a working-precision decimal" in {
     val s = exact
-    assert(s.execute("√2 + √3") == "3.14626")
-    assert(s.execute("sin(√2)") == "0.98777")
+    val sum = s.execute("√2 + √3")
+    assert(sum.takeWhile(_ != '\n') == "3.14626")
+    assert(sum.contains("note: shown as a decimal"), "a long exact value says so (F_0407)")
+    assert(s.execute("sin(√2)").takeWhile(_ != '\n') == "0.98777")
   }
 
   "the display" should "read back as the same value" in {

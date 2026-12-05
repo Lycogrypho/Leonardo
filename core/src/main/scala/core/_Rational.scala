@@ -625,6 +625,15 @@ final class _Rational private (val num: BigInt, val den: BigInt) extends _Value 
         if rounded == 0.0 && !isZero then toBigDecimal(math.max(precision, 1)).toString
         else _Number.render(rounded)
 
+  /** The digits of the reduced fraction's longer term when [[display]] shows it as a decimal (F_0407):
+   *  a non-integer with a term past [[_Rational.MaxDisplayDigits]], which a reader cannot tell from a
+   *  `Double` without being told.
+   *  @return the digit count, or `None` when the fraction or the integer is shown as itself */
+  private[leonardo] def shownAsDecimalDigits: Option[Int] =
+    val (rn, rd) = _Rational.reduce(num, den)
+    val n = math.max(digitsOf(rn), digitsOf(rd))
+    Option.when(rd != BigInt(1) && n > _Rational.MaxDisplayDigits)(n)
+
   /** Decimal digit count of `n`, sign excluded. */
   private def digitsOf(n: BigInt): Int =
     val s = n.abs.toString

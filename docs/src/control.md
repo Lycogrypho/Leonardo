@@ -388,6 +388,45 @@ pieces of an MPC step as Scala functions (no prompt form):
   parameters with no jump. Each **declines** what it cannot do rather than jump: a controller with no
   integral action cannot absorb a difference, and forward Euler with `Ts ≥ 2·tf` is refused because it makes
   the derivative filter unstable.
+- **A first-order-plus-dead-time model** `K·e^(−θs)/(τs + 1)` from a step test:
+  `fopdtFit(t, y, u, method)` reads the step from the input record `u` and answers `Fopdt(k, tau, theta)`.
+  `twoPoint` uses the times the response crosses 35.3 % and 85.3 % of its change, interpolated between
+  samples, with Sundaresan–Krishnaswamy's constants **unrounded** (`τ = (t₂ − t₁)/ln(0.647/0.147)`), so
+  a true FOPDT is recovered exactly; the printed `0.67` and `1.3`/`0.29` would put `θ` 6 % high.
+  `lsq` fits the whole response with `curveFit`, started from the two-point reading. On a plant that is
+  no FOPDT the two differ in what they keep: `twoPoint` takes the gain from the final value, `lsq` fits
+  it with the curve (on `1/(s+1)³`: `(1, 1.78, 1.33)` against `(1.003, 2.02, 1.12)`). It **declines** a
+  record that is not one step, a response that does not change, has not settled or crosses a reading
+  level twice, and a negative dead time. `fopdtStep(m, times)` is the model's step response;
+  `fopdtDiscrete(m, Ts)` is its zero-order-hold model with a **fractional** dead time (the modified
+  z-transform), as the `dlsim` matrices and as the transfer function in `z`. `c2d` cannot give it, a
+  dead time being no rational `G`; at `θ = 0` the two agree.
+- **A second-order-plus-dead-time model** `K·e^(−θs)/((τ₁s + 1)(τ₂s + 1))`, overdamped:
+  `sopdtFit(t, y, u)` reads the record as `fopdtFit` does and fits by least squares. The textbook step
+  response cancels as the two time constants meet, so the fit is written in the poles' mean and spread,
+  and the critically damped model is fitted beside it: the best SOPDT of `1/(s+1)³` is critically
+  damped, `(1.0009, 1.276, 1.276, 0.489)`, not the half rule's `(1, 1.5, 1, 0.5)`.
+- **PID tuning rules**: `tunePid(model, rule, n, ts, method)` answers the `PidParams` of a named rule
+  — SIMC (a PI on an FOPDT, the series-form PID on an SOPDT, `τc` defaulting to `θ`), IMC (the PID on
+  an FOPDT, `λ` defaulting to `θ`), Ziegler–Nichols' reaction curve (on an FOPDT) and ultimate gain, and
+  Tyreus–Luyben (on an `UltimatePoint(ku, pu)`, which a relay test gives). `n` is the derivative filter's
+  divisor. A rule given a model it does not read **declines** with what it reads, and the reaction
+  curve declines a plant outside `0.1 ≤ θ/τ ≤ 1`, the range in the answer.
+- **Interaction of a square multivariable plant**, from its steady-state gains `G`: `rga(G, env)` is
+  the relative gain array `G ∘ (G⁻¹)ᵀ`, whose rows and columns sum to 1; `niederlinski(G, pairing, env)`
+  is Niederlinski's index of a pairing (output `i` with input `pairing(i)`, 0-based); and
+  `staticDecoupler(G, pairing, env)` is the `D` that makes `G·D` diagonal with the paired gains on it.
+  **For a pairing off the diagonal the index is the determinant of the permuted matrix**, whose sign is
+  the permutation's: on the Wood–Berry gains `[[12.8, -18.9], [6.6, -19.4]]` the diagonal reads `0.4977`
+  and the anti-diagonal `−0.9907` (unstable, whatever the tuning), where `det(G)/(g₁₂·g₂₁)` would read
+  `+0.9907`. Exact on exact gains; a singular `G` (by its singular values, relative to the largest)
+  is declined.
+- **A multivariable PI** from the gains: `mimoPi(G0, Davison | PenttinenKoivo(CB), ε, δ, env)` gives
+  `Kp` and `Ki` of `u = Kp·e + Ki·Σe` — Davison's `Kp = δ·G0⁻¹`, `Ki = ε·G0⁻¹`, or Penttinen and
+  Koivo's `Kp = δ·(CB)⁻¹`, `CB` the first Markov parameter (`firstMarkovParameter(B, C, D)`, which
+  declines `D ≠ 0`). **`ε` and `δ` must be given**: both scale with the plant's speed, and Davison's
+  theorem promises a stable range `0 < ε < ε*` without saying where `ε*` is — find it from the
+  closed-loop eigenvalues, or search it.
 - A model whose **input is already an increment** — `arx2nmssIncremental`'s, or any model that keeps
   `u(k−1)` in its state — is predicted with `mpcAccumulatedPrediction(A, B, C, Np, Nc, limits)`. Its
   moves are increments, so `mpcQp` reads the `u` bounds as bounds on the actuator **position**

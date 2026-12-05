@@ -44,6 +44,24 @@ by the same method.  `pidInit`, `pidTrack` and `pidRetune` switch to automatic, 
 and change parameters without a jump, and decline rather than jump when they cannot (a controller with no
 integral action).  Additive.
 
+**Library-only: FOPDT identification.**  `fopdtFit(t, y, u, twoPoint | lsq)` fits `K·e^(−θs)/(τs + 1)` to a
+step test: `twoPoint` from the 35.3 % and 85.3 % times with Sundaresan–Krishnaswamy's constants unrounded, so a
+true FOPDT is recovered exactly, `lsq` by `curveFit`; a record that is not one step, an unsettled or
+non-monotone response and a negative dead time are declined.  `fopdtDiscrete(m, Ts)` is the zero-order-hold
+model with a fractional dead time, as `dlsim` matrices and a transfer function in `z`; `fopdtStep` the step
+response.  `compile` now reads the unit step `step(x)`, so sampling and integrating it is faster.  Additive.
+
+**Library-only: PID tuning rules and the SOPDT fit.**  `tunePid(model, rule, n, ts, method)` gives the
+`PidParams` of SIMC (a PI on an FOPDT, the series PID on an SOPDT), IMC, Ziegler–Nichols (reaction curve or
+ultimate gain) or Tyreus–Luyben, declining a model the rule does not read and the reaction curve outside
+`0.1 ≤ θ/τ ≤ 1`.  `sopdtFit(t, y, u)` fits an overdamped second-order-plus-dead-time model to a step test,
+critically damped plants included.  `compile` reads `sinh`, `cosh` and `tanh`.  Additive.
+
+**Library-only: multivariable interaction and PI design.**  `rga`, `niederlinski` (of any pairing, the
+permuted determinant's sign included) and `staticDecoupler` over a square gain matrix, exact on exact gains;
+`mimoPi(G0, Davison | PenttinenKoivo(CB), ε, δ)` with `firstMarkovParameter(B, C, D)`.  A singular gain
+matrix is declined, read from its singular values relative to the largest.  Additive.
+
 **`lu`, `eigen`, `eig` and `jordan` say why they declined**, as `qr` already did: a matrix that is not
 square, the first cell that did not evaluate to a number, a singular `Double` matrix for `lu` (written
 with `exact on`, it factors), the exact budgets, no convergence, a defective matrix.  `qr` now names a
@@ -55,8 +73,16 @@ constant stays a symbol in exact mode, so `qr`, `eigen`, `eig`, `jordan`, `svd`,
 `dlsim`, `dlyap`, `qp`, `lp`, an `ode` with a column of initial values and the rest of the numeric matrix functions
 came back as written where `exact off` answers.  They now answer as `exact off` does, with the note that the result
 is a decimal approximation.  `lu` and `chol` factor such a matrix **symbolically**, `π` kept on the page, as `det` and
-`inv` already did: `lu([[pi, 1], [1, 2]])` has `U = [[pi, 1], [0, 2 − 1/pi]]`.  A scalar argument holding a constant
-(`cdf(normal(0, 1), pi)`) still comes back as written; that is open.
+`inv` already did: `lu([[pi, 1], [1, 2]])` has `U = [[pi, 1], [0, 2 − 1/pi]]`.  **So does a scalar argument holding
+a constant**: a distribution's parameters and queries (`cdf(normal(0, 1), pi)`, `mean(normal(pi, 1))`, `draw`), the
+numeric arguments of `ttest`, `confint`, `bincounts` and their like, and a matrix scaled by `pi` (`eye(2) * pi`, the
+symbol kept in an exact matrix's cells).  `maximum`, `minimum`, `max`, `min` and `clamp` **select** the constant,
+comparing readings: `maximum(pi, 3)` is `pi`, `max([[pi, 1, 2]])` is `pi`.
+
+**An exact value shown as a decimal says so.**  A fraction or surd too long to print as one (more than twelve digits
+in a term) prints as a decimal, which read exactly like a floating-point answer; under it a note now says *shown as
+a decimal: an exact fraction of N digits, correct at least to the working precision*.  The printed value is
+unchanged.
 
 **Fixed: an assignment dropped the exact-mode notes its right-hand side gets at the prompt.**  Under `exact on`,
 `M := inv(A)` and `L, U, P := lu(A)` of a decimal `A` now carry the `rationalize` offer `inv(A)` and `lu(A)` carry, and

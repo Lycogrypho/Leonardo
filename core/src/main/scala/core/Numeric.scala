@@ -7,12 +7,11 @@ package core
  *  tests in particular, whose different range checks are exactly what F_0142 fell through.
  */
 
-/** An evaluated operand as a single real number, or `None`.
+/** An evaluated operand as a single real number, or `None`; a closed expression holding a named constant
+ *  is read as its `Double` (F_0408, [[realReading]]), as `exact off` reads it.
  *  @param r the evaluated operand
  *  @return the number */
-private[leonardo] def numberOf(r: Either[_Expression, _Value]): Option[Double] = r match
-  case Right(_Number(d)) => Some(d)
-  case _                 => None
+private[leonardo] def numberOf(r: Either[_Expression, _Value]): Option[Double] = realReading(r)
 
 /** `d` when it is finite, else `None`.
  *  @param d the value

@@ -21,7 +21,7 @@ case class _DistributionOf(kind: DistKind, args: List[_Expression]) extends _Exp
 
   override def eval(env: Environment): Either[_Expression, _Value] =
     val reduced = args.map(_.eval(env))
-    val numbers = reduced.collect { case Right(_Number(d)) => d }
+    val numbers = reduced.flatMap(realReading)   // a constant under `exact on` read as `exact off` does (F_0408)
     if numbers.size != args.size then Left(_DistributionOf(kind, reduced.map(_.toExpression)))
     else _Distribution.of(kind, numbers.toVector) match
       case Some(d) => Right(d)
@@ -94,7 +94,7 @@ case class _DistributionQuery(query: Query, dist: _Expression, args: List[_Expre
   private def evalNumeric(env: Environment): Either[_Expression, _Value] =
     val rd = dist.eval(env)
     val ra = args.map(_.eval(env))
-    val xs = ra.collect { case Right(_Number(d)) => d }
+    val xs = ra.flatMap(realReading)   // F_0408
     (rd, xs.size == args.size) match
       case (Right(d: _Distribution), true) =>
         val result = (query, xs) match
