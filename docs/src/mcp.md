@@ -77,7 +77,8 @@ assignments (`f := sin(x) + x`) are kept for later lines and every feature is re
 cover the commonest operations with checked arguments: `simplify`, `derive`, `integrate` (indefinite,
 or definite with both bounds), `solve` (which, unlike a bare `solve` line, does not bind the variable)
 and `limit`. `scala_value(line)` returns a line's result as Scala source constructing it, to paste into
-a program that depends on the library.
+a program that depends on the library, and `latex(line)` returns it as LaTeX source, without
+delimiters, to typeset in a reply or a document.
 
 **Resources.** `leonardo://grammar` is the [cheat sheet](cheatsheet.md), the whole grammar with
 examples, for the assistant to read before writing a line; `leonardo://session/script` is the
@@ -87,7 +88,8 @@ session's state as a replayable script, what `:save` writes.
 unknown call such as `sqrt(2)` (the grammar has no `sqrt`; it is `2^(1/2)` or `√2`) is reported
 rather than read as a product, and a first use of a name is announced. When the answer carries no
 note, a second part gives its [LaTeX](https://en.wikipedia.org/wiki/LaTeX); an answer with a note
-carries none, since a client showing the formula instead of the text would drop the note. A refusal
+carries none, since a client showing the formula instead of the text would drop the note; the
+`latex` tool gives the formula of any result, with or without a note. A refusal
 is an answer like any other — the call unevaluated and the reason — and an assistant should report it
 rather than compute the result itself:
 

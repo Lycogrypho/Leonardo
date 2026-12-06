@@ -204,3 +204,25 @@ class LatexModeTest extends AnyFlatSpec:
       case None    => fail("no LaTeX was recorded")
       case Some(l) => assert(l.contains("\\sin") && l.contains("\\theta"), s"unexpected rendering: $l")
   }
+
+  "lastResult" should "survive a note, which only the LaTeX channel gives way to (D_0008)" in
+  {
+    // An answer with an assumption note: the text carries prose the formula lacks, so no LaTeX
+    // (F_0020), but the value is still the answer and the MCP server and the site read it.
+    val s = session
+    s.execute("latex on")
+    val out = s.execute("limit(x/(x - a), x, 2)")
+    assert(out.contains("note:"))
+    assert(s.lastLatex.isEmpty)
+    s.lastResult match
+      case None    => fail("the answer with a note recorded no result")
+      case Some(e) => assert(e.freeVars.contains("a"), s"unexpected result: $e")
+  }
+
+  it should "be empty after a command that produced no expression" in
+  {
+    val s = session
+    s.execute("x + 1")
+    s.execute("precision 4")
+    assert(s.lastResult.isEmpty)
+  }

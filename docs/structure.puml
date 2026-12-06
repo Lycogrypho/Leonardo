@@ -2148,6 +2148,18 @@ package "optimize" <<Rectangle>> {
         MaxDerivativeFreeEvaluations (a count)
     }
 
+    class "Bayesian" <<utility>> [[optimization.html]] {
+        __ F_0331: UNCERTIFIED, library-only __
+        gpFitHyper(x, y, kernel, seed, env): the log
+          likelihood by pattern search, seeded starts
+        bayesianMinimize(f, lo, hi, evaluations, initial,
+          acquisition, seed, env): Either[_, BayesianMinimum]
+        ExpectedImprovement | LowerConfidenceBound(kappa)
+        Latin hypercube, unit cube, SplitMix64 seeds
+        MaxGpHyperWork, MaxBayesianEvaluations (measured)
+    }
+    "Bayesian" ..> "DerivativeFree" : the likelihood and the acquisition
+
     class "LeastSquares" <<utility>> [[optimization.html]] {
         lsqfit(r, params, p0, bounds, env)
         curveFit(model, t, tdata, ydata, params, p0, bounds, env)
@@ -2287,6 +2299,16 @@ package "statistics" <<Rectangle>> {
     }
     class "_Rls" <<case>> [[developer.html]]
     "_Rls" ..> "Rls"
+
+    class "GaussianProcess" <<utility>> [[optimization.html]] {
+        __ F_0331: library-only __
+        gpFit(x, y, kernel, hyper, env): Either[GpFailure, GpModel]
+        SquaredExponential | Matern32 | Matern52
+        outputs centred and scaled: variances relative
+        one Cholesky of K + s2 I, jitter relative to s2
+        predict: mean, latent variance; logMarginalLikelihood
+        MaxGpPoints (measured)
+    }
 
     class "_Test" <<case>> [[developer.html]] {
         + kind: TestKind   (ttest / confint / chisqtest)
@@ -2631,14 +2653,17 @@ package "tools" <<Rectangle>> {
 ' (the input grammar, which `:save` writes and the round-trip invariant re-parses).
 ' It sits ABOVE every domain, like `parser`, because a renderer that must match on
 ' `scalar.Sin` and `matrix._Matrix` cannot live in `core` -- which imports no domain.
-' Imports core + scalar + transform + matrix (the matrix edge is F_0039's: the norm and
-' product notation needs the nodes; acyclic, matrix imports nothing from latex).
+' Imports core + scalar + transform + matrix + equation + logic (the matrix edge is F_0039's:
+' the norm and product notation needs the nodes; equation and logic are D_0008's, for the
+' matrix operations, relations and connectives; acyclic, none of them imports latex).
+' Read by cli (latex on), by docs' lesson.math through Session.lastResult, and by the MCP server.
 package "latex" <<Rectangle>> {
     class "ToLatex" <<object>> [[repl.html]] {
         + apply(e: _Expression): String
         __ __
-        precedence: Grouped < AtSum < AtProduct
-                    < AtPower < Atomic
+        precedence: Grouped < AtIff < AtImplies < AtOr
+                    < AtXor < AtAnd < AtNot < AtRelation
+                    < AtSum < AtProduct < AtPower < Atomic
         Grouped = a slot LaTeX already delimits,
         so (a+b)/(c+d) -> \\frac{a + b}{c + d}
         Power reports below Atomic: x^{2}^{3}
@@ -2657,6 +2682,9 @@ package "latex" <<Rectangle>> {
 "ToLatex" ..> "Norm"           : \\lVert x \\rVert, its order a subscript
 "ToLatex" ..> "VectorProducts" : \\cdot, \\times, \\operatorname{tr}
 "ToLatex" ..> "NamedFunction"  : one rule for 41 function nodes
+"ToLatex" ..> "_MatrixOperation" : A \\cdot B, A^{T}, A^{-1}, \\det (D_0008)
+"ToLatex" ..> "_Comparison"    : = < \\le \\ge \\ne, == as \\stackrel{?}{=}
+"ToLatex" ..> "_Connective"    : \\lnot \\land \\oplus \\lor \\Rightarrow \\Leftrightarrow
 
 ' ===================================================
 ' PACKAGE: cli   (leaf - nothing imports it)
@@ -2694,6 +2722,15 @@ package "cli" <<Rectangle>> {
         re-parses to the same value (ConventionalTest)
         never what :save writes
     }
+
+    class "Display" <<utility>> [[repl.html]] {
+        __ F_0356: the display cluster, private[cli] __
+        Display(precision, symmetric, prettyOn)
+        + formatExpression / formatAfter / plain / truthCell
+        rebuilds the tree with rendered leaves (F_0035)
+        built per use by Session; :save never goes through it
+    }
+    "Display" ..> "Conventional" : pretty on
 
     class "Figure" <<data>> [[repl.html]] {
         __ F_0238: a figure as layers, before rendering __
@@ -2758,7 +2795,7 @@ package "cli" <<Rectangle>> {
 "Session" ..> "Substitute"  : resolves definitions
 "Session" ..> "SimplifyLogic" : simplify post-pass
 "Session" ..> "TruthTableLogic" : truth command
-"Session" ..> "Conventional" : pretty on -> answers and echoes
+"Session" ..> "Display"     : every answer and echo (F_0356)
 "Session" ..> "Figure"      : figurePlot reads drawing lines
 "Session" ..> "Svg"         : figure()
 "AsciiMath" ..> "Parser"    : ReservedWords whitelist
@@ -2770,7 +2807,8 @@ package "cli" <<Rectangle>> {
 package "mcp" <<Rectangle>> {
     class "Tools" <<utility>> [[mcp.html]] {
         __ each tool assembles ONE REPL line __
-        evaluate, simplify, derive, integrate, solve, limit, scala_value
+        evaluate, simplify, derive, integrate, solve, limit, scala_value, latex
+        scala_value / latex read Session.lastResult, notes or not
         + call(name, args, worker): ToolAnswer
     }
     class "SessionWorker" <<utility>> [[mcp.html]] {
@@ -2796,6 +2834,9 @@ package "mcp" <<Rectangle>> {
     "Tools" ..> "ToScala"             : scala_value
 }
 "SessionWorker" --> "Session"     : one per connection
+"Tools" ..> "ToLatex"             : latex (F_0410)
+"Bayesian" ..> "GaussianProcess"  : the surrogate (F_0331)
+"Bayesian" ..> "Sampling"         : SplitMix64 seeds
 
 legend right
   |=  Colour  |= Category |

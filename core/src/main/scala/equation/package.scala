@@ -17,4 +17,4 @@ package it.grypho.scala.leonardo
  *  Layering: `equation` imports `core.*`, `scalar.*`, and `matrix.*`.
  *  Nothing in those packages imports `equation`; `parser` and `cli` are the consumers.
  */
-package equation
+package object equation

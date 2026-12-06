@@ -271,7 +271,8 @@ More: [Logic](https://lycogrypho.github.io/Leonardo/logic.html).
 - `lsqfit`, [nonlinear least squares](https://en.wikipedia.org/wiki/Non-linear_least_squares) by [Levenberg–Marquardt](https://en.wikipedia.org/wiki/Levenberg%E2%80%93Marquardt_algorithm) that fits a model to data and answers only a certified, identifiable fit
 - `lp`, exact [linear programming](https://en.wikipedia.org/wiki/Linear_programming) over the rationals
 - `nlp`, constrained nonlinear programming by [SQP](https://en.wikipedia.org/wiki/Sequential_quadratic_programming) or an [augmented Lagrangian](https://en.wikipedia.org/wiki/Augmented_Lagrangian_method), answering a certified KKT point
-- `nsolve`, a root of a square nonlinear system by [Powell's dogleg](https://en.wikipedia.org/wiki/Powell%27s_dog_leg_method) trust region, certified equation by equation against its own terms.
+- `nsolve`, a root of a square nonlinear system by [Powell's dogleg](https://en.wikipedia.org/wiki/Powell%27s_dog_leg_method) trust region, certified equation by equation against its own terms
+- in the library, [Bayesian optimisation](https://en.wikipedia.org/wiki/Bayesian_optimization) over a [Gaussian-process](https://en.wikipedia.org/wiki/Gaussian_process) surrogate for an expensive black-box objective, its answer uncertified by type.
 
 More: [Optimization](https://lycogrypho.github.io/Leonardo/optimization.html).
 </details>
@@ -384,8 +385,8 @@ cs launch it.grypho:leonardo-repl_3:3.9.0 -M it.grypho.scala.leonardo.cli.repl
 The third artifact, `leonardo-mcp`, serves the REPL to an AI assistant over the Model Context
 Protocol, through standard input and output: it runs locally and opens no network connection. The
 assistant gets an `evaluate` tool for any REPL line, typed `simplify`, `derive`, `integrate`,
-`solve` and `limit` tools, `scala_value` for a result as Scala source, and the grammar as a
-resource. Each connection has its own session, and every request is bounded by a timeout.
+`solve` and `limit` tools, `scala_value` for a result as Scala source, `latex` for it as LaTeX
+source, and the grammar as a resource. Each connection has its own session, and every request is bounded by a timeout.
 
 With coursier, `latest.release` always starts the newest release:
 

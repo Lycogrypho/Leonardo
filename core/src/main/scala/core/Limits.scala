@@ -256,6 +256,26 @@ enum Limit(val default: Long):
    *  (5.6·10⁴).  Past it: a dense degree 16 (5.4·10⁷, 4.1 s on Node), 24 linear factors (1.5·10⁷, 1.7 s). */
   case MaxExactRootWork extends Limit(5000000)
 
+  /** Points a Gaussian process may be conditioned on (F_0331): each fit is one Cholesky factorisation,
+   *  `n³/3` multiply-adds, and `n²` covariances.  Measured (2026-12-06, two inputs): a fit on 1000 points
+   *  0.21–0.35 s on the JVM and 0.54–0.81 s on Node, on 500 points 0.05–0.28 s.  A hyperparameter search on
+   *  that many points is held by [[MaxGpHyperWork]] instead. */
+  case MaxGpPoints extends Limit(1000)
+
+  /** Work one hyperparameter search may spend (F_0331), in units of `n³/3 + 10·n²·(d + 1)` per likelihood
+   *  evaluation on `n` points of dimension `d` (the factorisation, and the covariances, whose exponentials
+   *  outweigh it at 50 points): the search's evaluation budget is this divided by that, shared by its
+   *  starts.  Measured (2026-12-06, two inputs): a search on 25–200 points 0.05–0.18 s on the JVM and
+   *  0.07–0.35 s on Node.  Past about 100 points a search spends the budget before it converges and keeps
+   *  the best point reached (an uncertified answer either way); a program with time raises this. */
+  case MaxGpHyperWork extends Limit(100000000)
+
+  /** Evaluations of the objective a Bayesian-optimisation run may make (F_0331); each one refits the
+   *  process on every point so far.  Measured (2026-12-06), the run's own work beside the evaluations: 50
+   *  evaluations 0.45 s on Node for two variables and 1.5 s for five (JVM 0.56 and 1.4 s); 100 took 2.3 and
+   *  4.3 s on Node, past the browser's budget. */
+  case MaxBayesianEvaluations extends Limit(50)
+
 
 /** The budgets an evaluation runs under (F_0124): each [[Limit]]'s default, unless overridden.
  *

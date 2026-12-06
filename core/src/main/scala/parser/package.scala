@@ -23,4 +23,4 @@ package it.grypho.scala.leonardo
  *  `matrix`, `equation`, `transform`, `ode`) and is itself imported only by
  *  the `cli` leaf package.
  */
-package parser
+package object parser

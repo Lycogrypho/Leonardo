@@ -28,6 +28,29 @@ the form `## <version>` or `## <version> - <date>` so the extractor finds it.
 *Gathered for the next release; set its version and date before tagging.  Its number is decided at
 release time from MiMa's report.*
 
+**LaTeX for matrix operations, relations and connectives.**  With `latex on` (and in `ToLatex`) a matrix
+sum, product, scaling, `transpose`, `inv` and `det` render as notation (`A \cdot B`, `A^{\mathsf{T}}`,
+`A^{-1}`, `\det`), the relations as `=`, `<`, `\le`, `\ge`, `\ne` and `==` as `\stackrel{?}{=}`, and the
+connectives as `\lnot`, `\land`, `\oplus`, `\lor`, `\Rightarrow`, `\Leftrightarrow` with the grammar's
+precedence; until now these fell back to `\mathrm{…}` of the printed text.  The documentation site
+typesets the answers of selected examples on the Calculus, Matrices and Control pages beside their
+transcripts, in the reader's browser.  `Session.lastResult` now holds an answer that carries a note too,
+as its documentation said (the MCP server's `scala_value` read nothing for such an answer).
+
+**Library-only: Gaussian-process regression and Bayesian optimisation.**  `statistics.gpFit(x, y, kernel,
+hyper, env)` conditions a Gaussian process (squared-exponential, Matérn 3/2 or 5/2, a length scale per
+input) on data and predicts a mean and a variance anywhere, by one Cholesky factorisation; its variances
+are relative to the data's, so the outputs' units do not matter.  `optimize.gpFitHyper` finds the
+hyperparameters by maximising the likelihood from seeded starts, and `optimize.bayesianMinimize(f, lo, hi,
+evaluations, initial, acquisition, seed, env)` minimises an expensive objective over a box with expected
+improvement or a lower confidence bound, seeded and deterministic.  Both searches are uncertified, and the
+answer's type, `BayesianMinimum`, says so.  Three new budgets: `MaxGpPoints`, `MaxGpHyperWork`,
+`MaxBayesianEvaluations`.  Additive.
+
+**MCP server: a `latex` tool.**  `latex(line)` runs one REPL line and answers its result as LaTeX source,
+without delimiters, the twin of `scala_value`.  Unlike the `LaTeX:` part the other tools add, it answers
+a result whose text carries a note too (a first use of a name, a decline reason).
+
 **Library-only, for a PID application**: relay autotuning (Åström–Hägglund).  `relayStep(e, state, d,
 hysteresis)` is one sample of a relay with hysteresis, state in and new state out; `relayAnalyze(t, y,
 d, hysteresis)` reads the recorded limit cycle as `Ku = 4d/(π·a)` and the period `Pu`, averaged over the

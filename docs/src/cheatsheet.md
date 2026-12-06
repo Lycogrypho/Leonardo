@@ -399,7 +399,10 @@ An answer that cannot be proved complete is not given: the call stays as written
 
 **Library API** only: `minimizeDerivativeFree(f, x0, lo, hi[, integer], method, env)` minimises a
 numeric callback by pattern search or Nelder–Mead and returns an `UncertifiedMinimum` (the type says
-it is not certified); `nsolve(f, jacobian, scale, x0, lo, hi, env)` is the callback form of `nsolve`.
+it is not certified); `nsolve(f, jacobian, scale, x0, lo, hi, env)` is the callback form of `nsolve`;
+`bayesianMinimize(f, lo, hi, evaluations, initial, acquisition, seed, env)` is Bayesian optimisation
+over a box (a `BayesianMinimum`, uncertified), and `statistics.gpFit` / `optimize.gpFitHyper` the
+Gaussian-process regression behind it.
 
 ---
 ## Calculus

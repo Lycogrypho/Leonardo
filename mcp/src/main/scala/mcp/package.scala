@@ -7,10 +7,12 @@ package it.grypho.scala.leonardo
  *  feature and the session's state, a few typed tools cover the commonest operations with a JSON
  *  schema that catches a wrong argument shape, and the grammar (the cheat sheet) and the session's
  *  `:save` script are served as resources.  `names` is forced on, since an unknown call is otherwise a
- *  silent product, and `latex` on, whose rendering travels as a second content part.  A request that
+ *  silent product, and `latex` on, whose rendering travels as a second content part when the answer
+ *  carries no note; the `latex` and `scala_value` tools answer a result as LaTeX or Scala source, notes
+ *  or not (F_0410).  A request that
  *  passes its wall-clock timeout is answered at once and its worker abandoned — nothing can interrupt a
  *  computation, its work budgets eventually stop it — the session continuing on a fresh worker restored
  *  from its script, and while four abandoned computations still run a request is refused (F_0312).  The
  *  official Java SDK carries the protocol, confined to this module.
  */
-package mcp
+package object mcp

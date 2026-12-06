@@ -34,6 +34,12 @@ import it.grypho.scala.leonardo.parser.Parser
 val env = new Environment()
 ```
 
+```scala mdoc:invisible
+// BUILD-TIME SCAFFOLDING: executes the REPL transcripts below, so they are the REPL's own output.
+import it.grypho.scala.leonardo.docs.Lesson
+val lesson = Lesson()
+```
+
 ## Constructing a matrix
 
 `_Matrix.ofRows` accepts row vectors as `Vector[_Expression]` varargs:
@@ -143,8 +149,13 @@ The reciprocal spellings `1 / A` and `M / N` (= `M · N⁻¹`) route through the
 `Inverse` node. Symbolic matrices up to 6×6 expand by
 [cofactors](https://en.wikipedia.org/wiki/Laplace_expansion) (determinant) and
 [adjugate](https://en.wikipedia.org/wiki/Adjugate_matrix)/det (inverse), so `det([[a, b], [c, d]])`
-is `a·d − b·c` with the letters free. Algorithm
-references:
+is `a·d − b·c` with the letters free. At the prompt, each answer typeset under the transcript:
+
+```scala mdoc:passthrough
+lesson.math("det([[a, b], [c, d]])", "inv([[a, b], [c, d]])")
+```
+
+Algorithm references:
 [LU decomposition](https://en.wikipedia.org/wiki/LU_decomposition),
 [Gauss–Jordan elimination](https://en.wikipedia.org/wiki/Gaussian_elimination#Gauss%E2%80%93Jordan_elimination).
 

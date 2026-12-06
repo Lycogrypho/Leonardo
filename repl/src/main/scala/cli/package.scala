@@ -14,4 +14,4 @@ package it.grypho.scala.leonardo
  *  Package layering: `cli` is the leaf of the dependency graph — it imports
  *  `core`, `scalar`, `matrix`, `equation`, and `parser`, and nothing imports it.
  */
-package cli
+package object cli

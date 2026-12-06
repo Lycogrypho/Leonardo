@@ -35,4 +35,4 @@ package it.grypho.scala.leonardo
  *  `MatSum` are read through the `core` shape traits, never by importing `matrix`; nothing imports `ode`
  *  except `parser` and `cli` (the leaf packages).
  */
-package ode
+package object ode

@@ -14,4 +14,4 @@ package it.grypho.scala.leonardo
  *  element-level arithmetic.  Nothing in `core` or `scalar` imports `matrix`;
  *  `equation` and `parser` are the next consumers up the stack.
  */
-package matrix
+package object matrix

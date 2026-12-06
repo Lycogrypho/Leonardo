@@ -529,6 +529,34 @@ evaluations against `Limit.MaxDerivativeFreeEvaluations` (an exhausted budget is
 the best point so far), and is not designed for a noisy objective, on which both methods may stop
 early.
 
+## Bayesian optimisation (uncertified)
+
+When each evaluation is the cost — a whole simulation per candidate — pattern search spends too many.
+`bayesianMinimize(f, lo, hi, evaluations, initial, acquisition, seed, env)`, for programs only, fits a
+[Gaussian process](https://en.wikipedia.org/wiki/Gaussian_process) to the points evaluated so far and
+spends each new evaluation where the process predicts most improvement
+([Bayesian optimisation](https://en.wikipedia.org/wiki/Bayesian_optimization)). The box must be
+finite; `initial` points come from a seeded Latin hypercube, and the acquisition is always named:
+`ExpectedImprovement`, or `LowerConfidenceBound(κ)`, which explores more as `κ` grows. The answer
+is a `BayesianMinimum` — the best point evaluated and every point and value of the run — uncertified by
+its type, as `minimizeDerivativeFree`'s is. On the Branin function it gets below `0.3980` (the minimum
+is `0.397887`) in 40 evaluations, where pattern search needs 65 to do as well.
+
+The run is **deterministic**: every random choice comes from the library's own generator and the seed,
+so the same call gives the same run every time, and the same initial design on the JVM and in the
+browser; after it the two platforms' `exp` and `log` may steer the runs slightly apart. It works in the box
+scaled to the unit cube, so rescaling a variable rescales the run, and a non-finite value of `f` stays in
+the history while the surrogate sees the worst finite value instead. Each step refits the process, so
+the run is held to `Limit.MaxBayesianEvaluations` (50 by default: about half a second of the run's own
+work in a browser for two variables and 1.5 s for five, beside the evaluations themselves).
+
+The process is available on its own, in `statistics`: `gpFit(x, y, kernel, hyper, env)` conditions a
+process with the squared-exponential or a Matérn (3/2, 5/2) kernel on data and predicts a mean and a
+variance anywhere, by one Cholesky factorisation, never an inverse. Its variances are relative to the
+data's own, so the units of the outputs do not matter, and `gpFitHyper` (in `optimize`) finds the
+length scales and variances by maximising the likelihood from a few seeded starts — a local search on a
+function that is not convex, so also uncertified.
+
 ## Raising a cap
 
 Every solver here stops at a budget — a dimension, an iteration count, a coefficient's size —

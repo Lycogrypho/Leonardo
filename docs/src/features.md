@@ -330,7 +330,9 @@ Discretisation `c2d`/`d2c` always names its method ([`Zoh`](https://en.wikipedia
   other package's budgets: series orders, `tabulate`/`sum` lengths, exact factorials, truth
   tables, matrix sizes, simulation and sampling lengths. The one exception, for programs only, is
   `minimizeDerivativeFree` over a Scala callback (pattern search or Nelder–Mead), whose answer is
-  an `UncertifiedMinimum` by type. See [Optimization](optimization.md).
+  an `UncertifiedMinimum` by type, and `bayesianMinimize`, Bayesian optimisation over a Gaussian-process
+  surrogate for an objective whose evaluations are the cost, seeded and deterministic. See
+  [Optimization](optimization.md).
 
 - **Probability**: Distributions are first-class values — `normal(0, 1)`, `binomial(10, 0.3)`,
   `poisson(4)`, `geometric(0.2)`, `hypergeometric(20, 7, 12)`, `fdist(3, 10)` and friends bind

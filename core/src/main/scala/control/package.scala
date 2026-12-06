@@ -42,4 +42,4 @@ package it.grypho.scala.leonardo
  *  leaf, like `cli`, so nothing imports it back — which is what keeps the `statistics` edge
  *  acyclic.
  */
-package control
+package object control

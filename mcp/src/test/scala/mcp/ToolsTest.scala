@@ -62,6 +62,28 @@ class ToolsTest extends AnyFlatSpec:
     assert(call(worker(), "scala_value", "line" -> "precision 6").isError)
   }
 
+  "latex" should "return the LaTeX source of the line's result, with no delimiters (F_0410)" in {
+    val r = call(worker(), "latex", "line" -> "derive(sin(t)/t, t)")
+    assert(!r.isError && r.text.contains("\\frac") && r.text.contains("\\cos"), r.text)
+    assert(!r.text.startsWith("$") && r.latex.isEmpty, r.toString)
+  }
+
+  it should "answer a result whose text carries a note, which the evaluate part drops" in {
+    val w = worker()
+    // a first use of `a` and `b` adds the names note, so `evaluate` sends no LaTeX part (F_0020)
+    assert(call(w, "evaluate", "line" -> "(a + b)/2").latex.isEmpty)
+    val r = call(worker(), "latex", "line" -> "(a + b)/2")
+    assert(!r.isError && r.text == "\\frac{a + b}{2.0}", r.text)
+  }
+
+  it should "answer what the emitter can render and refuse only a line with no expression" in {
+    val w = worker()
+    assert(!call(w, "latex", "line" -> "x == 1").isError)
+    val none = call(w, "latex", "line" -> "precision 6")
+    assert(none.isError && none.text.contains("no expression"), none.text)
+    assert(Tools.all.exists(_.name == "latex"))
+  }
+
   "every tool" should "name its required parameters" in {
     for t <- Tools.all do
       assert(t.params.exists(_.required), t.name)

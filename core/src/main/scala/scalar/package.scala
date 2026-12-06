@@ -8,4 +8,4 @@ package it.grypho.scala.leonardo
  *  imported here.  Downstream packages (`matrix`, `equation`, `transform`, `ode`,
  *  `parser`, `cli`) import `scalar`.
  */
-package scalar
+package object scalar

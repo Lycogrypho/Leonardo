@@ -156,6 +156,12 @@ The tiers behind it, each tried only when the earlier ones decline:
 rational function is decomposed over the rationals first, with radicals kept as exact square
 roots; where that declines (a cubic factor with no rational root, say) the `Double` tier answers.
 
+At the prompt, with each answer typeset under the transcript:
+
+```scala mdoc:passthrough
+lesson.math("integral(x*exp(x), x)", "integral(1/(x^2 + 1), x)", "integral(x^3*(1 + x^2)^(1/2), x)")
+```
+
 Non-linear **u-substitution** closes `∫ f(g(x))·g'(x) dx`: the engine tries candidate inner
 functions `g`, divides the integrand by `g'`, and integrates in `g` only when the quotient is free
 of `x`.
@@ -283,12 +289,18 @@ logarithm). A `sum` with a symbolic bound is closed first, so the limit of a
 lesson.show("limit(sin(x)/x, x, 0)", "limit((1 + 2/x)^x, x, inf)", "limit(n/2^n, n, inf)", "limit(((x + h)^2 - x^2)/h, h, 0)", "limit(sum(k, k, 1, n)/n^2, n, inf)", "limit(1/x, x, 0, +)")
 ```
 
-With a free parameter the answer is generic, and the REPL notes what it assumed. At a jump the
-two-sided limit declines while each side answers; where only a complex principal value exists
-(`ln(x)` at `-1`) that is the answer:
+With a free parameter the answer is generic, and the REPL notes what it assumed (the formula
+under the transcript is the same answer typeset, as the browser REPL shows it with `latex on`):
 
 ```scala mdoc:passthrough
-lesson.show("limit(x/(x - a), x, 2)", "limit(floor(x), x, 2)", "limit(floor(x), x, 2, -)", "limit(ln(x), x, -1)")
+lesson.math("limit(x/(x - a), x, 2)")
+```
+
+At a jump the two-sided limit declines while each side answers; where only a complex principal
+value exists (`ln(x)` at `-1`) that is the answer:
+
+```scala mdoc:passthrough
+lesson.show("limit(floor(x), x, 2)", "limit(floor(x), x, 2, -)", "limit(ln(x), x, -1)")
 ```
 
 The numeric tiers sample at least six decades beyond the smallest and largest scales written in
@@ -308,7 +320,7 @@ variable stays free in the result, so the polynomial composes with `derive`, `in
 rest:
 
 ```scala mdoc:passthrough
-lesson.show("maclaurin(exp(x), x, 4)", "maclaurin(sin(x)/x, x, 6)", "taylor(ln(x), x, 1, 3)", "derive(maclaurin(sin(x), x, 5), x)")
+lesson.math("maclaurin(exp(x), x, 4)", "maclaurin(sin(x)/x, x, 6)", "taylor(ln(x), x, 1, 3)", "derive(maclaurin(sin(x), x, 5), x)")
 ```
 
 A pole or a logarithm of zero at the centre has no Taylor series, and the call declines with a

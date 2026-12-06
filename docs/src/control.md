@@ -30,6 +30,12 @@ val z   = _Variable("z")
 def tf(src: String): _Expression = Parser.parse(src).get
 ```
 
+```scala mdoc:invisible
+// BUILD-TIME SCAFFOLDING: executes the REPL transcripts below, so they are the REPL's own output.
+import it.grypho.scala.leonardo.docs.Lesson
+val lesson = Lesson()
+```
+
 ## Why there is no carrier
 
 The argument for a dedicated type is real: it would let the frequency variable be implicit and
@@ -66,6 +72,12 @@ parallel(tf("1/(s+1)"), tf("1/(s+2)"), s).toString
 
 ```scala mdoc
 feedback(tf("1/(s*(s+2))"), _Number(1), s).toString
+```
+
+The same loop at the prompt, with the answer typeset under the transcript:
+
+```scala mdoc:passthrough
+lesson.math("feedback(1/(s*(s + 2)), 1, s)")
 ```
 
 **The sign convention is stated because it cannot be inferred.** Negative feedback is the

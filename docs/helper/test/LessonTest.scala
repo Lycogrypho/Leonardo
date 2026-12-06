@@ -155,3 +155,39 @@ class LessonTest extends AnyFlatSpec with Matchers:
     for i <- 1 to 1200 do lesson.render(Seq(s"name_this_a_rather_long_identifier_$i := $i"))
     lesson.runLink shouldBe None
   }
+
+  // --- D_0008: math ---------------------------------------------------------------------------
+
+  "mathPage" should "keep the transcript and typeset the computed answer beside it" in {
+    val out = Lesson().mathPage(Seq("derive(sin(x), x)"))
+    out should include("> derive(sin(x), x)")
+    out should include("cos(x)")
+    // The formula is ToLatex of the RESULT, so the macro is there and not the input's derive.
+    out should include("""<div class="leonardo-math" data-latex="\cos""")
+    out.indexOf("<div class=") should be > out.lastIndexOf("```")
+  }
+
+  it should "print the loader once per page" in {
+    val lesson = Lesson()
+    val first  = lesson.mathPage(Seq("1/x"))
+    val second = lesson.mathPage(Seq("1/y"))
+    first should include(Lesson.MathLiveUrl + "mathlive.min.js")
+    first should startWith("<link")
+    second should not include "mathlive.min.js"
+  }
+
+  it should "escape the source for the attribute" in {
+    Lesson.attribute("""a<b & "c" 'd'>""") shouldBe "a&lt;b &amp; &quot;c&quot; &#39;d&#39;&gt;"
+    Lesson().mathPage(Seq("x < 1")) should include("""data-latex="x &lt; 1.0"""")
+  }
+
+  it should "typeset an answer that carries a note, since the text is shown too" in {
+    // `names on` notes a first-seen name, which clears lastLatex (F_0020); the formula must stay.
+    val out = Lesson().mathPage(Seq("names on", "a + b"))
+    out should include("note")
+    out should include("""data-latex="a + b"""")
+  }
+
+  it should "add no block for a line that produced no expression" in {
+    Lesson().mathPage(Seq("precision 4")) should not include "<div class="
+  }

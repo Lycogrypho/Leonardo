@@ -27,4 +27,4 @@ package it.grypho.scala.leonardo
  *  Layering: `logic` imports `core.*` only.  Nothing in `core`/`scalar`/`matrix`/
  *  `equation` imports `logic`; `parser` and `cli` are the consumers.
  */
-package logic
+package object logic

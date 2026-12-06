@@ -193,13 +193,44 @@ class ToLatexTest extends AnyFlatSpec:
     assert(tex("[[1, 2]]^2") == "\\begin{pmatrix} 1.0 & 2.0 \\end{pmatrix}^{2.0}")
   }
 
-  "a matrix OPERATION" should "still fall back, and that is the current boundary" in
+  "a matrix OPERATION" should "render as the scalar operation does (D_0008)" in
   {
-    // `2*[[1,2]]` is not a Product: the parser dispatches structurally on matrix-shaped
-    // operands, so it builds MatScale -- a `matrix` node with no rule yet. Pinned so the
-    // boundary is visible rather than discovered, and so step 3 has a failing case to fix.
-    val out = tex("2*[[1, 2]]")
-    assert(out.startsWith("\\mathrm{"), s"expected the fallback for MatScale, got: $out")
+    // `2*[[1,2]]` is not a Product: the parser dispatches structurally on matrix-shaped operands,
+    // so it builds MatScale.  It fell back to \mathrm{...} until D_0008.
+    assert(tex("2*[[1, 2]]") == "2.0 \\begin{pmatrix} 1.0 & 2.0 \\end{pmatrix}")
+    assert(tex("[[a]] + [[b]]") == "\\begin{pmatrix} a \\end{pmatrix} + \\begin{pmatrix} b \\end{pmatrix}")
+    assert(tex("[[a]] - [[b]]") == "\\begin{pmatrix} a \\end{pmatrix} - \\begin{pmatrix} b \\end{pmatrix}")
+    assert(tex("[[a]] * [[b]]") == "\\begin{pmatrix} a \\end{pmatrix} \\cdot \\begin{pmatrix} b \\end{pmatrix}")
+    assert(tex("transpose(A)") == "A^{\\mathsf{T}}")
+    assert(tex("inv(A)") == "A^{-1}")
+    assert(tex("inv(A + B)") == "\\left(A + B\\right)^{-1}")
+    assert(tex("det([[a, b], [c, d]])") == "\\det\\left(\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}\\right)")
+  }
+
+  "a relation" should "render with its own symbol, sides unbracketed up to a sum (D_0008)" in
+  {
+    assert(tex("x + 1 = 2") == "x + 1.0 = 2.0")
+    assert(tex("x <= 2") == "x \\le 2.0")
+    assert(tex("x >= 2") == "x \\ge 2.0")
+    assert(tex("x != 2") == "x \\ne 2.0")
+    assert(tex("x < y") == "x < y")
+    assert(tex("a == b") == "a \\stackrel{?}{=} b", "== is a test, not an equation")
+    assert(tex("(x = 1)/2") == "\\frac{x = 1.0}{2.0}", "a delimited slot needs no bracket")
+  }
+
+  "a connective" should "render at the grammar's precedence (D_0008)" in
+  {
+    assert(tex("a and not b") == "a \\land \\lnot b")
+    assert(tex("x < 2 or x > 3") == "x < 2.0 \\lor x > 3.0")
+    assert(tex("(a or b) and c") == "\\left(a \\lor b\\right) \\land c")
+    assert(tex("a or b and c") == "a \\lor b \\land c")
+    assert(tex("a and (b and c)") == "a \\land \\left(b \\land c\\right)", "the tree's right fold is kept")
+    assert(tex("a implies b implies c") == "a \\Rightarrow b \\Rightarrow c")
+    assert(tex("(a implies b) implies c") == "\\left(a \\Rightarrow b\\right) \\Rightarrow c")
+    assert(tex("a xor b") == "a \\oplus b")
+    assert(tex("(a iff b) iff c") == "\\left(a \\Leftrightarrow b\\right) \\Leftrightarrow c")
+    assert(tex("not (x > 0)") == "\\lnot \\left(x > 0.0\\right)")
+    assert(tex("not (a and b)") == "\\lnot \\left(a \\land b\\right)")
   }
 
   // ── step 3: the binder rules ──────────────────────────────────────────────────
@@ -410,7 +441,8 @@ class ToLatexTest extends AnyFlatSpec:
     "derive(sin(x)^2, x)", "integral(1/x, x)", "limit(sin(x)/x, x, 0)",
     "laplace(t^2, t, s)", "solve(x^2 - 4 > 0, x)", "[[1, 2], [3, 4]]",
     "det([[a, b], [c, d]])", "a and not b", "x < 2 or x > 3",
-    "normal(0, 1)", "fib(10)", "0xFF + 1", "sqrtish123 * x"
+    "normal(0, 1)", "fib(10)", "0xFF + 1", "sqrtish123 * x",
+    "transpose([[a, b]]) * inv([[c]])", "a == b", "not (x <= 1) iff y", "(a xor b) implies c"
   )
 
   /** Whether `open`/`close` nest correctly: never negative, and zero at the end. */

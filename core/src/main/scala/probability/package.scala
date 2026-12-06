@@ -32,4 +32,4 @@ package it.grypho.scala.leonardo
  *  maximal-length binary sequence identification uses as an input, lives beside it because it
  *  is the other seeded sequence a simulation asks for.
  */
-package probability
+package object probability

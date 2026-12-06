@@ -35,4 +35,4 @@ package it.grypho.scala.leonardo
  *  Layering: `transform` imports `core.*` and `scalar.*`; nothing in those packages
  *  imports `transform`.  The `parser` package is the consumer.
  */
-package transform
+package object transform

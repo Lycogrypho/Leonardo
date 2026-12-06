@@ -4,7 +4,10 @@ package latex
 import core.*
 import scalar.*
 import transform.*
-import matrix.{_Norm, NormOrder, _Dot, _Cross, _Trace, _Size, _SizeAlong, _Rationalize}
+import matrix.{_Norm, NormOrder, _Dot, _Cross, _Trace, _Size, _SizeAlong, _Rationalize,
+               MatSum, MatProduct, MatScale, Transpose, Inverse, Determinant}
+import equation.{_Equation, _EqualityCheck, _Comparison, CompareOp}
+import logic.{And, Or, Not, Implies, Xor, Iff}
 
 /** Renders an expression as LaTeX source (issue F_0016).
  *
@@ -37,10 +40,21 @@ object ToLatex:
    *  come out as `\frac{a + b}{c + d}` with **both** pairs of parentheses gone.
    */
   private val Grouped   = 0
-  private val AtSum     = 1
-  private val AtProduct = 2
-  private val AtPower   = 3
-  private val Atomic    = 4
+  // D_0008: the connectives and the relations sit BELOW a sum, loosest first, the grammar's own order
+  // (`iff` < `implies` < `or` < `xor` < `and` < `not` < a relation), so `x + 1 < 2` needs no bracket and
+  // `(a or b) and c` keeps its one.  `Grouped` stays the lowest, so a relation in a delimited slot is
+  // never bracketed.
+  private val AtIff      = 1
+  private val AtImplies  = 2
+  private val AtOr       = 3
+  private val AtXor      = 4
+  private val AtAnd      = 5
+  private val AtNot      = 6
+  private val AtRelation = 7
+  private val AtSum     = 8
+  private val AtProduct = 9
+  private val AtPower   = 10
+  private val Atomic    = 11
 
   /** Renders `e` for a slot needing at least `min`, bracketing only when it falls short. */
   private def at(e: _Expression, min: Int): String =
@@ -277,6 +291,41 @@ object ToLatex:
     case _Size(m)          => (s"\\operatorname{size}\\left(${at(m, Grouped)}\\right)", Atomic)
     case _SizeAlong(m, k)  => (s"\\operatorname{size}\\left(${at(m, Grouped)}, ${at(k, Grouped)}\\right)", Atomic)
 
+    // ── D_0008: the matrix operations, the relations and the connectives ─────────────────────
+    //
+    // The parser builds MatSum/MatProduct/MatScale on matrix-shaped operands where it would build
+    // Sum/Product otherwise, so they render exactly as the scalar nodes do (the subtraction and the
+    // coefficient rules included) through a display-only scalar node.
+    case MatSum(a, b)      => render(Sum(a, b))
+    case MatScale(k, m)    => render(Product(k, m))
+    case MatProduct(a, b)  => (s"${at(a, AtProduct)} \\cdot ${at(b, AtProduct)}", AtProduct)
+    case Transpose(m)      => (s"${at(m, Atomic)}^{\\mathsf{T}}", AtPower)
+    case Inverse(m)        => (s"${at(m, Atomic)}^{-1}", AtPower)
+    case Determinant(m)    => (s"\\det\\left(${at(m, Grouped)}\\right)", Atomic)
+
+    // A relation's sides are sums at most; `==` is a TEST, not an equation, and says so.
+    case _Equation(l, r)      => (s"${at(l, AtSum)} = ${at(r, AtSum)}", AtRelation)
+    case _EqualityCheck(l, r) => (s"${at(l, AtSum)} \\stackrel{?}{=} ${at(r, AtSum)}", AtRelation)
+    case _Comparison(l, op, r) =>
+      val sym = op match
+        case CompareOp.Lt => "<"
+        case CompareOp.Gt => ">"
+        case CompareOp.Le => "\\le"
+        case CompareOp.Ge => "\\ge"
+        case CompareOp.Ne => "\\ne"
+      (s"${at(l, AtSum)} $sym ${at(r, AtSum)}", AtRelation)
+
+    // The connectives at the grammar's precedence: `and`, `xor`, `or` fold left, so a right operand of
+    // their own level is bracketed (the tree says so); `implies` folds right; `iff` does not chain, so
+    // both sides of one are bracketed at its level.  A relation under `not` is bracketed although the
+    // grammar would not need it, since `\lnot x > 0` reads as `(\lnot x) > 0` (the F_0327 rule).
+    case Not(a)        => (s"\\lnot ${at(a, AtSum)}", AtNot)
+    case And(a, b)     => (s"${at(a, AtAnd)} \\land ${at(b, AtAnd + 1)}", AtAnd)
+    case Xor(a, b)     => (s"${at(a, AtXor)} \\oplus ${at(b, AtXor + 1)}", AtXor)
+    case Or(a, b)      => (s"${at(a, AtOr)} \\lor ${at(b, AtOr + 1)}", AtOr)
+    case Implies(a, b) => (s"${at(a, AtImplies + 1)} \\Rightarrow ${at(b, AtImplies)}", AtImplies)
+    case Iff(a, b)     => (s"${at(a, AtIff + 1)} \\Leftrightarrow ${at(b, AtIff + 1)}", AtIff)
+
     // Every other named function: LaTeX's own operator where one exists, upright otherwise.
     case f: NamedFunction =>
       val args = f.children.map(at(_, Grouped)).mkString(", ")
@@ -463,6 +512,9 @@ object ToLatex:
     def unapply(e: _Expression): Option[_Expression] = e match
       case Product(_Number(-1.0), b)       => Some(b)
       case Product(n: _Number, b) if n.d < 0 => Some(Product(_Number(-n.d), b))
+      // A matrix difference is `MatSum(a, MatScale(-1, b))` (D_0008), the parser's `mkNeg` on a matrix.
+      case MatScale(_Number(-1.0), b)       => Some(b)
+      case MatScale(n: _Number, b) if n.d < 0 => Some(MatScale(_Number(-n.d), b))
       case n: _Number if n.d < 0           => Some(_Number(-n.d))
       // An exact negative TERM negates exactly — no demotion — so `x - 1/3` renders
       // `x - \frac{1}{3}`, not `x + -\frac{1}{3}` (F_0206).

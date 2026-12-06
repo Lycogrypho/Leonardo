@@ -55,9 +55,10 @@ val MaxPrbsOrder: Int = 20
  *  BigCrush, needs no per-platform code, and is exact on Scala.js, which emulates `Long` exactly.
  *  **Never `scala.util.Random`**: a platform generator compiles on both platforms and diverges at
  *  run time, the `DoubleRender` rule.  The output for `(seed, i)` is a pure function of both, so
- *  a stream needs no state to continue: the `i`-th value is computed directly.
+ *  a stream needs no state to continue: the `i`-th value is computed directly.  `private[leonardo]` since
+ *  F_0331, whose Bayesian optimisation seeds its design and restarts from it.
  */
-private[probability] object SplitMix64:
+private[leonardo] object SplitMix64:
   /** The counter's increment, `2⁶⁴/φ` rounded to odd. */
   val Golden: Long = 0x9E3779B97F4A7C15L
 

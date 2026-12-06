@@ -117,8 +117,21 @@ object Tools:
     Vector(ToolParam("line", "one REPL line that produces an expression")),
     args => arg(args, "line"))
 
+  /** `latex(line)`: the line's result as LaTeX source (F_0410), the twin of [[scalaValue]].
+   *
+   *  The other tools add a `LaTeX:` part only when the session offers one, and the session withholds it
+   *  whenever the answer carries a note (F_0020, a rule for a consumer that shows the formula *instead of*
+   *  the text).  This tool asks for the formula itself, so it is rendered from `Session.lastResult` with or
+   *  without a note; the text and its notes are `evaluate`'s.  The source is raw, with no delimiters, and a
+   *  node the emitter has no notation for comes back as `\mathrm{…}` rather than refused. */
+  val latexValue: ToolDef = ToolDef("latex",
+    "Runs one REPL line like `evaluate` and returns its result as LaTeX source in math mode, without " +
+    "delimiters, to typeset in a reply or a document. The text answer and its notes are `evaluate`'s.",
+    Vector(ToolParam("line", "one REPL line that produces an expression")),
+    args => arg(args, "line"))
+
   /** Every tool, in the order a client lists them. */
-  val all: Vector[ToolDef] = Vector(evaluate, simplify, derive, integrate, solve, limit, scalaValue)
+  val all: Vector[ToolDef] = Vector(evaluate, simplify, derive, integrate, solve, limit, scalaValue, latexValue)
 
   /** Calls a tool on the worker's session.
    *  @param name   the tool
@@ -135,6 +148,11 @@ object Tools:
           case Right((_, Some(result))) => ToScala(result) match
             case Right(src) => ToolAnswer(s"${ToScala.Import}\n\n$src", None, isError = false)
             case Left(what) => ToolAnswer(s"the result holds $what, which has no Scala source form", None, isError = true)
+      case Right(line) if name == latexValue.name =>
+        worker.run(s => (s.execute(line), s.lastResult)) match
+          case Left(why)                 => ToolAnswer(why, None, isError = true)
+          case Right((text, None))       => ToolAnswer(s"the line produced no expression: $text", None, isError = true)
+          case Right((_, Some(result))) => ToolAnswer(latex.ToLatex(result), None, isError = false)
       case Right(line) =>
         worker.run(s => (s.execute(line), s.lastLatex)) match
           case Left(why)          => ToolAnswer(why, None, isError = true)

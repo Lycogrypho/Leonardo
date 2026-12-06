@@ -84,6 +84,31 @@ final class Lesson(pageDir: String = "", outputRoot: java.nio.file.Path = Lesson
    */
   def figure(file: String, lines: String*): Unit = println(figureMarkup(file, lines))
 
+  /** Executes `lines` like [[show]], and under the transcript typesets each answer that is an expression
+   *  (D_0008, the owner's choice of the vendored MathLive).
+   *
+   *  **Beside the text, never instead of it** (F_0031): the transcript is what a reader retypes, so it stays,
+   *  and the formula is `latex.ToLatex` of the session's own result -- what was computed, never an idealised
+   *  form.  It reads `Session.lastResult` rather than `lastLatex`, which a note clears (F_0020's rule binds a
+   *  consumer that shows the formula in place of the text, which this one does not).  The first call on a
+   *  page also prints the loader, so a page without formulas loads nothing.  Without JavaScript a formula's
+   *  block stays empty and the transcript above it is the answer.
+   *
+   *  @param lines the commands, exactly as a reader would type them at the prompt
+   */
+  def math(lines: String*): Unit = println(mathPage(lines))
+
+  /** Whether this page has printed the MathLive loader yet. */
+  private var loaderPrinted = false
+
+  /** What [[math]] prints: the loader the first time, the transcript, a block per formula, the run link. */
+  private[docs] def mathPage(lines: Seq[String]): String =
+    val runs = lines.map(line => (line, answerOf(line), session.lastResult.map(latex.ToLatex(_))))
+    val block = (("```text" +: runs.flatMap((line, answer, _) => s"> $line" +: answer)) :+ "```").mkString("\n")
+    val formulas = runs.flatMap(_._3).map(tex => s"""<div class="leonardo-math" data-latex="${Lesson.attribute(tex)}"></div>""")
+    val loader = if loaderPrinted then Nil else { loaderPrinted = true; List(Lesson.MathLoader) }
+    (loader ++ (block +: formulas) ++ runLink.toList).mkString("\n\n")
+
   /** What [[figure]] prints, having written the file. */
   private[docs] def figureMarkup(file: String, lines: Seq[String]): String =
     session.figure(lines*) match
@@ -188,6 +213,33 @@ object Lesson:
   /** Where mdoc writes the site (`mdocOut` in `build.sbt`), relative to the build's directory:
    *  [[Lesson.figure]]'s images go beside the pages there. */
   val DefaultOutput: java.nio.file.Path = java.nio.file.Paths.get("target", "mdoc")
+
+  /** Where the vendored MathLive is published (D_0008): `/app`'s copy, absolute for the reason [[AppUrl]] is,
+   *  so the site and the browser REPL typeset with one file. */
+  val MathLiveUrl: String = AppUrl + "vendor/mathlive/"
+
+  /** What [[Lesson.math]] prints once per page: MathLive's stylesheets, the script, deferred, and one line
+   *  typesetting every `.leonardo-math` block from its `data-latex` once the page has parsed.  Raw HTML, which
+   *  kramdown passes through untouched; a failure leaves the block empty rather than the page broken. */
+  val MathLoader: String =
+    s"""<link rel="stylesheet" href="${MathLiveUrl}mathlive-static.css">
+       |<link rel="stylesheet" href="${MathLiveUrl}mathlive-fonts.css">
+       |<style>.leonardo-math { margin: 0.5em 0 1em; overflow-x: auto; }</style>
+       |<script defer src="${MathLiveUrl}mathlive.min.js"></script>
+       |<script>document.addEventListener("DOMContentLoaded", function () { if (!window.MathLive) return; document.querySelectorAll(".leonardo-math").forEach(function (e) { try { e.innerHTML = window.MathLive.convertLatexToMarkup(e.getAttribute("data-latex")); } catch (x) {} }); });</script>""".stripMargin
+
+  /** `s` escaped for a double-quoted HTML attribute.
+   *  @param s the text
+   *  @return the escaped text */
+  def attribute(s: String): String =
+    s.flatMap {
+      case '&'  => "&amp;"
+      case '<'  => "&lt;"
+      case '>'  => "&gt;"
+      case '"'  => "&quot;"
+      case '\'' => "&#39;"
+      case c    => c.toString
+    }
 
   /** The label of [[Lesson.prepare]]'s link: it opens an exercise rather than replaying a block. */
   val ExerciseLabel: String = "open this exercise"

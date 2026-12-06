@@ -7,4 +7,4 @@ package it.grypho.scala.leonardo
  *  (`scalar`, `matrix`, `equation`, `transform`, `ode`, `parser`, `cli`) import
  *  `core` — never the reverse.
  */
-package core
+package object core

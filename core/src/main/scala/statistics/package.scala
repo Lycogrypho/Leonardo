@@ -27,4 +27,4 @@ package it.grypho.scala.leonardo
  *  they go through the exact tier's `exactSqrt` at the working precision, which is the same
  *  contract every other irrational result in the library has.
  */
-package statistics
+package object statistics
