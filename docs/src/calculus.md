@@ -156,10 +156,11 @@ The tiers behind it, each tried only when the earlier ones decline:
 rational function is decomposed over the rationals first, with radicals kept as exact square
 roots; where that declines (a cubic factor with no rational root, say) the `Double` tier answers.
 
-At the prompt, with each answer typeset under the transcript:
+At the prompt under `exact on`, with each answer typeset under the transcript (the same
+integrals in a default session answer with decimal constants):
 
 ```scala mdoc:passthrough
-lesson.math("integral(x*exp(x), x)", "integral(1/(x^2 + 1), x)", "integral(x^3*(1 + x^2)^(1/2), x)")
+lesson.math("exact on", "integral(x*exp(x), x)", "integral(1/(x^2 + 1), x)", "integral(x^3*(1 + x^2)^(1/2), x)", "exact off")
 ```
 
 Non-linear **u-substitution** closes `∫ f(g(x))·g'(x) dx`: the engine tries candidate inner

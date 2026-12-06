@@ -25,6 +25,13 @@ class ToLatexTest extends AnyFlatSpec:
     assert(r.successful, s"parse failed for \"$input\": $r")
     ToLatex(r.get)
 
+  "an exact negative coefficient" should "read as a subtraction, exactly (F_0412)" in
+  {
+    val half = _Rational.of(-1, 2).getOrElse(fail("no rational"))
+    assert(ToLatex(scalar.Sum(_Variable("x"), scalar.Product(half, _Variable("y")))) == "x - \\frac{1}{2} \\cdot y")
+    assert(ToLatex(scalar.Product(half, _Variable("y"))) == "-\\frac{1}{2} \\cdot y")
+  }
+
   // ── the worked examples: brackets that must vanish ────────────────────────────────
 
   "a fraction" should "swallow the parentheses of both of its arguments" in

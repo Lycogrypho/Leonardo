@@ -504,17 +504,19 @@ object ToLatex:
   /** Matches the AST's spellings of a negated term, answering its positive counterpart.
    *
    *  Display-only arithmetic: the rebuilt positive node exists just long enough to be
-   *  rendered, never stored.  An **exact** negative coefficient is deliberately not matched
-   *  beyond the bare `-1` (which needs no rebuild): negating it here would demote it to a
-   *  `Double` for display, and an exact value must never be shown through a demotion.
+   *  rendered, never stored.  An **exact** negative coefficient is negated by `_Rational.negate`,
+   *  which is exact (F_0412: it was matched only at the bare `-1`, on the belief that negating
+   *  it would demote it, and `x - 1/2*y` typeset as `x + \left(-\frac{1}{2}\right) \cdot y`).
    */
   private object Negated:
     def unapply(e: _Expression): Option[_Expression] = e match
       case Product(_Number(-1.0), b)       => Some(b)
       case Product(n: _Number, b) if n.d < 0 => Some(Product(_Number(-n.d), b))
       // A matrix difference is `MatSum(a, MatScale(-1, b))` (D_0008), the parser's `mkNeg` on a matrix.
+      case Product(r: _Rational, b) if r.signum < 0 => Some(Product(r.negate, b))
       case MatScale(_Number(-1.0), b)       => Some(b)
       case MatScale(n: _Number, b) if n.d < 0 => Some(MatScale(_Number(-n.d), b))
+      case MatScale(r: _Rational, b) if r.signum < 0 => Some(MatScale(r.negate, b))
       case n: _Number if n.d < 0           => Some(_Number(-n.d))
       // An exact negative TERM negates exactly — no demotion — so `x - 1/3` renders
       // `x - \frac{1}{3}`, not `x + -\frac{1}{3}` (F_0206).

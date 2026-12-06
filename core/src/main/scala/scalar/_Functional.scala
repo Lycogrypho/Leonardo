@@ -73,7 +73,9 @@ case class _Integral(e: _Expression, v: _Variable) extends _Functional:
   override def eval(env: Environment): Either[_Expression, _Value] =
     // The tier by V3 (F_0171), as `_Derivative` takes it: the integrand and the bound values of
     // its free names.
-    val antiderivative = integrateInTier(e, v, _Rational.containsExactIn(e, env))
+    // The answer tidied by the F_0292 pass, as `_Derivative`'s is (F_0412): the substitution tiers
+    // leave `(x^2)^1` and `1/2*(u/(5/2))`.  Only this answer, not `integrate` itself.
+    val antiderivative = simplifyAlgebraic(integrateInTier(e, v, _Rational.containsExactIn(e, env)))
     // integrate returns this same _Integral node when no rule applies. Re-evaluating
     // it would call integrate on the identical node forever, so stay symbolic instead
     // (mirrors _Derivative.eval's termination guard).

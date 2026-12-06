@@ -43,6 +43,25 @@ class IntegralFormsTest extends AnyFlatSpec:
     case _: _Number => true
     case other      => other.children.exists(hasDouble)
 
+  "the integral node" should "answer its antiderivative tidied, in both modes (F_0412)" in {
+    val source = "x^3*(1 + x^2)^(1/2)"
+    Seq(false, true).foreach { exact =>
+      val raw = integrate(parse(source, exact), _Variable("x"))
+      val tidy = parse(s"integral($source, x)", exact).eval(new Environment()) match
+        case Left(e)  => e
+        case Right(v) => fail(s"$v")
+      val text = tidy.toString
+      assert("\\^\\s*1(\\.0)?\\)".r.findFirstIn(text).isEmpty, s"a power of one survives: $text")
+      assert("/\\s*\\(?(5/2|3/2|2\\.5|1\\.5)".r.findFirstIn(text).isEmpty, s"a quotient by a number survives: $text")
+      assert(hasDouble(tidy) != exact, s"the tier moved: $text")
+      Seq(0.3, 0.55, 0.8, 1.7).foreach[Unit] { x =>
+        val (a, b) = (valueAt(tidy, "x", x), valueAt(raw, "x", x))
+        assert(math.abs(a - b) <= 1e-12 * math.max(1.0, math.abs(b)), s"$text at $x: $a, the raw answer $b")
+        ()
+      }
+    }
+  }
+
   private val forms = Seq(
     "1/(7*x^(1/2))", "2*x*x^(1/2)", "1/x^(3/2)", "1/x^(1/2)", "(x^2 - 2*x + 2)^2",
     "exp(-x)*sin(x)", "exp(x/2)*cos(2*x)", "3*exp(2*x + 1)*sin(3*x - 1)",

@@ -296,7 +296,8 @@ class ReplSessionTest extends AnyFlatSpec:
     // constant w.r.t. x (which gave q := 0.0 before the fix). Stored raw and late-bound.
     assert(s.execute("q := derive(p, x)") == "q := derive(p, x)")
     // evaluating q reduces the derivative: d/dx(2x^2 + 3x + 4) = 4x + 3
-    assert(s.execute("q") == "((2.0 * (2.0 * x)) + 3.0)")
+    // (the numbers of 2*(2*x) fold into one coefficient since F_0412)
+    assert(s.execute("q") == "((4.0 * x) + 3.0)")
     s.execute("x := 1")
     assert(s.execute("q") == "7.0")
   }

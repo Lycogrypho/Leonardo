@@ -128,8 +128,41 @@ private def algebraic(e: _Expression)(using t: Tier): _Expression =
     case s: Sum   =>
       val terms = flatSum(s).map(algTerm)
       collected(terms).fold(inner)(sumOf)
-    case Ratio(n, d) if dependsOnAny(d) => cancelled(n, d).getOrElse(inner)
+    case Ratio(n, d) if dependsOnAny(d) =>
+      val c = cancelled(n, d).getOrElse(inner)
+      folded(c).getOrElse(c)
+    case _: Product | _: Ratio => folded(inner).getOrElse(inner)
     case other    => other
+
+/** A product or quotient with its numeric factors folded into one coefficient (F_0412): `1/2*(u/(5/2))`
+ *  is `1/5*u`, `(3*u)/6` is `0.5*u`.  `None` unless at least two numbers met, so a lone `x/2` or `2*x`
+ *  keeps its form, and never across a zero divisor or an operation the exact budget declines. */
+private def folded(e: _Expression)(using t: Tier): Option[_Expression] =
+  /** The numbers of `e`'s product-and-quotient spine (a divisor's inverted later) and what is left. */
+  def split(x: _Expression): (List[(_Value, Boolean)], Option[_Expression]) = x match
+    case Product(a, b) =>
+      val ((ca, ra), (cb, rb)) = (split(a), split(b))
+      (ca ++ cb, (ra, rb) match
+        case (Some(l), Some(r)) => Some(Product(l, r))
+        case (l, r)             => l.orElse(r))
+    case Ratio(a, b) =>
+      val ((ca, ra), (cb, rb)) = (split(a), split(b))
+      (ca ++ cb.map((v, inv) => (v, !inv)), rb.fold(ra)(r => Some(Ratio(ra.getOrElse(t.n(1)), r))))
+    case v @ (_: _Number | _: _Rational) => (List((v.asInstanceOf[_Value], false)), None)
+    case other                         => (Nil, Some(other))
+  val (numbers, rest) = split(e)
+  val divisorZero = numbers.exists((v, inv) => inv && isZeroLiteral(v))
+  Option.when(numbers.size >= 2 && !divisorZero) {
+    numbers.foldLeft(Option(t.n(1))) { case (acc, (v, inv)) =>
+      acc.flatMap(a => (if inv then Ratio(a, v) else Product(a, v)).eval(EmptyEnv).toOption)
+    }
+  }.flatten.map { c =>
+    rest match
+      case None                                     => c
+      case Some(r) if isOneLiteral(c)               => r
+      case Some(Ratio(one, r)) if isOneLiteral(one) => Ratio(c, r)
+      case Some(r)                                  => Product(c, r)
+  }
 
 /** Whether `d` carries a factor worth cancelling: anything but a number. */
 private def dependsOnAny(d: _Expression): Boolean = d match

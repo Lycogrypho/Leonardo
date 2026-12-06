@@ -39,6 +39,22 @@ class SimplifyAlgebraTest extends AnyFlatSpec:
     assert(simplifyAlgebraic(p("(x*y)/x")) == _Variable("y"))
   }
 
+  "a number times a quotient by a number" should "fold into one coefficient, in the input's tier (F_0412)" in {
+    simplifyAlgebraic(p("1/2*(u/(5/2))", exact = true)) match
+      case Product(c: _Rational, _Variable("u")) => assert(c.toString == "1/5")
+      case other                                => fail(s"$other")
+    simplifyAlgebraic(p("0.5*(u/2.5)")) match
+      case Product(_Number(c), _Variable("u")) => assert(math.abs(c - 0.2) < 1e-15)
+      case other                              => fail(s"$other")
+    assert(simplifyAlgebraic(p("(3*u)/6")) == Product(_Number(0.5), _Variable("u")))
+    assert(simplifyAlgebraic(p("-(2*u)")).toString == "(-2.0 * u)")
+    // a lone number is nothing combined, and a zero divisor is never folded into a product
+    Seq("x/2", "2*x", "2*x/0").foreach { s =>
+      val e = p(s)
+      assert(simplifyAlgebraic(e) eq e, s)
+    }
+  }
+
   "an expression with nothing to combine" should "keep its form" in {
     val e = p("x*y + z")
     assert(simplifyAlgebraic(e) eq e)

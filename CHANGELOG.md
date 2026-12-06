@@ -47,6 +47,12 @@ improvement or a lower confidence bound, seeded and deterministic.  Both searche
 answer's type, `BayesianMinimum`, says so.  Three new budgets: `MaxGpPoints`, `MaxGpHyperWork`,
 `MaxBayesianEvaluations`.  Additive.
 
+**Tidier antiderivatives.**  An `integral(f, x)` answer goes through the same tidying pass as a `derive`
+answer: like terms collected, common factors cancelled, and the numbers of a product or quotient folded into
+one coefficient, so `integral(x^3*(1 + x^2)^(1/2), x)` no longer carries `(x^2)^1` or `1/2*(…/(5/2))`; the
+value is unchanged.  `simplify` folds such numbers too.  In LaTeX an exact negative coefficient reads as a
+subtraction (`x - \frac{1}{2} \cdot y`), no longer as `+ \left(-\frac{1}{2}\right)`.
+
 **MCP server: a `latex` tool.**  `latex(line)` runs one REPL line and answers its result as LaTeX source,
 without delimiters, the twin of `scala_value`.  Unlike the `LaTeX:` part the other tools add, it answers
 a result whose text carries a note too (a first use of a name, a decline reason).
