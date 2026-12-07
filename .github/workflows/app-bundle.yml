@@ -47,7 +47,7 @@ jobs:
         # `sbt app` is the single definition of what the app is (D_0026), shared with
         # pages.yml and release.yml -- so a downloaded bundle, the live /app and a release
         # asset are the same files by construction rather than by three copies staying in step.
-        run: sbt app
+        run: sbt --server app   # --server: see ci.yml (F_0355)
 
       - name: Upload the bundle
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

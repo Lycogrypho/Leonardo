@@ -58,7 +58,12 @@ jobs:
         #
         # Node is required for the Scala.js run and the runner image already provides it, so
         # there is no setup step -- if that ever changes, this is the job that goes red first.
-        run: sbt test
+        #
+        # `--server` on EVERY sbt call in the workflows (F_0355): on an sbt 2 build the runner
+        # otherwise starts a background server that later steps reuse, with the FIRST step's
+        # environment -- and several commands go in ONE quoted string, since sbt 2 refuses
+        # `sbt a b` ("Expected whitespace character").
+        run: sbt --server test
 
       - name: Browser front end
         # The `web` project is deliberately NOT in the root aggregate -- linking a bundle on
@@ -93,7 +98,7 @@ jobs:
         # reading the size from the assembly makes this echo double as proof that the
         # directory the three routes copy was actually built.
         run: |
-          sbt web/test app
+          sbt --server "web/test; app"
           node .github/scripts/check-web-app.js
           bundle=web/target/app/main.js
           echo "leonardo: $(stat -c%s "$bundle") raw / $(gzip -c "$bundle" | wc -c) gzipped"
@@ -139,17 +144,17 @@ jobs:
         # transcript helper is documentation machinery, so it is outside the root aggregate like
         # `web` and `tools`, and an unnamed suite is one nothing runs. It is cheap and it guards
         # the property the course rests on -- that a transcript is executed rather than typed.
-        run: sbt checks tools/test docs/test
+        run: sbt --server "checks; tools/test; docs/test"
 
       - name: Binary compatibility
         # Checks the three published modules against the `mimaBaseline` in build.sbt (issue 2.9).
         # `versionScheme := early-semver` promises that a patch release stays binary-compatible;
         # this is what enforces it. An intended break is declared in `mimaBinaryIssueFilters`
         # with a comment, so the diff shows the decision rather than hiding it.
-        run: sbt mimaReportBinaryIssues
+        run: sbt --server mimaReportBinaryIssues
 
       - name: Scaladoc
         # `doc`, not `unidoc`: this is the per-module API that `packageDoc` publishes as the
         # -javadoc.jar, so a release cannot fail on a documentation error that CI never saw.
         # The full site (unidoc + mdoc + PlantUML) is built by pages.yml instead.
-        run: sbt doc
+        run: sbt --server doc

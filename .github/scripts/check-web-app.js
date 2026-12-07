@@ -20,25 +20,11 @@
 const fs = require('fs');
 const vm = require('vm');
 
-// The Scala version is NOT spelled here (F_0023): the build output directory is named after
-// it, so a literal path puts the version in a file Scala Steward's bump branch would have to
-// edit -- harmless in a script, refused outright in a workflow, and one rule is cheaper to
-// keep than a per-file exception. CheckScalaVersion enforces it.
-//
-// Several scala-* directories means a stale target beside a fresh one, and silently driving
-// the wrong bundle is worse than saying so -- `sbt clean` is the remedy the message names.
-function bundlePath() {
-  const root = 'web/target';
-  const found = fs.readdirSync(root)
-    .filter(d => d.startsWith('scala-'))
-    .map(d => `${root}/${d}/leonardo-web-opt/main.js`)
-    .filter(p => fs.existsSync(p));
-  if (found.length === 1) return found[0];
-  if (found.length === 0) throw new Error('no linked bundle under ' + root + '; run `sbt app`');
-  throw new Error('several linked bundles, so the current one would be a guess; run `sbt clean`:\n  ' + found.join('\n  '));
-}
-
-const path = bundlePath();
+// The bundle `sbt app` assembled, which IS the file a browser downloads: a fixed path the build
+// defines (F_0355), so neither the Scala version (F_0023) nor sbt's output layout is spelled here.
+// It read the linker's own output under web/target/scala-*/ until sbt 2 moved every target.
+const path = 'web/target/app/main.js';
+if (!fs.existsSync(path)) throw new Error('no assembled bundle at ' + path + '; run `sbt app`');
 vm.runInThisContext(fs.readFileSync(path, 'utf8'));
 
 // A bare identifier, never globalThis.leonardoStart -- see the note above. `typeof` is the one

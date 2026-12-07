@@ -1824,8 +1824,25 @@ assert(math.abs(result - expected) < 1e-4)
 
 ## Build system
 
-The project uses SBT 1.13.1.  The version number is derived from git tags via
+The project uses sbt 2.1.2 (since F_0355; it was 1.13.1 before), so the build files compile as
+Scala 3 and every plugin is its `_sbt2_3` artifact.  The version number is derived from git tags via
 `sbt-dynver` — do not hardcode it.
+
+Four sbt 2 behaviours shape the build and the workflows:
+
+- **`%%` reads the project's platform**, so a Scala.js project resolves `_sjs1_3` with it; the
+  `%%%` of sbt-platform-deps is gone.
+- **Every project's output goes under the root's `target/out/<platform>/scala-<version>/<name>`**,
+  so two projects may not share a name (the aggregate is `leonardo-root`, beside core's
+  `Leonardo`), and every path something outside sbt reads is spelled from the project's base
+  directory instead: `web/target/app`, `target/scala-<version>/api`, the MCP jar under
+  `mcp/target/scala-<version>/`.
+- **A bare setting in `build.sbt` reaches every subproject**, so a task meant for one project is
+  set in that project's settings (`checkPomIsolation` on `root`), and a side-effecting task is
+  `Def.uncached`.
+- **The runner talks to a background server by default**, so every workflow calls
+  `sbt --server`, each call its own sbt as before, and several commands go in one quoted
+  string (`sbt --server "web/test; app"`); `sbt a b` is refused.
 
 Key build file sections:
 
@@ -1864,7 +1881,7 @@ on request.  The same release job also builds `mcp/assembly` and attaches the MC
 runnable `leonardo-mcp-<version>.jar` beside the zip, so every Release carries two assets.  **One task, three consumers**, differing only in *which* build a reader can
 obtain — the live one, a tagged one, or any commit — never in what the app is.
 
-`ci.yml` runs `sbt web/test app` on every push, so the task all three depend on is covered by
+`ci.yml` runs `sbt --server "web/test; app"` on every push, so the task all three depend on is covered by
 the ordinary build rather than first exercised at a deploy, a tag or a manual dispatch.  The layout used to exist **only** as four `cp` lines inside
 `pages.yml`, which made obtaining the app a matter of reading a workflow and repeating it by
 hand — and left no way for a change in one to reach the other.

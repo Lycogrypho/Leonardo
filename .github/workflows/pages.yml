@@ -78,7 +78,7 @@ jobs:
         #                  produces NOTHING at target/scala-<version>/api, which is the path
         #                  the assemble step below copies. It would also drop `cli` from the
         #                  API.  (The version is deliberately not spelled here -- see below.)
-        run: sbt "docs/mdoc; unidoc; injectApiStyles"
+        run: sbt --server "docs/mdoc; unidoc; injectApiStyles"   # --server: see ci.yml (F_0355)
 
       # ── Browser REPL (the /app subfolder, F_0003 phase 4) ──────────────────
       - name: Assemble the browser REPL
@@ -92,7 +92,7 @@ jobs:
         # above does not reach it -- the `app` alias is that qualification. fullLinkJS rather
         # than fastLinkJS because this is what ships -- 3.46 MB against fastLink's ~20 MB, and
         # the gzipped figure is what a reader pays.
-        run: sbt app
+        run: sbt --server app
 
       # ── Jekyll prose site (Just the Docs over docs/src) ──────────────────────
       - name: Set up Ruby
