@@ -10,9 +10,10 @@
 // runs; `tools.OsvQuery` turns each path into a coordinate.
 lazy val osvClasspath = taskKey[File]("Writes the meta-build's classpath, one jar per line, to target/osv/plugin-classpath.txt.")
 
-osvClasspath := {
+osvClasspath := Def.uncached {
+  given xsbti.FileConverter = fileConverter.value
   val out  = baseDirectory.value.getParentFile / "target" / "osv" / "plugin-classpath.txt"
-  val jars = (Compile / dependencyClasspath).value.files.filter(_.getName.endsWith(".jar")).map(_.getAbsolutePath).distinct
+  val jars = (Compile / dependencyClasspath).value.files.map(_.toFile).filter(_.getName.endsWith(".jar")).map(_.getAbsolutePath).distinct
   IO.writeLines(out, jars)
   streams.value.log.info(s"${jars.size} jars written to $out")
   out

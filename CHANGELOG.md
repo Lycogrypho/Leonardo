@@ -123,6 +123,10 @@ replays a script.
 expansion's power cap) of a square matrix of at most six rows, the cells expanded; a negative power stays unevaluated,
 written `inv(A)^n` instead.
 
+**Built with sbt 2.**  The build moved from sbt 1.13 to 2.1; the published artifacts are unchanged (the generated
+POMs are identical, MiMa still checks against 3.9.0), so nothing changes for a consumer.  A contributor needs an sbt
+launcher that runs sbt 2 (any recent one does).
+
 ## 3.9.0 — 2026-12-01
 
 A minor release: a third published module, the MCP server, and a JDK 25 floor for every module — a

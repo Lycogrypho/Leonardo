@@ -62,10 +62,15 @@ jobs:
         # The suite runs before publishing, not after: a release to Central is IRREVOCABLE --
         # a version number can never be reused or replaced, only superseded. This is the last
         # point at which a bad build is still free to discard.
-        run: sbt test
+        #
+        # `--server` (F_0355), and here it is load-bearing: on an sbt 2 build the runner otherwise
+        # leaves a server running after this step, and `ci-release` below would run in it with THIS
+        # step's environment -- without the signing key and the Central credentials its own `env:`
+        # supplies.  Each call is its own sbt, as on sbt 1.
+        run: sbt --server test
 
       - name: Publish
-        run: sbt ci-release
+        run: sbt --server ci-release
         env:
           # PGP_SECRET      base64 of the ARMORED private key:
           #                   gpg --armor --export-secret-keys <KEYID>   then base64 it
@@ -168,7 +173,7 @@ jobs:
           VERSION: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          sbt app mcp/assembly
+          sbt --server "app; mcp/assembly"
           cp -r web/target/app "leonardo-app-$VERSION"
           zip -r -q "leonardo-app-$VERSION.zip" "leonardo-app-$VERSION"
           cp mcp/target/scala-*/"leonardo-mcp-$VERSION.jar" .

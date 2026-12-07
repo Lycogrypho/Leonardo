@@ -19,7 +19,7 @@ ThisBuild / dynverVTagPrefix := false
 // must match the LICENSE file exactly; changing one without the other is how a project ends
 // up claiming two different licences in two places.
 ThisBuild / licenses := Seq(
-  "Apache-2.0" -> url("https://www.apache.org/licenses/LICENSE-2.0")
+  "Apache-2.0" -> uri("https://www.apache.org/licenses/LICENSE-2.0")
 )
 
 // Declares how to read this project's version numbers, and it reaches the published POM.
@@ -36,14 +36,14 @@ ThisBuild / versionScheme := Some("early-semver")
 // `description` are per-project and would move into each module's settings.
 ThisBuild / organization     := "it.grypho"
 ThisBuild / organizationName := "Grypho"
-ThisBuild / homepage         := Some(url("https://lycogrypho.github.io/Leonardo/"))
+ThisBuild / homepage         := Some(uri("https://lycogrypho.github.io/Leonardo/"))
 ThisBuild / description :=
   "A Scala 3 symbolic mathematics library and Computer Algebra System: parsing, " +
   "simplification, calculus, linear algebra, equations, logic, probability and statistics."
 
 ThisBuild / scmInfo := Some(
   ScmInfo(
-    url("https://github.com/Lycogrypho/Leonardo"),
+    uri("https://github.com/Lycogrypho/Leonardo"),
     "scm:git:https://github.com/Lycogrypho/Leonardo.git",
     Some("scm:git:git@github.com:Lycogrypho/Leonardo.git")
   )
@@ -54,7 +54,7 @@ ThisBuild / developers := List(
     id    = "Lycogrypho",
     name  = "Cosimo Attanasi",
     email = "c.attanasi@grypho.it",
-    url   = url("https://github.com/Lycogrypho")
+    url   = uri("https://github.com/Lycogrypho")
   )
 )
 
@@ -129,6 +129,12 @@ lazy val puml     = taskKey[Unit]("Regenerate docs/src/structure.svg from docs/s
 // files already containing "custom.css" are skipped.
 lazy val injectApiStyles = taskKey[Unit]("Inject custom CSS into generated scaladoc HTML pages")
 
+// The output paths something OUTSIDE sbt reads (the workflows, check-web-app.js) are spelled from a
+// project's base directory, never from `target` (F_0355): sbt 2 writes every project's target under
+// the root's target/out/<platform>/scala-<version>/<name>, so a `target`-relative path would move
+// with each sbt layout change and every workflow would have to follow it.
+def apiDirOf(root: File, scalaVersion: String): File = root / "target" / s"scala-$scalaVersion" / "api"
+
 // ── Module layout (issue 5.2 phase 1.1) ───────────────────────────────────────
 // `core` is the library and publishes as `it.grypho:leonardo_3`; `replModule` is the
 // interactive REPL and the only thing that needs JLine. Splitting them means a library
@@ -156,7 +162,11 @@ lazy val root = (project in file("."))
   // below, since they compile the same shared sources as their JVM twins.
   .aggregate(core.jvm, core.js, replModule.jvm, replModule.js, mcp)
   .settings(
-    name           := "Leonardo",
+    // NOT "Leonardo", which is core's name (F_0355): sbt 2 writes each project's output under
+    // target/out/<platform>/scala-<version>/<normalised name>, so two projects named alike share an
+    // output directory and the build refuses to load.  The aggregate's name reaches nothing else --
+    // unidoc's title is the explicit `-project` below.
+    name           := "leonardo-root",
     // Nothing to publish from the aggregate: the artifacts are core's and replModule's. An
     // aggregate that publishes would ship an empty jar under a third coordinate.
     publish / skip := true,
@@ -171,12 +181,12 @@ lazy val root = (project in file("."))
     ivyConfigurations += PlantUML,
     libraryDependencies += "net.sourceforge.plantuml" % "plantuml" % "1.2026.10" % PlantUML,
 
-    puml := {
+    puml := Def.uncached {
       import scala.sys.process._
       val log = streams.value.log
       val jar = update.value
         .select(configurationFilter("plantuml"))
-        .find(_.getName startsWith "plantuml")
+        .find(_.getName.startsWith("plantuml"))
         .getOrElse(sys.error("plantuml JAR not resolved — run `sbt update` first"))
       val src      = (baseDirectory.value / "docs" / "structure.puml").getAbsolutePath
       val out      = (baseDirectory.value / "docs" / "src").getAbsolutePath
@@ -242,7 +252,7 @@ lazy val root = (project in file("."))
     // publishes as the -javadoc.jar. Attaching the static site there would bundle the whole
     // prose site into the published artifact.
     ScalaUnidoc / unidoc / scalacOptions ++= Seq(
-      "-siteroot",        (target.value / "mdoc").getAbsolutePath,
+      "-siteroot",        (baseDirectory.value / "target" / "mdoc").getAbsolutePath,
       "-project",         "Leonardo",
       "-project-version", version.value,
       // Banner.svg, matching the Jekyll sidebar (`logo:` in docs/_config.yml), so the two
@@ -253,25 +263,26 @@ lazy val root = (project in file("."))
       "-project-logo",    (baseDirectory.value / "docs" / "src" / "Banner.svg").getAbsolutePath
     ),
 
-    // unidoc defaults to target/scala-3.3.9rn/unidoc. Redirect it to the `api` directory the
-    // Pages workflow copies and `injectApiStyles` patches, so the split changes no path
-    // outside this file.
-    ScalaUnidoc / unidoc / target := target.value / s"scala-${scalaVersion.value}" / "api",
+    // unidoc defaults to a directory under the project's target. Redirect it to the `api` directory
+    // the Pages workflow copies and `injectApiStyles` patches, so the split changes no path
+    // outside this file.  Spelled from the BASE directory, not `target`, since sbt 2 moved every
+    // project's target under target/out/... (F_0355): the path the workflow reads stays the build's.
+    ScalaUnidoc / unidoc / target := apiDirOf(baseDirectory.value, scalaVersion.value),
 
     // core.js is excluded: it compiles the SAME shared sources as core.jvm, so including it
     // would feed unidoc two copies of every class and duplicate the whole API reference.
     ScalaUnidoc / unidoc / unidocProjectFilter := inProjects(core.jvm, replModule.jvm),
 
     // ── Custom CSS injection ───────────────────────────────────────────────────
-    injectApiStyles := {
+    injectApiStyles := Def.uncached {
       val log    = streams.value.log
-      val apiDir = target.value / s"scala-${scalaVersion.value}" / "api"
+      val apiDir = apiDirOf(baseDirectory.value, scalaVersion.value)
       val source = baseDirectory.value / "docs" / "src" / "_assets" / "styles" / "custom.css"
       if (!apiDir.exists || !source.exists) {
         log.warn(s"injectApiStyles: skipping — apiDir or source missing")
       } else {
         IO.copyFile(source, apiDir / "styles" / "custom.css")
-        val htmlFiles = (apiDir ** "*.html").get.filter(_.isFile)
+        val htmlFiles = (apiDir ** "*.html").get().filter(_.isFile)
         var count = 0
         htmlFiles.foreach { f =>
           val html = IO.read(f)
@@ -285,6 +296,16 @@ lazy val root = (project in file("."))
         }
         log.info(s"Custom CSS injected into $count scaladoc HTML pages")
       }
+    },
+
+    // The isolation rule (see `checkPomIsolation` at the end of this file).
+    checkPomIsolation := Def.uncached {
+      val conv      = fileConverter.value
+      val forbidden = Seq("modelcontextprotocol", "jackson", "reactor", "slf4j", "networknt")
+      val poms      = Seq((core.jvm / makePom).value, (replModule.jvm / makePom).value).map(conv.toPath(_).toFile)
+      val found = for { pom <- poms; word <- forbidden if IO.read(pom).contains(word) } yield s"${pom.getName}: $word"
+      if (found.nonEmpty) sys.error(s"the MCP server's stack leaked into a published POM: ${found.mkString(", ")}")
+      streams.value.log.info(s"POM isolation: ${poms.map(_.getName).mkString(", ")} name none of ${forbidden.mkString(", ")}")
     }
   )
 
@@ -310,9 +331,9 @@ lazy val core = crossProject(JVMPlatform, JSPlatform)
     name             := "Leonardo",
     idePackagePrefix := Some("it.grypho.scala.leonardo"),
 
-    libraryDependencies += "org.scala-lang.modules" %%% "scala-parser-combinators" % "2.5.0",
-    libraryDependencies += "org.typelevel"          %%% "spire"                    % "0.18.0",
-    libraryDependencies += "org.scalatest"          %%% "scalatest"                % "3.2.20" % Test
+    libraryDependencies += "org.scala-lang.modules" %% "scala-parser-combinators" % "2.5.0",
+    libraryDependencies += "org.typelevel"          %% "spire"                    % "0.18.0",
+    libraryDependencies += "org.scalatest"          %% "scalatest"                % "3.2.20" % Test
   )
   .jvmSettings(
     // Platform sources live beside the shared tree rather than under it, because CrossType.Pure
@@ -362,9 +383,10 @@ lazy val core = crossProject(JVMPlatform, JSPlatform)
 // is ever truly abandoned, the handful of `Real` sources can be vendored in under Apache-2.0
 // with the MIT notice preserved and recorded in NOTICE. Do not plan on upgrades.
 //
-// Note the `%%%` above rather than `%%`: in a crossProject that resolves `spire_3` for the JVM
-// and `spire_sjs1_3` for Scala.js. Both exist at 0.18.0 -- verified on Central before the
-// cross-build was attempted, since a missing JS artifact would have sunk it.
+// `%%` resolves `spire_3` for the JVM and `spire_sjs1_3` for Scala.js: since sbt 2 (F_0355) the
+// operator reads the project's `platform`, which sbt-scalajs sets, so the `%%%` of sbt-platform-deps
+// is gone.  Both artifacts exist at 0.18.0 -- verified on Central before the cross-build was
+// attempted, since a missing JS artifact would have sunk it.
 
 // ── mdoc lives in its own project, and MUST NOT be enabled on root ─────────────
 // MdocPlugin adds `org.scalameta:mdoc` to the enabled project's libraryDependencies, and
@@ -379,8 +401,10 @@ lazy val core = crossProject(JVMPlatform, JSPlatform)
 // A separate project is the actual answer -- it is also what mdoc's own documentation
 // recommends -- and `publish / skip` keeps it out of Central entirely.
 //
-// Base directory `docs/` only so the project has one. `target` is redirected under the root's
-// target/ so that no build output is written inside the directory Jekyll publishes from.
+// Base directory `docs/` only so the project has one.  Its build output lands under the root's
+// target/out/ (sbt 2's layout), so nothing is written inside docs/, where Jekyll runs.  Until F_0355
+// `target` was redirected to target/docs-project for that reason; sbt 2 refuses to cache a task whose
+// outputs lie outside its output directory, and its default already serves the purpose.
 //
 // It DOES compile a little Scala since D_0003: the lesson transcript helper. Both source roots
 // are REDIRECTED to docs/helper rather than appended to, and that is load-bearing -- mdoc copies
@@ -423,8 +447,6 @@ lazy val docs = (project in file("docs"))
     // Publishes nothing, so there is no baseline to compare against (see root).
     mimaPreviousArtifacts := Set.empty,
     mimaFailOnNoPrevious  := false,
-
-    target := (ThisBuild / baseDirectory).value / "target" / "docs-project",
 
     // See the note above: REDIRECTED, never appended -- the defaults live under mdocIn.
     Compile / scalaSource := baseDirectory.value / "helper" / "scala",
@@ -496,7 +518,7 @@ lazy val replModule = crossProject(JVMPlatform, JSPlatform)
     name             := "leonardo-repl",
     idePackagePrefix := Some("it.grypho.scala.leonardo"),
 
-    libraryDependencies += "org.scalatest" %%% "scalatest" % "3.2.20" % Test
+    libraryDependencies += "org.scalatest" %% "scalatest" % "3.2.20" % Test
   )
   .jvmSettings(
     Compile / unmanagedSourceDirectories += baseDirectory.value.getParentFile / "jvm-src" / "main" / "scala",
@@ -598,6 +620,7 @@ lazy val mcp = (project in file("mcp"))
     // ToScala's round trip (Decision D): the corpus is rendered by the compiled main code and written as
     // a TEST SOURCE, so the compiler checks every rendering and the suite checks it equals the original.
     Test / sourceGenerators += Def.task {
+      given xsbti.FileConverter = fileConverter.value
       val out = (Test / sourceManaged).value / "mcp" / "GeneratedRoundTrip.scala"
       val sheet = (ThisBuild / baseDirectory).value / "docs" / "src" / "cheatsheet.md"
       (Compile / runner).value.run("it.grypho.scala.leonardo.mcp.ScalaRoundTrip",
@@ -613,6 +636,10 @@ lazy val mcp = (project in file("mcp"))
     // CONCATENATED, never deduplicated -- one lost provider file and the server fails at start-up.
     // The licence and notice files of the bundled libraries are kept beside each other.
     assembly / assemblyJarName := s"leonardo-mcp-${version.value}.jar",
+    // mcp/target/scala-<version>/, where release.yml's glob finds it -- from the base directory, see
+    // `apiDirOf` (F_0355).
+    assembly / assemblyOutputPath :=
+      baseDirectory.value / "target" / s"scala-${scalaVersion.value}" / (assembly / assemblyJarName).value,
     assembly / mainClass       := Some("it.grypho.scala.leonardo.mcp.leonardoMcp"),
     assembly / assemblyMergeStrategy := {
       case PathList("META-INF", "services", _*)                         => MergeStrategy.concat
@@ -624,7 +651,6 @@ lazy val mcp = (project in file("mcp"))
       case PathList("META-INF", f) if f.toUpperCase.startsWith("LICENSE") ||
                                      f.toUpperCase.startsWith("NOTICE") => MergeStrategy.rename
       case "module-info.class"                                          => MergeStrategy.discard
-      case PathList("META-INF", "versions", _, "module-info.class")     => MergeStrategy.discard
       case x => (assembly / assemblyMergeStrategy).value(x)
     }
   )
@@ -638,10 +664,10 @@ lazy val web = (project in file("web"))
     name           := "leonardo-web",
     publish / skip := true,
 
-    // %%% and not %%: this project is Scala.js only, and the JVM `scalatest_3` artifact landing
-    // on a Scala.js classpath beside `scalatest_sjs1_3` is a LINKER error rather than a
-    // resolution one, so it fails late and confusingly (see the ThisBuild note below).
-    libraryDependencies += "org.scalatest" %%% "scalatest" % "3.2.20" % Test,
+    // `%%` resolves `scalatest_sjs1_3` here, since sbt 2 reads the project's platform (F_0355); the
+    // JVM `scalatest_3` artifact landing on a Scala.js classpath beside it would be a LINKER error
+    // rather than a resolution one, so it fails late and confusingly (see the ThisBuild note below).
+    libraryDependencies += "org.scalatest" %% "scalatest" % "3.2.20" % Test,
 
     // Publishes nothing, so there is no baseline to compare against (see root).
     mimaPreviousArtifacts := Set.empty,
@@ -657,10 +683,12 @@ lazy val web = (project in file("web"))
     // carried -- a 404 in every browser's developer tools.  The test bundle keeps its map.
     Compile / fullLinkJS / scalaJSLinkerConfig ~= { _.withSourceMap(false) },
 
-    app := {
+    app := Def.uncached {
       val linked = (Compile / fullLinkJSOutput).value
       val vendor = baseDirectory.value / "vendor"
-      val out    = target.value / "app"
+      // web/target/app, the path all three delivery routes copy: from the base directory, see
+      // `apiDirOf` (F_0355).
+      val out    = baseDirectory.value / "target" / "app"
       // copyDirectory on an absent source is a silent no-op, and an app without its vendored
       // libraries is exactly the failure this assembly exists to make impossible.
       if (!vendor.isDirectory) sys.error(s"the vendored libraries are missing: $vendor")
@@ -721,8 +749,8 @@ lazy val tools = (project in file("tools"))
 // A `ThisBuild / libraryDependencies += ... %% "scalatest"` reaches core.js too, and the JVM
 // artifact `scalatest_3` would land on the Scala.js classpath beside `scalatest_sjs1_3` --
 // two jars carrying the same fully-qualified class names, which is a linker error rather than
-// a resolution one and so fails late and confusingly.  core declares it with `%%%` (see its
-// settings); replModule is JVM-only and declares it here.
+// a resolution one and so fails late and confusingly.  Each project declares it with `%%`, which
+// since sbt 2 picks the platform's artifact (F_0355; sbt 1 needed sbt-platform-deps' `%%%`).
 ThisBuild / libraryDependencies ++= Nil
 
 // Shortcut for the interactive REPL: `sbt repl` instead of the full runMain path.
@@ -741,7 +769,7 @@ addCommandAlias("app", "web/app")
 addCommandAlias("site", ";puml;docs/mdoc;unidoc;injectApiStyles")
 // The gcd-policy sweep of issue 4.M. Test-scoped and on demand: it takes minutes, so it
 // must not run under `sbt test` — only its cross-policy equality check does, in RationalTest.
-addCommandAlias("bench", "core/Test/runMain it.grypho.scala.leonardo.core.RationalBenchmark")
+addCommandAlias("bench", "coreJVM/Test/runMain it.grypho.scala.leonardo.core.RationalBenchmark")
 // Every repository guard, in ONE sbt boot (issue F_0027): five separate `sbt` invocations
 // would be five JVM starts, which is the only cost the Python originals did not have. A
 // contributor runs exactly what ci.yml runs, which is the point of an alias over a list of
@@ -767,14 +795,9 @@ addCommandAlias("checks",
 // The isolation rule, checked where it matters -- on the GENERATED POMs, not on the settings (5.2's
 // rule for JLine, applied again by F_0126): a consumer of `leonardo` or `leonardo-repl` must never
 // resolve the MCP SDK or the JSON / reactive stack it brings.
+// Defined on `root` (the settings above), not as a bare setting: since sbt 2 a bare setting in build.sbt
+// is added to EVERY subproject, so the aggregate ran the check once per aggregated project (F_0355).
 lazy val checkPomIsolation = taskKey[Unit]("Fails if the library's or the REPL's POM names the MCP server's dependencies")
-checkPomIsolation := {
-  val forbidden = Seq("modelcontextprotocol", "jackson", "reactor", "slf4j", "networknt")
-  val poms = Seq((core.jvm / makePom).value, (replModule.jvm / makePom).value)
-  val found = for { pom <- poms; word <- forbidden if IO.read(pom).contains(word) } yield s"${pom.getName}: $word"
-  if (found.nonEmpty) sys.error(s"the MCP server's stack leaked into a published POM: ${found.mkString(", ")}")
-  streams.value.log.info(s"POM isolation: ${poms.map(_.getName).mkString(", ")} name none of ${forbidden.mkString(", ")}")
-}
 
 // The architecture diagram as GraphML for Gephi (F_0097), committed beside it as
 // docs/structure.graphml. Run after editing docs/structure.puml, beside `sbt puml`; the
