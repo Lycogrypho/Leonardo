@@ -130,14 +130,16 @@ private def algebraic(e: _Expression)(using t: Tier): _Expression =
       collected(terms).fold(inner)(sumOf)
     case Ratio(n, d) if dependsOnAny(d) =>
       val c = cancelled(n, d).getOrElse(inner)
-      folded(c).getOrElse(c)
-    case _: Product | _: Ratio => folded(inner).getOrElse(inner)
+      coefficientsFolded(c).getOrElse(c)
+    case _: Product | _: Ratio => coefficientsFolded(inner).getOrElse(inner)
     case other    => other
 
 /** A product or quotient with its numeric factors folded into one coefficient (F_0412): `1/2*(u/(5/2))`
  *  is `1/5*u`, `(3*u)/6` is `0.5*u`.  `None` unless at least two numbers met, so a lone `x/2` or `2*x`
- *  keeps its form, and never across a zero divisor or an operation the exact budget declines. */
-private def folded(e: _Expression)(using t: Tier): Option[_Expression] =
+ *  keeps its form, and never across a zero divisor or an operation the exact budget declines.  Not named
+ *  `folded`: a top-level private definition is visible to the whole package, and `Expand.scala` has one
+ *  (an incremental compile let the clash through; a clean build refuses it). */
+private def coefficientsFolded(e: _Expression)(using t: Tier): Option[_Expression] =
   /** The numbers of `e`'s product-and-quotient spine (a divisor's inverted later) and what is left. */
   def split(x: _Expression): (List[(_Value, Boolean)], Option[_Expression]) = x match
     case Product(a, b) =>

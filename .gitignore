@@ -61,3 +61,4 @@ __pycache__/
 /.claudetools/
 /DevResources/
 /Progress.md
+/.scala-build/
