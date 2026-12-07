@@ -41,7 +41,7 @@ class PumlGraphTest extends AnyFlatSpec:
       ||= a |= b |
       |endlegend
       |@enduml
-      |""".stripMargin
+      |""".stripMargin.replace("\r\n", "\n")  // a literal takes the checkout's line endings (core.autocrlf, F_0355)
 
   private def diagram(text: String): PumlGraph.Diagram =
     PumlGraph.read(text).fold(errs => fail(errs.mkString("\n")), identity)
