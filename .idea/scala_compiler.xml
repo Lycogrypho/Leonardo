@@ -2,7 +2,7 @@
 <project version="4">
   <component name="ScalaCompilerConfiguration">
     <option name="separateProdTestSources" value="true" />
-    <profile name="sbt 1" modules="Leonardo.Leonardo.coreJVM.main~1,Leonardo.Leonardo.coreJVM.test~1,Leonardo.Leonardo.main,Leonardo.Leonardo.test,Leonardo.leonardo-docs.main,Leonardo.leonardo-docs.main~1,Leonardo.leonardo-docs.test,Leonardo.leonardo-docs.test~1,Leonardo.leonardo-repl.main,Leonardo.leonardo-repl.replModuleJVM.main~1,Leonardo.leonardo-repl.replModuleJVM.test~1,Leonardo.leonardo-repl.test,Leonardo.leonardo-tools.main,Leonardo.leonardo-tools.main~1,Leonardo.leonardo-tools.test,Leonardo.leonardo-tools.test~1,Leonardo.main,Leonardo.main~1,Leonardo.test,Leonardo.test~1">
+    <profile name="sbt 1" modules="Leonardo.Leonardo.coreJVM.main~1,Leonardo.Leonardo.coreJVM.test~1,Leonardo.Leonardo.main,Leonardo.Leonardo.test,Leonardo.leonardo-docs.main,Leonardo.leonardo-docs.main~1,Leonardo.leonardo-docs.test,Leonardo.leonardo-docs.test~1,Leonardo.leonardo-repl.main,Leonardo.leonardo-repl.replModuleJVM.main~1,Leonardo.leonardo-repl.replModuleJVM.test~1,Leonardo.leonardo-repl.test,Leonardo.leonardo-tools.main,Leonardo.leonardo-tools.main~1,Leonardo.leonardo-tools.test,Leonardo.leonardo-tools.test~1,Leonardo.main,Leonardo.main~1,Leonardo.test,Leonardo.test~1,leonardo-root.leonardo-docs.main,leonardo-root.leonardo-docs.test,leonardo-root.leonardo-tools.main,leonardo-root.leonardo-tools.test,leonardo-root.main,leonardo-root.test">
       <option name="deprecationWarnings" value="true" />
       <option name="featureWarnings" value="true" />
       <parameters>
@@ -10,8 +10,8 @@
         <parameter value="-Wconf:src=.*package\.scala:silent" />
       </parameters>
     </profile>
-    <profile name="sbt 2" modules="Leonardo,Leonardo.Leonardo,Leonardo.Leonardo.coreJS,Leonardo.Leonardo.coreJVM,Leonardo.leonardo-docs,Leonardo.leonardo-mcp,Leonardo.leonardo-repl,Leonardo.leonardo-repl.replModuleJS,Leonardo.leonardo-repl.replModuleJVM,Leonardo.leonardo-tools,Leonardo.leonardo-web,leonardo_5360" />
-    <profile name="sbt 3" modules="Leonardo.Leonardo.coreJS.main,Leonardo.Leonardo.coreJS.main~1,Leonardo.Leonardo.coreJS.test,Leonardo.Leonardo.coreJS.test~1,Leonardo.leonardo-repl.replModuleJS.main,Leonardo.leonardo-repl.replModuleJS.main~1,Leonardo.leonardo-repl.replModuleJS.test,Leonardo.leonardo-repl.replModuleJS.test~1,Leonardo.leonardo-web.main,Leonardo.leonardo-web.main~1,Leonardo.leonardo-web.test,Leonardo.leonardo-web.test~1">
+    <profile name="sbt 2" modules="Leonardo,Leonardo.Leonardo,Leonardo.Leonardo.coreJS,Leonardo.Leonardo.coreJVM,Leonardo.leonardo-docs,Leonardo.leonardo-mcp,Leonardo.leonardo-repl,Leonardo.leonardo-repl.replModuleJS,Leonardo.leonardo-repl.replModuleJVM,Leonardo.leonardo-tools,Leonardo.leonardo-web,leonardo-root,leonardo-root.Leonardo.coreJS,leonardo-root.Leonardo.coreJVM,leonardo-root.leonardo-docs,leonardo-root.leonardo-mcp,leonardo-root.leonardo-repl.replModuleJS,leonardo-root.leonardo-repl.replModuleJVM,leonardo-root.leonardo-tools,leonardo-root.leonardo-web,leonardo_5360" />
+    <profile name="sbt 3" modules="Leonardo.Leonardo.coreJS.main,Leonardo.Leonardo.coreJS.main~1,Leonardo.Leonardo.coreJS.test,Leonardo.Leonardo.coreJS.test~1,Leonardo.leonardo-repl.replModuleJS.main,Leonardo.leonardo-repl.replModuleJS.main~1,Leonardo.leonardo-repl.replModuleJS.test,Leonardo.leonardo-repl.replModuleJS.test~1,Leonardo.leonardo-web.main,Leonardo.leonardo-web.main~1,Leonardo.leonardo-web.test,Leonardo.leonardo-web.test~1,leonardo-root.Leonardo.coreJS.main,leonardo-root.Leonardo.coreJS.test,leonardo-root.leonardo-repl.replModuleJS.main,leonardo-root.leonardo-repl.replModuleJS.test,leonardo-root.leonardo-web.main,leonardo-root.leonardo-web.test">
       <option name="deprecationWarnings" value="true" />
       <option name="featureWarnings" value="true" />
       <parameters>
@@ -20,7 +20,7 @@
         <parameter value="-scalajs" />
       </parameters>
     </profile>
-    <profile name="sbt 4" modules="Leonardo.Leonardo.coreJVM.main,Leonardo.Leonardo.coreJVM.test,Leonardo.leonardo-mcp.main,Leonardo.leonardo-mcp.test,Leonardo.leonardo-repl.replModuleJVM.main,Leonardo.leonardo-repl.replModuleJVM.test">
+    <profile name="sbt 4" modules="Leonardo.Leonardo.coreJVM.main,Leonardo.Leonardo.coreJVM.test,Leonardo.leonardo-mcp.main,Leonardo.leonardo-mcp.test,Leonardo.leonardo-repl.replModuleJVM.main,Leonardo.leonardo-repl.replModuleJVM.test,leonardo-root.Leonardo.coreJVM.main,leonardo-root.Leonardo.coreJVM.test,leonardo-root.leonardo-mcp.main,leonardo-root.leonardo-mcp.test,leonardo-root.leonardo-repl.replModuleJVM.main,leonardo-root.leonardo-repl.replModuleJVM.test">
       <option name="deprecationWarnings" value="true" />
       <option name="featureWarnings" value="true" />
       <parameters>
