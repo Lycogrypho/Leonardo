@@ -67,7 +67,10 @@ object Files:
     // 2026-10-05, when the document moved out of the repository to a folder shared with the
     // author's other projects (CLAUDE.md names it): a root that can never be present is a
     // stale claim, not a guard.
-    "CLAUDE.md", "ToDo.md", "Done.md", "DesignNotes.md"
+    //
+    // `claude/` joined on 2026-12-09 (D_0445): the topic files CLAUDE.md was split into, local
+    // and gitignored like it, and therefore scanned on a local run only.
+    "CLAUDE.md", "claude", "ToDo.md", "Done.md", "DesignNotes.md"
   ).map(Paths.get(_))
 
   /** The roots a guard was told to scan, or [[GuardedRoots]] when it was told none.

@@ -207,7 +207,7 @@ private[scalar] def powerSeries(e: _Expression, v: _Variable, centre: _Expressio
  *  declines the series** (F_0277): `1/0`, `0/0` and `ln(0)` stay unevaluated rather than becoming
  *  `NaN`, so without this check a pole at the centre came back as a series of `1/0` terms — an
  *  answer only in form.  A coefficient with a free name (a parameter, a symbolic centre) is
- *  symbolic by right and passes; the rule is CLAUDE.md's third Laurent trap, applied here.
+ *  symbolic by right and passes; the rule is the third Laurent trap (`claude/architecture.md`, Implementation status), applied here.
  */
 private[scalar] def powerSeriesIn(e: _Expression, v: _Variable, centre: _Expression, order: Int,
                                   maxNodes: Int, exact: Boolean): Either[String, Vector[_Expression]] =

@@ -47,6 +47,8 @@ target/
 # CLAUDE.md states as a design fact that `Done.md` is not tracked ("so it is not an alternative
 # to the changelog"); that fact was resting on a file git does not distribute.
 /CLAUDE.md
+# CLAUDE.md's topic files (D_0445): local like it, read when CLAUDE.md's table says.
+/claude/
 /.sbtopts
 /ToDo.md
 /DesignNotes.md
