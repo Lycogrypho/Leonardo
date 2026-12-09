@@ -401,8 +401,8 @@ An answer that cannot be proved complete is not given: the call stays as written
 numeric callback by pattern search or Nelder–Mead and returns an `UncertifiedMinimum` (the type says
 it is not certified); `nsolve(f, jacobian, scale, x0, lo, hi, env)` is the callback form of `nsolve`;
 `bayesianMinimize(f, lo, hi, evaluations, initial, acquisition, seed, env)` is Bayesian optimisation
-over a box (a `BayesianMinimum`, uncertified), and `statistics.gpFit` / `optimize.gpFitHyper` the
-Gaussian-process regression behind it.
+over a box (a `BayesianMinimum`, uncertified; a ten-argument form adds integer variables and a noisy
+objective), and `statistics.gpFit` / `optimize.gpFitHyper` the Gaussian-process regression behind it.
 
 ---
 ## Calculus
@@ -566,6 +566,7 @@ leaves the call as written.  An infinite bound is an [improper integral](https:/
 |---|---|
 | `2*x + 1 = 5` | Symbolic [equation](https://en.wikipedia.org/wiki/Equation) (evaluates to `true`/`false` when `x` is bound) |
 | `x^2 + 1 == x^2 + 1` | Equality check (not solvable via `solve`). Two numbers are equal within `0.5·10^-precision`; two **exact** values when they agree to the working precision, `\|a − b\| <= 10^-wp·max(\|a\|, \|b\|, 1)`, so `(2^(1/2))^2 == 2` is `true` while `1/3 == 0.33333` stays `false`. When the tolerance, not exact equality, decided, the REPL notes: *the two sides agree to the working precision (N digits), not exactly* |
+| `x^2 + 2*x == x*(x + 2)` | Two symbolic sides: `true` when their difference simplifies to zero (as written or expanded), otherwise unevaluated, never `false`. Scalar algebra only: `A*B == B*A` over matrices and `1/0 == 2/0` stay unevaluated |
 
 ### solve — single equation
 

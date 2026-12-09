@@ -1600,8 +1600,9 @@ concerns tracker chatter — `fixes #123`, `see PR 42` — not a pointer to reco
 ### Documentation
 
 All public types and `def`s carry a `/** … */` ScalaDoc comment.  The first sentence is a
-self-contained synopsis.  Tag every parameter, result, and type parameter.  See `CLAUDE.md`
-for the full documentation convention.
+self-contained synopsis.  Tag every parameter, result, and type parameter.  Cross-reference
+with `[[fullyQualified.Name]]`, put a package's overview on an empty `package object` in its
+`package.scala`, and keep `sbt doc` free of warnings.
 
 ---
 
@@ -1739,7 +1740,8 @@ Follow the `matrix` or `transform` package as a template.
 6. Add the package to `parser/Parser.scala` so the grammar covers the new nodes.
 7. Wire the new AST nodes into `Session.execute` in `cli/Repl.scala` if REPL display needs
    special handling.
-8. Update `struct.puml`, `docs/src/architecture.md`, and `CLAUDE.md`.
+8. Update `docs/structure.puml` (then `sbt puml` and `sbt graphml`), `docs/src/architecture.md`,
+   `docs/src/features.md` and the cheat sheet.
 
 ---
 

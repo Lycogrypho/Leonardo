@@ -367,6 +367,20 @@ Sampling takes `scalar.compile`'s fast path when the curve is pure scalar arithm
 and falls back to tree evaluation for membership and connective nodes — this is where
 `logic` gains its `scalar` import, the same relationship `matrix` already has.
 
+### A fuzzy controller (from a program)
+
+The pieces above compose into a [fuzzy controller](https://en.wikipedia.org/wiki/Fuzzy_control_system),
+which a program builds with `fuzzyController(inputs, outputs, rules, inference, env)`. Inputs and outputs
+are `LinguisticVariable`s, each a universe `[lo, hi]` with named terms on the four curves. Each rule is
+an antecedent (`Is`, `Negation`, `Conjunction`, `Disjunction` and the hedges `Concentrated`/`Dilated`), a
+consequent and a weight in `(0, 1]`. The inference is `Mamdani(method, samples)`, a fuzzy output set
+defuzzified by the named method, or `Sugeno`, constant or linear consequents averaged by their firing.
+`step(xs)` answers one number per output and `firingStrengths(xs)` each rule's strength. Construction
+checks everything a step reads, so a step can only fail on its inputs, or on an output no rule fired for
+that has no default (`NoRuleFired`, never `NaN`). A Mamdani step equals `defuzz` of the same rules
+written at the prompt **to the last bit**, under each semantics and each defuzzifier, because the two
+share the curves, the grid and the reductions. The work per step is held to `Limit.MaxFuzzyWork`.
+
 ## Simplification
 
 `simplifyLogic` (and its fixpoint `simplifyLogicFully`) applies constant folding,

@@ -123,6 +123,46 @@ replays a script.
 expansion's power cap) of a square matrix of at most six rows, the cells expanded; a negative power stays unevaluated,
 written `inv(A)^n` instead.
 
+**`==` decides between two forms of one expression.**  When neither side is a number, `==` answers `true` if the
+difference simplifies to zero, as written or expanded: `x^2 + 2*x == x*(x + 2)` is `true`.  Otherwise it stays as
+written, never `false`, since a difference that does not simplify to zero proves nothing.  Matrix operands are left
+to the element-wise comparison, so `A*B == B*A` is not decided by scalar algebra.  `simplify` takes the expanded form
+when that is a number, and `sin(p)^3 + cos(p)^2*sin(p)` simplifies to `sin(p)`.
+
+**More answers stay exact or closed.**  Each was found by the free courses:
+- definite integrals with `pi` in a factor or a limit (`integral(6*pi*z^2, z, 1, 2)` is `14*pi`);
+- iterated integrals whose inner integrand keeps the outer variable (`integral(x*y, x, 0, 1)` is `y/2`);
+- `sin^m·cos^n` integrated on the whole line rather than through `tan(x/2)`;
+- `asin`, `acos` and `atan` at the standard values as multiples of `pi`;
+- `sec`, `csc` and `cot` exact at multiples of `pi/6` and `pi/4`, with their poles reported by `domain`
+  (`domain(csc(x), x)` was `true`);
+- `2*pi*4*1` folded to `8*pi`, and `sin(1)*pi` read as one number;
+- the powers of a quotient, and geometric sums of a quotient (`sum(1/2^k, k, 1, n)`);
+- linear ODEs whose coefficient depends on the variable, exact under `exact on`;
+- an inequality over a definition that differentiates (`solve(vel > 0, t)` with `vel := derive(pos, t)`);
+- `stationary` and `lagrange` with `pi` in the objective.
+
+Two function-definition fixes: `df(x) := derive(f, x)` is differentiated before the argument replaces `x` (`df(4)`
+answered `0`), and a body that names a stored definition uses that definition at the call.
+
+**Fixed: three wrong answers.**  `1/0 == 2/0` answered `true` (the algebra cancelled inside a division by zero),
+`(pi - pi)/(pi - pi)` answered `1`, and `A*B == B*A` answered `true` for matrices.  Each now stays unevaluated.
+
+**Library-only: a fuzzy controller.**  `fuzzyController(inputs, outputs, rules, inference, env)` builds a Mamdani
+or Sugeno (order 0 or 1) rule base over the four membership curves, with rule weights, hedges and an optional
+default per output.  `step(xs)` answers one value per output, equal to the prompt's `defuzz` of the same rules to
+the last bit under each logic semantics and defuzzifier.  New budget `MaxFuzzyWork`.  Additive.
+
+**Library-only: a Kalman filter's noise covariances from data.**  `alsEstimate` estimates `Qw` and `Rv` by
+autocovariance least squares from a record run through any stable filter gain, each covariance a scaled matrix, a
+diagonal or a full one.  A full estimate that is not positive semidefinite is declined, and the decline carries the
+estimate.  New budget `MaxAlsWork`.  Additive.
+
+**Library-only: Bayesian optimisation over integers and noisy objectives.**  `bayesianMinimize` takes the set of
+integer variables and an `ObjectiveNoise`; with `Noisy` the answer is the point of smallest predicted mean.
+`BayesianMinimum` and `UncertifiedMinimum` share the new trait `UncertifiedOptimum`.  The earlier form is unchanged
+bit for bit.  Additive.
+
 **Built with sbt 2.**  The build moved from sbt 1.13 to 2.1; the published artifacts are unchanged (the generated
 POMs are identical, MiMa still checks against 3.9.0), so nothing changes for a consumer.  A contributor needs an sbt
 launcher that runs sbt 2 (any recent one does).

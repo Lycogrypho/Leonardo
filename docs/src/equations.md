@@ -75,6 +75,14 @@ Matrices compare cell by cell under the same rules.
 Parser.parse("x^2 == x * x").get.eval(envX3)
 ```
 
+When a side is not a number, `==` answers `true` if the difference of the two sides simplifies to
+zero, as written or expanded, so `x^2 + 2*x == x*(x + 2)` is `true` with `x` free. Otherwise it
+stays as written. It never answers `false` there, because a difference that does not simplify to
+zero proves nothing: the library's simplification is not a canonical form. The check applies to
+scalar algebra only. A side holding a matrix is compared cell by cell once the cells are numbers,
+and `A*B == B*A` is never decided by commuting the product. A division by zero is never cancelled
+away, so `1/0 == 2/0` stays as written.
+
 ### Comparisons
 
 `<`, `>`, `<=`, `>=` and `!=` build `_Comparison` nodes, which reduce to `true` or `false` and

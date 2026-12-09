@@ -631,6 +631,16 @@ one.toString
 The covariance update is the Joseph form, which stays symmetric positive semidefinite under
 rounding where the textbook `(I − M·C)·P` does not.
 
+When `Qw` and `Rv` are not known, a program can estimate them from a record:
+`alsEstimate(A, B, C, D, G, M, u, y, lags, burnIn, qwStructure, rvStructure, env)`, by
+autocovariance least squares (Odelson, Rajamani and Rawlings). The record is run
+through any stable filter gain `M` (the gain `kalmanGain` answers will do). The innovations'
+autocovariances up to `lags` are linear in the unknowns, so their sample estimates are fitted by least
+squares. Each covariance is `Scaled(M₀)` (one non-negative factor), `Diagonal` (each entry non-negative)
+or `Full`. A full estimate that is not positive semidefinite is declined, and the decline carries the
+estimate. Unknowns the record cannot tell apart are declined too. The answer is a statistical estimate
+with its residual, not a certified one, and the work is held to `Limit.MaxAlsWork`.
+
 ## Discrete time
 
 [Discretisation](https://en.wikipedia.org/wiki/Discretization) always names its method — the

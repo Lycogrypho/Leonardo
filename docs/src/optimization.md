@@ -550,6 +550,13 @@ the history while the surrogate sees the worst finite value instead. Each step r
 the run is held to `Limit.MaxBayesianEvaluations` (50 by default: about half a second of the run's own
 work in a browser for two variables and 1.5 s for five, beside the evaluations themselves).
 
+A ten-argument form adds two things. `integer`, the set of variables that take whole values only: each
+whole value owns an equal share of the cube, the run never evaluates a point twice, and a box of integers
+only stops once every point in it has been evaluated. `noise`, `ObjectiveNoise.Deterministic` or `Noisy`: with
+`Noisy` the answer is the evaluated point the process predicts lowest, reported with that prediction,
+rather than the lowest value observed, which noise makes too optimistic. `BayesianMinimum` and
+`UncertifiedMinimum` share the trait `UncertifiedOptimum` (the point, its value and the evaluation count).
+
 The process is available on its own, in `statistics`: `gpFit(x, y, kernel, hyper, env)` conditions a
 process with the squared-exponential or a Matérn (3/2, 5/2) kernel on data and predicts a mean and a
 variance anywhere, by one Cholesky factorisation, never an inverse. Its variances are relative to the
