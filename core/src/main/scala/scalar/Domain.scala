@@ -300,6 +300,14 @@ private def own(e: _Expression, kind: DomainKind): Vector[Constraint] =
     case Atan(g) => if real then Vector.empty else Vector(Constraint(g, Never))
 
     case Tg(g) => Vector(Constraint(g, NotOddMultipleOfHalfPi))
+    // F_0436: the reciprocal functions' poles.  They carried none, so `domain(csc(x), x)` was `true` and
+    // `integral(csc(x)^2, x, -1, 1)` answered `-2*cot(1)` across the pole at 0.  `g` is a multiple of `pi`
+    // exactly where `g - pi/2` is an odd multiple of `pi/2`, which keeps one periodic requirement.
+    case Sec(g)  => Vector(Constraint(g, NotOddMultipleOfHalfPi))
+    case Csc(g)  => Vector(Constraint(Sum(g, _Number(-math.Pi / 2)), NotOddMultipleOfHalfPi))
+    case Cot(g)  => Vector(Constraint(Sum(g, _Number(-math.Pi / 2)), NotOddMultipleOfHalfPi))
+    case Csch(g) => Vector(Constraint(g, NonZero))
+    case Coth(g) => Vector(Constraint(g, NonZero))
 
     case _Softplus(_, k) => Vector(Constraint(k, Positive))   // F_0056: the sharpness
 
@@ -316,6 +324,35 @@ private def own(e: _Expression, kind: DomainKind): Vector[Constraint] =
 // requirements are deliberately unresolvable: `tan`'s exclusions and the `Gamma` poles are
 // both infinite sets, so a finite interval list cannot represent them and the honest answer
 // is `None` rather than a truncated approximation.
+
+/** Whether a domain holds on the whole closed interval `[l, r]` (F_0433): through its intervals when they
+ *  resolve, and otherwise when the only unresolved constraints are `tan`'s exclusions, each on an argument
+ *  linear in `v` whose range over `[l, r]` holds no odd multiple of `pi/2`, and the rest resolve and cover
+ *  the interval.  `sec(t)^3` has `tan` in its derivative, so its differentiable domain never resolved, and
+ *  `F(b) - F(a)` over `[0, pi/4]` was refused.
+ *
+ *  @param ds  the domain
+ *  @param v   the variable
+ *  @param l   the interval's lower end
+ *  @param r   the interval's upper end
+ *  @param env the environment
+ *  @return whether every constraint holds throughout `[l, r]` */
+private[leonardo] def holdsOnInterval(ds: DomainSet, v: _Variable, l: Double, r: Double, env: Environment): Boolean =
+  def covers(is: Vector[Interval]): Boolean = is.exists(i => i.contains(l) && i.contains(r))
+  ds.intervals match
+    case Some(is) => covers(is)
+    case None =>
+      val (periodic, rest) = ds.constraints.partition(_.req == Requirement.NotOddMultipleOfHalfPi)
+      def clear(c: Constraint): Boolean =
+        def at(x: Double): Option[Double] = c.arg.eval(env.withBinding(v.variable, _Number(x))) match
+          case Right(_Number(y)) if y.isFinite => Some(y)
+          case _                               => None
+        linearSlope(c.arg, v)(using Tier(false)).isDefined && (for p <- at(l); q <- at(r) yield
+          val (lo, hi) = (math.min(p, q), math.max(p, q))
+          // the odd multiples (k + 1/2)pi with lo <= (k + 1/2)pi <= hi, with a margin of rounding at each end
+          val margin = 1e-12 * math.max(1.0, math.max(math.abs(lo), math.abs(hi)))
+          math.ceil((lo - margin) / math.Pi - 0.5) > math.floor((hi + margin) / math.Pi - 0.5)).contains(true)
+      periodic.nonEmpty && periodic.forall(clear) && resolveIntervals(rest, v, env).exists(covers)
 
 /** Intersects the interval form of every constraint, or `None` if any cannot be resolved. */
 private def resolveIntervals(cs: Vector[Constraint], v: _Variable,

@@ -240,7 +240,7 @@ More: [Equations](https://lycogrypho.github.io/Leonardo/equations.html).
 <details>
 <summary><i>Logic</i></summary>
 
-[Boolean](https://en.wikipedia.org/wiki/Boolean_algebra), [three-valued](https://en.wikipedia.org/wiki/Three-valued_logic) Kleene, symmetric ternary and [fuzzy logic](https://en.wikipedia.org/wiki/Fuzzy_logic) share one rule table: the classical truth tables emerge as a special case of the more general ones. Also simplification, `cnf`/`dnf`, the minimal forms `mindnf`/`mincnf`, `equivalent(f, g)` over every assignment, truth tables, membership curves, hedges and defuzzification.
+[Boolean](https://en.wikipedia.org/wiki/Boolean_algebra), [three-valued](https://en.wikipedia.org/wiki/Three-valued_logic) Kleene, symmetric ternary and [fuzzy logic](https://en.wikipedia.org/wiki/Fuzzy_logic) share one rule table: the classical truth tables emerge as a special case of the more general ones. Also simplification, `cnf`/`dnf`, the minimal forms `mindnf`/`mincnf`, `equivalent(f, g)` over every assignment, truth tables, membership curves, hedges and defuzzification; in a program, a Mamdani or Sugeno fuzzy controller stepped on numbers.
 
 More: [Logic](https://lycogrypho.github.io/Leonardo/logic.html).
 </details>
@@ -319,7 +319,7 @@ Transfer functions are ordinary expressions rather than a carrier type, with:
 - discretisation by seven named methods (holds, Tustin prewarped or not, impulse invariance, matched pole-zero, Euler)
 - MPC prediction matrices
 - the discrete Riccati equation with LQR
-- the Kalman filter.
+- the Kalman filter, with its noise covariances estimated from a record by autocovariance least squares (in a program).
 
 More: [Control Systems](https://lycogrypho.github.io/Leonardo/control.html).
 </details>

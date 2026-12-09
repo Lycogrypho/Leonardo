@@ -43,8 +43,7 @@ def sampleDegrees(
     n:          Int          = DefaultDefuzzSamples,
     env:        Environment  = new Environment()
 ): Vector[(Double, Double)] =
-  val step = if n <= 1 then 0.0 else (hi - lo) / (n - 1)
-  val xs   = Vector.tabulate(n)(i => lo + i * step)
+  val xs   = defuzzGrid(lo, hi, n)
   val at: Double => Option[Double] = compile(membership, v, env) match
     case Some(f) => x => Some(f(x))
     case None    => x =>
@@ -52,6 +51,12 @@ def sampleDegrees(
         case Right(value) => asDegree(value, env.symmetricLogic)
         case _            => None
   xs.flatMap(x => at(x).filter(isDegree).map(d => (x, d)))
+
+
+/** The uniform grid of `n` points in `[lo, hi]` every defuzzifier samples, one definition (F_0415). */
+private[logic] def defuzzGrid(lo: Double, hi: Double, n: Int): Vector[Double] =
+  val step = if n <= 1 then 0.0 else (hi - lo) / (n - 1)
+  Vector.tabulate(n)(i => lo + i * step)
 
 
 /** Whether `d` is an actual membership degree: finite and inside `[0, 1]`. */
@@ -80,8 +85,13 @@ def centroid(
     n:          Int          = DefaultDefuzzSamples,
     env:        Environment  = new Environment()
 ): Option[Double] =
-  val points = sampleDegrees(membership, v, lo, hi, n, env)
-  val total  = points.map(_._2).sum
+  centroidOf(sampleDegrees(membership, v, lo, hi, n, env))
+
+
+/** The centre of gravity of sampled `(x, degree)` points, `Σ x·μ / Σ μ`, or `None` when there are none or the
+ *  total is zero: the core [[centroid]] and [[FuzzyController]] share (F_0415). */
+private[logic] def centroidOf(points: Vector[(Double, Double)]): Option[Double] =
+  val total = points.map(_._2).sum
   Option.when(points.nonEmpty && total > 0.0)(points.map((x, d) => x * d).sum / total)
 
 
@@ -108,7 +118,12 @@ def meanOfMaxima(
     n:          Int          = DefaultDefuzzSamples,
     env:        Environment  = new Environment()
 ): Option[Double] =
-  val points = sampleDegrees(membership, v, lo, hi, n, env)
+  meanOfMaximaOf(sampleDegrees(membership, v, lo, hi, n, env))
+
+
+/** The mean of the sampled points within `1e-9` of the greatest degree, or `None` when there are none or every
+ *  degree is zero: the core [[meanOfMaxima]] and [[FuzzyController]] share (F_0415). */
+private[logic] def meanOfMaximaOf(points: Vector[(Double, Double)]): Option[Double] =
   Option.when(points.nonEmpty)(points.map(_._2).max).filter(_ > 0.0).map { peak =>
     val maximal = points.filter((_, d) => math.abs(d - peak) <= 1e-9).map(_._1)
     maximal.sum / maximal.size
@@ -135,8 +150,13 @@ def bisector(
     n:          Int          = DefaultDefuzzSamples,
     env:        Environment  = new Environment()
 ): Option[Double] =
-  val points = sampleDegrees(membership, v, lo, hi, n, env)
-  val total  = points.map(_._2).sum
+  bisectorOf(sampleDegrees(membership, v, lo, hi, n, env))
+
+
+/** The sampled point where the running degree first reaches half the total, or `None` when there are none or the
+ *  total is zero: the core [[bisector]] and [[FuzzyController]] share (F_0415). */
+private[logic] def bisectorOf(points: Vector[(Double, Double)]): Option[Double] =
+  val total = points.map(_._2).sum
   Option.when(points.nonEmpty && total > 0.0) {
     val half = total / 2.0
     // scanLeft gives the running area; the first index reaching `half` is the bisector

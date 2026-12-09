@@ -24,6 +24,11 @@ class IrrationalTest extends AnyFlatSpec:
 
   private def rational(input: String, digits: Int): _Rational = at(input, digits) match
     case Right(r: _Rational) => r
+    // F_0425: `atan(1)` is `pi/4`, a closed multiple of the constant, read here at the working precision
+    case Left(e) if e.freeVars.isEmpty && containsConstant(e) =>
+      foldConstants(e, new Environment(workingPrecision = digits)).eval(new Environment(workingPrecision = digits)) match
+        case Right(r: _Rational) => r
+        case other               => fail(s"\"$input\" @$digits did not read exactly: $other")
     case other               => fail(s"\"$input\" @$digits did not stay exact: $other")
 
   // --- the two deferred acceptance cases ---

@@ -630,8 +630,45 @@ final class Session:
             core.sequence(args.map(a => applyFunctions(a).flatMap(parseArgument(name, _)).toOption)) match
               case None        => Left(s"parse error in an argument of '$name'")
               case Some(exprs) =>
-                val applied = substituteParameters(definitions(name), params, exprs)
-                applyFunctions(text.take(start) + "(" + serialized(applied).toString + ")" + text.drop(close + 1))
+                operatorsFirst(name, withStoredNames(name, params), params).flatMap { body =>
+                  val applied = substituteParameters(body, params, exprs)
+                  applyFunctions(text.take(start) + "(" + serialized(applied).toString + ")" + text.drop(close + 1))
+                }
+
+  /** A function's body with every stored name it uses expanded, its parameters excepted (F_0432,
+   *  Leonardo_Training/L_0101).  The body is kept late-bound, so `Gx(x) := G` stores the name `G`; the
+   *  parameter `x` occurs only inside `G`'s own body, and substituting into the bare name found no `x`, so
+   *  `Gx(1) - Gx(-1)` was two copies of `G` with `x` still free.  A parameter shadows a definition of the
+   *  same name, and the function's own name is not expanded into itself.
+   *
+   *  @param name   the function
+   *  @param params its parameters
+   *  @return the body with the definitions it names substituted
+   */
+  private def withStoredNames(name: String, params: List[String]): _Expression =
+    substitute(definitions(name), definitions -- params - name)
+
+  /** A function's body ready for its arguments: as it is, unless an operator in it binds a parameter
+   *  (F_0420, Leonardo_Training/L_0091).  Substituting the argument there replaces the operator's own
+   *  variable inside its operand, so `df(x) := derive(x^3 - 2*x, x)` answered `df(4)` with the
+   *  derivative of the constant `4^3 - 8`, `0`.  Such a body is reduced first, every node evaluated with
+   *  the parameters unbound (the `simplify` preparation), and refused by name if an operator still binds
+   *  one, since no substitution can then be right.
+   *
+   *  @param name   the function
+   *  @param body   its body
+   *  @param params its parameters
+   *  @return the body to substitute into, or why the call cannot be answered
+   */
+  private def operatorsFirst(name: String, body: _Expression, params: List[String]): Either[String, _Expression] =
+    if !Session.bindsAny(body, params) then Right(body)
+    else
+      val reduced = prepared(body)
+      params.find(p => Session.bindsAny(reduced, List(p))) match
+        case None    => Right(reduced)
+        case Some(p) =>
+          Left(s"'$name' cannot be applied: an operator in its body is taken over '$p' and does not compute, " +
+               s"so an argument cannot replace '$p' (bind '$p' instead, or apply the operator to the result)")
 
   /** One argument of an application, parsed in the session's mode. */
   private def parseArgument(name: String, text: String): Either[String, _Expression] =
@@ -806,9 +843,19 @@ final class Session:
    */
   private def simplifyPipeline(e: _Expression): _Expression =
     // Like terms, the Pythagorean pair and common factors (F_0292), after the structural pass.
-    val out = scalar.simplifyAlgebraic(simplify(prepared(e)))
+    // prepared once: it evaluates every node, and a declining heavy node would otherwise run twice (F_0441)
+    val ready = prepared(e)
+    val out   = scalar.simplifyAlgebraic(simplify(ready))
     if containsConnective(out) then simplifyLogicFully(out, simplifyFully, symmetricLogic, semantics)
-    else out
+    else out match
+      case _: _Value => out
+      // F_0435 (Leonardo_Training/L_0104): a zero, or a number, that only expanding reveals --
+      // `r^2*cos(t) + 5*r - (r*cos(t) + 5)*r` answered itself while `expand` of it was `0`.  Only a number is
+      // taken: an expanded form is not in general the simpler one, and printed forms stay where they were.
+      case _ =>
+        scalar.simplifyAlgebraic(simplify(scalar.expand(ready))) match
+          case n @ (_: _Rational | _: _Number) => n
+          case _                               => out
 
   /** Handles the `truth <expr>` command: tabulates the expression over its free
    *  variables (definitions substituted first; session numeric bindings are ignored --
@@ -1029,6 +1076,10 @@ final class Session:
     def hasDecimal(x: _Expression): Boolean = x match
       // An infinity is the answer itself, not a reading of one (F_0293: `limit(x^2, x, inf)` is `inf`).
       case n: _Number if n.d.isInfinite              => false
+      // F_0424 (Leonardo_Training/L_0089): a complex value whose parts look rational prints with no decimal
+      // (`eigen([[0, -1], [1, 0]])` is `[[-i, i]]`), and `rationalize`, which reads real decimals only, has no
+      // offer to make for it, so the note would contradict the text it follows
+      case c: _Complex if _Complex.parts(c).exists((p, q) => matrix.looksRational(p) && matrix.looksRational(q)) => false
       case _: _Number | _: _Complex | _: _MatrixValue => true
       case other                                       => other.children.exists(hasDecimal)
     val answer  = result.toExpression
@@ -2375,6 +2426,36 @@ object Session:
    *  non-alphanumeric before `f` and let it through.
    */
   def isNameChar(ch: Char): Boolean = ch.isLetterOrDigit || ch == '_'
+
+  /** Whether some operator in `e` binds one of `names` (F_0420): `derive`, `integral`, `taylor`, a
+   *  transform, a reduction or any node whose variable `substitute` leaves alone.  No node says which
+   *  variable it binds, but its printed form shows it: a name is bound exactly when replacing it in the
+   *  tree (which skips binders) and replacing every whole-word occurrence in the text disagree.  A name
+   *  that also spells a slot word (`full`, `cov`) reads as bound, which only makes the caller reduce
+   *  first.  The word scan is by hand: a lookbehind does not compile on Scala.js.
+   *
+   *  @param e     the expression
+   *  @param names the names to look for
+   *  @return whether one of them is a binder in `e`
+   */
+  private[cli] def bindsAny(e: _Expression, names: List[String]): Boolean =
+    val text = e.toString
+    names.exists { p =>
+      val q = freshVar(e.freeVars ++ names, "__bound")
+      substitute(e, Map(p -> q)).toString != replaceWord(text, p, q.variable)
+    }
+
+  /** `text` with every whole-word occurrence of `word` (no name character on either side) replaced. */
+  private def replaceWord(text: String, word: String, by: String): String =
+    val out = new StringBuilder
+    var i = 0
+    while i < text.length do
+      val hit = text.startsWith(word, i) &&
+        (i == 0 || !isNameChar(text.charAt(i - 1))) &&
+        (i + word.length == text.length || !isNameChar(text.charAt(i + word.length)))
+      if hit then { out ++= by; i += word.length }
+      else { out += text.charAt(i); i += 1 }
+    out.toString
 
   /** Points taken by `samples` / `Session.samplePoints` when the count is omitted.
    *

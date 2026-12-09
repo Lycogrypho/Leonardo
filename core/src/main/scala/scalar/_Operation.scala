@@ -69,6 +69,8 @@ case class Sum(a: _Expression, b: _Expression) extends _Operation:
       // Both operands are concrete: try complex field addition; None → stay symbolic.
       case (Right(av: _Value), Right(bv: _Value)) =>
         _Complex.add(av, bv).toRight(Sum(av, bv))
+      case (Right(r: _Value), Left(e)) if readsConstant(r, e) => Sum(r, foldConstants(e, env)).eval(env)   // F_0423
+      case (Left(e), Right(r: _Value)) if readsConstant(r, e) => Sum(foldConstants(e, env), r).eval(env)
       case (ra, rb)                               => Left(Sum(ra.toExpression, rb.toExpression))
 
 
@@ -114,7 +116,50 @@ case class Product(a: _Expression, b: _Expression) extends _Operation:
       // Both operands are concrete: try complex field multiplication; None → stay symbolic.
       case (Right(av: _Value), Right(bv: _Value)) =>
         _Complex.mul(av, bv).toRight(Product(av, bv))
+      case (Right(r: _Value), Left(e)) if readsConstant(r, e) => Product(r, foldConstants(e, env)).eval(env)   // F_0423
+      case (Left(e), Right(r: _Value)) if readsConstant(r, e) => Product(foldConstants(e, env), r).eval(env)
+      case (Right(r: _Rational), Left(e)) => Left(withConstantCoefficient(r, e, env).getOrElse(Product(r, e)))
+      case (Left(e), Right(r: _Rational)) => Left(withConstantCoefficient(r, e, env).getOrElse(Product(e, r)))
       case (ra, rb) => Left(Product(ra.toExpression, rb.toExpression))
+
+/** An exact number times a closed expression holding a named constant, as one product with the number first and
+ *  the numbers it already carries folded in (F_0434, Leonardo_Training/L_0103): under `exact on` `pi` stays a
+ *  symbol and `eval` combines two operands, so `2*pi*4*1` kept every factor.  `c*rest`, `rest*c` and `rest/c`
+ *  give their coefficient, a unit coefficient drops; a free name, or no constant, leaves the product as written,
+ *  so no answer over a variable moves.
+ *
+ *  @param r   the exact factor
+ *  @param e   the unevaluated factor
+ *  @param env the environment, for the rational policy
+ *  @return the folded product, or `None` where the rule does not apply
+ */
+private[scalar] def withConstantCoefficient(r: _Rational, e: _Expression, env: Environment): Option[_Expression] =
+  if !closedWithConstant(e) then None
+  else
+    val (c, rest) = constantCoefficient(e, env)
+    val k = r.multiply(c, env.rationalPolicy)
+    Some(if k == _Rational.One then rest else Product(k, rest))
+
+/** Whether `e`, a closed expression holding a named constant, is to be read at the working precision because
+ *  its partner `v` is itself a reading (F_0423, Leonardo_Training/L_0088): a `Double`, or an exact rational the
+ *  display shows as a decimal (`shownAsDecimalDigits`, F_0407's test: a working-precision reading of an
+ *  irrational).  `sin(1)*pi` was `(0.84147 * pi)` under `exact on`, a reading and a symbol left side by side; it is
+ *  now the one number it already was.  A short exact rational beside `pi` keeps the symbol (`pi/2`). */
+private def readsConstant(v: _Value, e: _Expression): Boolean = closedWithConstant(e) && (v match
+  case r: _Rational => r.shownAsDecimalDigits.isDefined
+  case _: _Surd     => false
+  case _Number(_)   => true
+  case _            => false)
+
+/** A closed expression holding a named constant (F_0434). */
+private def closedWithConstant(e: _Expression): Boolean = e.freeVars.isEmpty && containsConstant(e)
+
+/** `e` as `(c, rest)` with `e = c·rest`: the exact coefficient of `c*rest`, `rest*c` or `rest/c`, else `1`. */
+private def constantCoefficient(e: _Expression, env: Environment): (_Rational, _Expression) = e match
+  case Product(c: _Rational, rest) => (c, rest)
+  case Product(rest, c: _Rational) => (c, rest)
+  case Ratio(rest, c: _Rational) if !c.isZero => (c.reciprocal(env.rationalPolicy).getOrElse(_Rational.One), rest)
+  case other => (_Rational.One, other)
 
 
 /** Division of two expressions: `a / b`.
@@ -176,6 +221,19 @@ case class Ratio(a: _Expression, b: _Expression) extends _Operation:
       // Both operands are concrete: try complex field division; None on non-numeric or zero denominator.
       case (Right(av: _Value), Right(bv: _Value)) =>
         _Complex.div(av, bv).toRight(Ratio(av, bv))
+      case (Right(r: _Value), Left(e)) if readsConstant(r, e) => Ratio(r, foldConstants(e, env)).eval(env)   // F_0423
+      case (Left(e), Right(r: _Value)) if readsConstant(r, e) => Ratio(foldConstants(e, env), r).eval(env)
+      // F_0425: two closed multiples of one constant expression divide to the quotient of their
+      // coefficients (`(60*pi)/pi` is `60`, which `acos(1/2)*180/pi` builds)
+      case (Left(x), Left(y)) if closedWithConstant(x) && closedWithConstant(y) =>
+        val ((cx, rx), (cy, ry)) = (constantCoefficient(x, env), constantCoefficient(y, env))
+        // F_0438: and only when that expression is not a closed zero, which `Sum` does not fold (`pi - pi`):
+        // `(pi - pi)/(pi - pi)` answered `1`.  Its working-precision reading decides, as `gridPointRead` reads
+        // a value within `10^(-wp/2)` of a grid point as that point.
+        val nonZero = core.realReading(evalNumeric(ry, env))
+          .exists(v => v.isFinite && math.abs(v) > math.pow(10, -env.workingPrecision / 2.0))
+        if rx == ry && !cy.isZero && nonZero then cx.divide(cy, env.rationalPolicy).toRight(Ratio(x, y))
+        else Left(Ratio(x, y))
       case (ra, rb)                               => Left(Ratio(ra.toExpression, rb.toExpression))
 
 

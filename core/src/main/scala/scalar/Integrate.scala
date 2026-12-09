@@ -91,7 +91,7 @@ def integrate(e: _Expression, v: _Variable): _Expression =
  *  integrand and the bound values of its free names, which `integrate` cannot see.  Every constant
  *  the integrator invents is built in it, so an exact integrand integrates exactly; an integrand
  *  with no exact value gets the `Double` constants it always had. */
-private[scalar] def integrateInTier(e: _Expression, v: _Variable, exact: Boolean): _Expression =
+private[leonardo] def integrateInTier(e: _Expression, v: _Variable, exact: Boolean): _Expression =   // ode since F_0428
   integrateFull(e, v, 0)(using Tier(exact))
 
 /** Resolves `∫ e dv` through the full pipeline: the compiled tiers first, then — only when
@@ -129,6 +129,9 @@ private def resolve(e: _Expression, v: _Variable, subDepth: Int)(using t: Tier):
         // `1/2`, which the radical scan reads only once folded (F_0171).  Tried after the
         // original, so it only adds answers.
         .orElse(if es != e then integrateByTrigSub(es, v) else None)
+        // F_0433: a product of powers of sin and cos by its own substitutions, whose antiderivative is
+        // defined on the whole line, before Weierstrass's `tan(v/2)`
+        .orElse(trigPowerProduct(e, v, subDepth))
         .orElse(integrateByWeierstrass(e, v))
         .orElse(withoutConstants(e, v, subDepth))
         .getOrElse(compiled)

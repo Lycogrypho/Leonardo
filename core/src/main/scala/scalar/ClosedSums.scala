@@ -82,7 +82,13 @@ private def geometricSum(e: _Expression, v: _Variable, lo: _Expression, hi: _Exp
     case other         => List(other)
   def linear(u: _Expression): Option[(_Expression, _Expression)] =
     collect(u, v).filter(cs => cs.sizeIs == 2 && cs.forall(c => !dependsOn(c, v))).map(cs => (cs(1), cs(0)))
-  val (consts, fs) = flat(e).partition(x => !dependsOn(x, v))
+  // F_0430 (Leonardo_Training/L_0100): a quotient by a power of the index is the power of the reciprocal
+  // base, `1/2^k = 2^(-k)`, so `sum(1/2^k, k, 1, n)` closes as `(1/2)^k` and `2^(-k)` did
+  val written = e match
+    case Ratio(a, Power(r, u)) if !dependsOn(r, v) && dependsOn(u, v) => Product(a, Power(r, Product(t.n(-1), u)))
+    case Ratio(a, Exp(u)) if dependsOn(u, v)                           => Product(a, Exp(Product(t.n(-1), u)))
+    case other                                                         => other
+  val (consts, fs) = flat(written).partition(x => !dependsOn(x, v))
   val shape: Option[(_Expression, _Expression)] = fs match   // (ratio, multiplier)
     case List(Power(r, u)) if !dependsOn(r, v) => linear(u).map((a, b) => (Power(r, a), Power(r, b)))
     case List(Exp(u))                         => linear(u).map((a, b) => (Exp(a), Exp(b)))

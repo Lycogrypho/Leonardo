@@ -38,6 +38,19 @@ import logic.{And, Or}
  */
 private[equation] def solveInequality(c: _Comparison, v: _Variable,
                                       env: Environment): Option[_Expression] =
+  inequalityTiers(c, v, env).orElse {
+    // F_0422 (Leonardo_Training/L_0084): F_0165's retry for an equation, on a comparison.  The tiers read
+    // `collect`'s polynomial, which does not see through a node `eval` turns into one (`derive(pos, t)`,
+    // `dot`, `det`), so the sides are reduced and the tiers run once more -- only after they declined, so
+    // no existing answer changes, and never while `v` is bound, since evaluating would substitute it.
+    if env.isBound(v.variable) then None
+    else
+      val reduced = _Comparison(c.lhs.eval(env).toExpression, c.op, c.rhs.eval(env).toExpression)
+      if reduced == c then None else inequalityTiers(reduced, v, env)
+  }
+
+/** The inequality tiers on a comparison as written. */
+private def inequalityTiers(c: _Comparison, v: _Variable, env: Environment): Option[_Expression] =
   if !_Rational.containsExactIn(c, env) then absTier(c, v, env).orElse(polynomialOrRational(c, v, env))
   // F_0343: an exact rational function is charted exactly; anything else keeps the `Double` chart, its
   // bounds written in the comparison's tier where they read an exact root (F_0337)

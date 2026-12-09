@@ -66,21 +66,35 @@ private def collected(terms: List[AlgTerm])(using t: Tier): Option[List[AlgTerm]
       case -1 => acc :+ x
       case i  => acc.updated(i, acc(i).copy(coef = addV(acc(i).coef, x.coef)))
   }.filterNot(x => isZeroLiteral(x.coef))
+  // A term's factors with `b`'s exponent lowered by two, the factor dropped at zero.  F_0435 (Leonardo_Training/
+  // L_0104): the pair was read at exponent exactly 2, so `sin(p)^3 + cos(p)^2*sin(p)` -- `sin·(sin² + cos²)` --
+  // stayed; any `cosᵃ·R` and `sinᵇ·R'` with `a, b ≥ 2` whose factors agree once each loses its square combine.
+  def lowered(x: AlgTerm, b: _Expression): List[(_Expression, _Value)] =
+    x.factors.flatMap { (f, k) =>
+      if f != b then List((f, k))
+      else
+        val rest = Sum(k, t.n(-2)).eval(EmptyEnv).getOrElse(k)
+        if isZeroLiteral(rest) then Nil else List((f, rest))
+    }
+  def keyOf(fs: List[(_Expression, _Value)]): Set[(_Expression, Double)] = fs.map((b, k) => (b, asDouble(k))).toSet
   @annotation.tailrec
   def pythagoras(ts: List[AlgTerm], changed: Boolean): (List[AlgTerm], Boolean) =
     val pair = (for
       (c, i) <- ts.zipWithIndex.iterator
-      (cosArg, two) <- c.factors.iterator.collect { case (Cos(u), k) if asDouble(k) == 2.0 => (u, k) }
-      rest = c.factors.filterNot(_._1 == Cos(cosArg))
+      (cosArg, two) <- c.factors.iterator.collect { case (Cos(u), k) if wholeAtLeastTwo(asDouble(k)) => (u, k) }
+      rest = lowered(c, Cos(cosArg))
       (s, j) <- ts.zipWithIndex.iterator
-      if j != i && s.coef == c.coef && s.exponentOf(Sin(cosArg)) == 2.0
-      if s.factors.filterNot(_._1 == Sin(cosArg)).map((b, k) => (b, asDouble(k))).toSet == rest.map((b, k) => (b, asDouble(k))).toSet
+      if j != i && s.coef == c.coef && wholeAtLeastTwo(s.exponentOf(Sin(cosArg)))
+      if keyOf(lowered(s, Sin(cosArg))) == keyOf(rest)
     yield (i, j, AlgTerm(c.coef, rest))).nextOption()
     pair match
       case None            => (ts, changed)
       case Some((i, j, r)) => pythagoras(ts.zipWithIndex.collect { case (x, k) if k != j => if k == i then r else x }, true)
   val (out, pyth) = pythagoras(grouped, false)
   Option.when(pyth || out.size != terms.size)(out)
+
+/** A whole exponent of at least two: `cosᵃ = cos²·cosᵃ⁻²` for every real `cos` (F_0435). */
+private def wholeAtLeastTwo(d: Double): Boolean = d >= 2.0 && d == math.rint(d)
 
 private def sumOf(ts: List[AlgTerm])(using t: Tier): _Expression =
   ts.map(algExpr).reduceLeftOption[_Expression](Sum(_, _)).getOrElse(t.n(0))
@@ -119,8 +133,17 @@ private def cancelled(n: _Expression, d: _Expression)(using t: Tier): Option[_Ex
  *  @return the expression with those reductions applied, unchanged where nothing combined */
 private[leonardo] def simplifyAlgebraic(e: _Expression): _Expression =
   given Tier = Tier(_Rational.containsExact(e))
-  val out = algebraic(e)
-  if out == e then e else simplifyFullyInTier(out, _Rational.containsExact(e))
+  // F_0437: a division by a zero number reads its reciprocal as `0` below (`1/0` does not evaluate), so
+  // `x/0 - y/0` collected to `0`; an expression holding one is left as it is.
+  if holdsZeroDivisor(e) then e
+  else
+    val out = algebraic(e)
+    if out == e then e else simplifyFullyInTier(out, _Rational.containsExact(e))
+
+/** Whether `e` divides by a zero number anywhere (F_0437). */
+private def holdsZeroDivisor(e: _Expression): Boolean = e match
+  case Ratio(_, d) if isZeroLiteral(d) => true
+  case other                           => other.children.exists(holdsZeroDivisor)
 
 private def algebraic(e: _Expression)(using t: Tier): _Expression =
   val inner = if e.children.isEmpty then e else e.rebuild(e.children.map(algebraic))

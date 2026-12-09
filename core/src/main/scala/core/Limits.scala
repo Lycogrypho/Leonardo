@@ -276,6 +276,21 @@ enum Limit(val default: Long):
    *  4.3 s on Node, past the browser's budget. */
   case MaxBayesianEvaluations extends Limit(50)
 
+  /** The work of an autocovariance least-squares estimate (F_0414), the weighted sum
+   *  `control.AlsFailure.TooLarge` spells out: the filter, the autocovariances, the doubling, the model's
+   *  columns and the fit.  Measured on six shapes, each dominated by a different term: a unit costs 1–7 ns
+   *  on the JVM and 3–20 ns on Node, the slowest a rank-deficient fit's SVD, so the default stops a call
+   *  after about 2 s on Node at worst. */
+  case MaxAlsWork extends Limit(100000000)
+
+  /** The work of one step of a fuzzy controller (F_0415), checked when it is built: each rule costs its
+   *  antecedent's size plus, for a Mamdani controller, the samples of its output's grid.  A budget on the
+   *  work, not on the rule count (the F_0144 lesson), since a few rules on a fine grid cost as much as many
+   *  on a coarse one.  Measured (2026-12-09, `FuzzyControllerTest`, every rule firing): 200 000 units took
+   *  2.6 ms a step on the JVM and 15.6 ms on Node; at the default, 72 rules on the default 201-point grid,
+   *  0.38 ms on the JVM and 0.63 ms on Node: a controller runs every sample. */
+  case MaxFuzzyWork extends Limit(15000)
+
 
 /** The budgets an evaluation runs under (F_0124): each [[Limit]]'s default, unless overridden.
  *

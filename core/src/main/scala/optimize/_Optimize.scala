@@ -22,6 +22,13 @@ private[leonardo] def reduced(e: _Expression, vars: Vector[_Variable], env: Envi
   def go(x: _Expression): _Expression = x.rebuild(x.children.map(go)).eval(free).toExpression
   go(e)
 
+/** `solve(e)`, or where it declines and `e` holds a named constant, `solve` of `e` with each constant read at
+ *  the working precision (F_0426, Leonardo_Training/L_0092): under `exact on` `pi` stays a symbol, and the
+ *  elimination reads polynomial coefficients that are numbers, so `stationary(2*pi*r^2 + 710/r, r)` echoed
+ *  itself.  The points are then readings, which the REPL's decimal note says. */
+private def withConstantsRead[A](e: _Expression, env: Environment)(solve: _Expression => Option[A]): Option[A] =
+  solve(e).orElse(Option.when(containsConstant(e))(solve(foldConstants(e, env))).flatten)
+
 
 /** `stationary(f, x, y, …)` — every stationary point of `f` (F_0010 slice 1).
  *
@@ -42,7 +49,8 @@ case class _Stationary(f: _Expression, vars: Vector[_Variable]) extends _Express
   override def rebuild(c: List[_Expression]): _Expression = _Stationary(c.head, vars)
 
   override def eval(env: Environment): Either[_Expression, _Value] =
-    pointsResult(stationaryPoints(reduced(f, vars, env), vars, env), vars, this)
+    val g = reduced(f, vars, env)
+    pointsResult(withConstantsRead(g, env)(stationaryPoints(_, vars, env)), vars, this)
 
 
 /** `convex(f, x, y, …)` — `true`, `false`, or symbolic when neither can be established
@@ -76,8 +84,12 @@ case class _Lagrange(f: _Expression, constraints: _Expression, vars: Vector[_Var
   override def rebuild(c: List[_Expression]): _Expression = _Lagrange(c.head, c(1), vars)
 
   override def eval(env: Environment): Either[_Expression, _Value] =
-    val points = Constraints.equalities(constraints)
-      .flatMap(gs => lagrangePoints(reduced(f, vars, env), gs.map(reduced(_, vars, env)), vars, env))
+    val points = Constraints.equalities(constraints).flatMap { gs =>
+      val (g, hs) = (reduced(f, vars, env), gs.map(reduced(_, vars, env)))
+      lagrangePoints(g, hs, vars, env).orElse(
+        Option.when(containsConstant(g) || hs.exists(containsConstant))(   // F_0426, as `stationary`
+          lagrangePoints(foldConstants(g, env), hs.map(foldConstants(_, env)), vars, env)).flatten)
+    }
     pointsResult(points, vars, this)
 
 

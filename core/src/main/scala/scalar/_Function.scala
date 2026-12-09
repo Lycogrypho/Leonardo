@@ -543,7 +543,14 @@ case class Asin(e: _Expression) extends _Function with NamedFunction:
     Some(r => if r.isZero then Some(Real.zero) else if r.abs <= _Rational.One then Some(Real.asin(toReal(r))) else None)
 
   override def eval(env: Environment): Either[_Expression, _Value] =
-    evalUnary(e, env)(x => realNotNaN(asin(x)))
+    evalUnary(e, env)(x => realNotNaN(asin(x)), exact = Function.unlift((r: _Rational) => standardAngle(r)))
+
+  /** `asin` at the standard values, exact (F_0425): the twelfths `-6 .. 6`, the principal branch. */
+  private def standardAngle(x: _Value): Option[Either[_Expression, _Value]] =
+    inverseAtTwelfths(x, -6 to 6, sinAtTwelfths)
+
+  override protected def surdKernel: PartialFunction[_Surd, Either[_Expression, _Value]] =
+    Function.unlift((s: _Surd) => standardAngle(s))
 
 
 /** The arccosine function `acos(e)`.
@@ -563,7 +570,14 @@ case class Acos(e: _Expression) extends _Function with NamedFunction:
     Some(r => if r == _Rational.One then Some(Real.zero) else if r.abs <= _Rational.One then Some(Real.acos(toReal(r))) else None)
 
   override def eval(env: Environment): Either[_Expression, _Value] =
-    evalUnary(e, env)(x => realNotNaN(acos(x)))
+    evalUnary(e, env)(x => realNotNaN(acos(x)), exact = Function.unlift((r: _Rational) => standardAngle(r)))
+
+  /** `acos` at the standard values, exact (F_0425): the twelfths `0 .. 12`, the principal branch. */
+  private def standardAngle(x: _Value): Option[Either[_Expression, _Value]] =
+    inverseAtTwelfths(x, 0 to 12, t => sinAtTwelfths(t + 6))
+
+  override protected def surdKernel: PartialFunction[_Surd, Either[_Expression, _Value]] =
+    Function.unlift((s: _Surd) => standardAngle(s))
 
 
 /** The arctangent function `atan(e)`.
@@ -583,7 +597,14 @@ case class Atan(e: _Expression) extends _Function with NamedFunction:
     Some(r => Some(if r.isZero then Real.zero else Real.atan(toReal(r))))
 
   override def eval(env: Environment): Either[_Expression, _Value] =
-    evalUnary(e, env)(x => realAny(atan(x)))
+    evalUnary(e, env)(x => realAny(atan(x)), exact = Function.unlift((r: _Rational) => standardAngle(r)))
+
+  /** `atan` at the standard values, exact (F_0425): the twelfths `-5 .. 5`, the open principal branch. */
+  private def standardAngle(x: _Value): Option[Either[_Expression, _Value]] =
+    inverseAtTwelfths(x, -5 to 5, tanAtTwelfths)
+
+  override protected def surdKernel: PartialFunction[_Surd, Either[_Expression, _Value]] =
+    Function.unlift((s: _Surd) => standardAngle(s))
 
 
 // ── hyperbolic and reciprocal-trigonometric functions ────────────
@@ -727,6 +748,10 @@ case class Sec(e: _Expression) extends _Function with NamedFunction:
   override def eval(env: Environment): Either[_Expression, _Value] =
     evalUnary(e, env)(x => realFinite(1.0 / cos(x)), _Complex.secc)
 
+  /** `1/cos` at a multiple of `pi/12`, exact (F_0433); undefined at an odd multiple of `pi/2`. */
+  override protected def constantValue(arg: _Expression): Option[Either[_Expression, _Value]] =
+    piTwelfths(arg).flatMap(t => sinAtTwelfths(t + 6)).map(c => exactQuotient(_Rational.One, c).toRight(this))
+
 
 /** The cosecant `csc(e) = 1/sin(e)`.  Symbolic at the poles (`sin = 0`); accepts `_MatrixValue`
  *  and `_Complex` arguments. */
@@ -742,6 +767,10 @@ case class Csc(e: _Expression) extends _Function with NamedFunction:
   override def eval(env: Environment): Either[_Expression, _Value] =
     evalUnary(e, env)(x => realFinite(1.0 / sin(x)), _Complex.cscc)
 
+  /** `1/sin` at a multiple of `pi/12`, exact (F_0433); undefined at a multiple of `pi`. */
+  override protected def constantValue(arg: _Expression): Option[Either[_Expression, _Value]] =
+    piTwelfths(arg).flatMap(sinAtTwelfths).map(s => exactQuotient(_Rational.One, s).toRight(this))
+
 
 /** The cotangent `cot(e) = cos(e)/sin(e)`.  Symbolic at the poles (`sin = 0`); accepts
  *  `_MatrixValue` and `_Complex` arguments. */
@@ -756,6 +785,15 @@ case class Cot(e: _Expression) extends _Function with NamedFunction:
 
   override def eval(env: Environment): Either[_Expression, _Value] =
     evalUnary(e, env)(x => realFinite(cos(x) / sin(x)), _Complex.cotc)
+
+  /** `cos/sin` at a multiple of `pi/12`, exact (F_0433); undefined at a multiple of `pi`. */
+  override protected def constantValue(arg: _Expression): Option[Either[_Expression, _Value]] =
+    piTwelfths(arg).flatMap(t => for s <- sinAtTwelfths(t); c <- sinAtTwelfths(t + 6) yield exactQuotient(c, s).toRight(this))
+
+
+/** `n/d` for two exact values (rationals or surds of one radical), or `None` for a zero divisor (F_0433). */
+private def exactQuotient(n: _Value, d: _Value): Option[_Value] =
+  Ratio(n, d).eval(new Environment()).toOption
 
 
 /** The hyperbolic secant `sech(e) = 1/cosh(e)`.  Entire (`cosh ≥ 1`); accepts `_MatrixValue`

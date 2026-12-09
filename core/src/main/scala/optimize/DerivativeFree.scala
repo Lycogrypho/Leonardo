@@ -41,7 +41,22 @@ enum DerivativeFreeStop:
  *  @param stop        why the search stopped
  */
 final case class UncertifiedMinimum(x: Vector[Double], value: Double, evaluations: Int, step: Vector[Double],
-                                    stop: DerivativeFreeStop)
+                                    stop: DerivativeFreeStop) extends UncertifiedOptimum
+
+/** What an uncertified minimiser answers, whichever it is (F_0413, the owner's Decision A 3): the best point,
+ *  the objective there and the evaluations spent.  Mixed into [[UncertifiedMinimum]] (pattern search,
+ *  Nelder–Mead) and [[BayesianMinimum]], so a caller takes either without a conversion; nothing that
+ *  extends it is a certified answer. */
+trait UncertifiedOptimum:
+  /** The best point reached.
+   *  @return the point */
+  def x: Vector[Double]
+  /** The objective at [[x]], as the objective returned it.
+   *  @return the value */
+  def value: Double
+  /** How many times the objective was called.
+   *  @return the count */
+  def evaluations: Int
 
 /** Why [[minimizeDerivativeFree]] declined (F_0302). */
 enum DerivativeFreeFailure:

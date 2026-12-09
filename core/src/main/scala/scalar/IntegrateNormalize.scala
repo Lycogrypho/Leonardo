@@ -79,6 +79,10 @@ private def powersOf(e: _Expression, v: _Variable)(using t: Tier)
   def factors(x: _Expression, sign: Int): List[(_Expression, _Expression)] = x match
     case Product(a, b)                   => factors(a, sign) ++ factors(b, sign)
     case Ratio(a, b)                     => factors(a, sign) ++ factors(b, -sign)
+    // F_0427: a whole power of a product or quotient is the product of its factors' powers, `(2/(1 + x))^2`
+    // being `4·(1 + x)^−2`; only a whole exponent, since `(a·b)^r = a^r·b^r` fails for negative factors
+    case Power(b @ (_: Product | _: Ratio), k) if !dependsOn(k, v) && whole(k).isDefined =>
+      factors(b, sign).map((f, j) => (f, simplifyFullyInTier(Product(j, k), t.exact)))
     case Power(b, k) if !dependsOn(k, v) => List((b, if sign > 0 then k else Product(lit(-1), k)))
     case other                           => List((other, lit(sign)))
   val (consts, fs) = factors(e, 1).partition((b, _) => !dependsOn(b, v))
@@ -100,6 +104,9 @@ private def rebuilt(consts: List[_Expression], fs: List[(_Expression, _Expressio
 private def merged(e: _Expression, v: _Variable)(using t: Tier): _Expression = e match
   case Sum(a, b)             => Sum(merged(a, v), merged(b, v))
   case _: Product | _: Ratio =>
+    val (consts, fs) = powersOf(e, v)
+    rebuilt(consts, fs)
+  case Power(_: Product | _: Ratio, _) =>   // F_0427
     val (consts, fs) = powersOf(e, v)
     rebuilt(consts, fs)
   case other                 => other
@@ -164,6 +171,33 @@ private def oddTrigPower(x: _Expression, v: _Variable, d: Int)(using t: Tier): O
       if !containsIntegral(inner)
     yield Product(rebuilt(consts, Nil),
                   Ratio(Product(lit(sign), substitute(inner, Map(w.variable -> back))), a))
+
+/** `sin(u)ᵐ·cos(u)ⁿ`, `u` linear, both exponents even naturals and at least one positive, with `sin² = 1 − cos²`:
+ *  a polynomial in `cos(u)` whose powers the compiled reduction closes (F_0433).  Weierstrass answered
+ *  `cos²·sin²` in `tan(v/2)`, undefined at `v = π`, so `∫₀²ᵖⁱ` could not use `F(b) − F(a)`. */
+private def evenTrigPower(x: _Expression, v: _Variable, d: Int)(using t: Tier): Option[_Expression] =
+  val (consts, fs) = powersOf(x, v)
+  val parts = fs.map {
+    case (Sin(u), k) => whole(k).map(m => (u, m, 0))
+    case (Cos(u), k) => whole(k).map(n => (u, 0, n))
+    case _           => None
+  }
+  if parts.isEmpty || parts.exists(_.isEmpty) || parts.flatten.map(_._1).distinct.sizeIs != 1 then None
+  else
+    val u = parts.flatten.head._1
+    val m = parts.flatten.map(_._2).sum
+    val n = parts.flatten.map(_._3).sum
+    if m < 0 || n < 0 || m % 2 != 0 || n % 2 != 0 || m == 0 || linearSlope(u, v).isEmpty then None
+    else
+      val w    = freshVar(x.freeVars + v.variable)
+      val poly = expand(Product(Power(Sum(lit(1), Product(lit(-1), Power(w, lit(2)))), lit(m / 2)), Power(w, lit(n))))
+      val each = terms(substitute(poly, Map(w.variable -> Cos(u)))).map(resolve(_, v, d + 1))
+      Option.when(each.nonEmpty && !each.exists(containsIntegral))(
+        Product(rebuilt(consts, Nil), each.reduceLeft(Sum(_, _))))
+
+/** The `sinᵐ·cosⁿ` substitutions, tried by [[resolve]] before Weierstrass (F_0433). */
+private[scalar] def trigPowerProduct(x: _Expression, v: _Variable, d: Int)(using t: Tier): Option[_Expression] =
+  if d >= MaxSubstitutionDepth then None else oddTrigPower(x, v, d).orElse(evenTrigPower(x, v, d))
 
 /** `sin(u)·cos(u) = sin(2u)/2`, so the product reaches the parts and substitution rules
  *  (`x·sin(x)·cos(x)`). */

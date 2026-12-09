@@ -110,15 +110,31 @@ enum Acquisition:
    *  @param kappa the weight of the uncertainty, positive */
   case LowerConfidenceBound(kappa: Double)
 
+/** How the objective's values are read (F_0413); always named. */
+enum ObjectiveNoise:
+  /** The values are the objective: the incumbent of the expected improvement is the best value observed,
+   *  and the answer the point that observed it. */
+  case Deterministic
+  /** The values carry noise: the incumbent is the smallest **posterior mean** at the evaluated points (the
+   *  plug-in noisy expected improvement), and the answer the evaluated point with the smallest posterior
+   *  mean, which a lucky draw cannot win.  The process learns the noise through its noise hyperparameter. */
+  case Noisy
+
 /** What a Bayesian-optimisation run reached (F_0331): **uncertified by type**, never a
  *  [[MinimizeResult]], since nothing proves the best point evaluated is near a minimum.
  *
- *  @param x      the best point evaluated
- *  @param value  the objective there
- *  @param points every point evaluated, in order
- *  @param values the objective at each, as `f` returned it (a non-finite value kept as it was)
+ *  @param x         the answer, a point evaluated
+ *  @param value     the objective observed there
+ *  @param points    every point evaluated, in order (integer coordinates whole)
+ *  @param values    the objective at each, as `f` returned it (a non-finite value kept as it was)
+ *  @param predicted under [[ObjectiveNoise.Noisy]], the surrogate's posterior mean at `x`, the value the
+ *                   answer was chosen by; `None` under [[ObjectiveNoise.Deterministic]]
  */
-final case class BayesianMinimum(x: Vector[Double], value: Double, points: Vector[Vector[Double]], values: Vector[Double])
+final case class BayesianMinimum(x: Vector[Double], value: Double, points: Vector[Vector[Double]], values: Vector[Double],
+                                 predicted: Option[Double]) extends UncertifiedOptimum:
+  /** How many times the objective was called: every point evaluated.
+   *  @return the count */
+  def evaluations: Int = points.size
 
 /** Why a Bayesian-optimisation run gave no point (F_0331). */
 enum BayesianFailure:
@@ -161,6 +177,33 @@ enum BayesianFailure:
  */
 def bayesianMinimize(f: Array[Double] => Double, lo: Vector[Double], hi: Vector[Double], evaluations: Int, initial: Int,
                      acquisition: Acquisition, seed: Long, env: Environment): Either[BayesianFailure, BayesianMinimum] =
+  bayesianMinimize(f, lo, hi, evaluations, initial, acquisition, Set.empty, ObjectiveNoise.Deterministic, seed, env)
+
+/** [[bayesianMinimize]] with integer coordinates and a named reading of the values (F_0413, AIACE/L_0006).
+ *
+ *  **Integer coordinates** take whole values only, their bounds rounded inwards.  Each whole value owns an
+ *  equal cell of the unit cube, and a point is stored for the surrogate at its cell's centre, the value
+ *  actually evaluated (Garrido-Merchán and Hernández-Lobato's transformation: the acquisition is flat
+ *  between whole values rather than interpolating them).  The initial design's duplicates are dropped, the
+ *  polishing search runs in the variables' own units with its integer steps, a proposal already evaluated
+ *  gives way to the next best, and a box with only integer coordinates stops once every point is evaluated.
+ *  With no integer coordinate and [[ObjectiveNoise.Deterministic]] the run is the eight-argument form's.
+ *
+ *  @param f           the objective, called with a fresh array it may not keep
+ *  @param lo          lower bounds, finite
+ *  @param hi          upper bounds, finite, `≥ lo`
+ *  @param evaluations the evaluations of `f` in all
+ *  @param initial     how many of them the initial design makes, `1 … evaluations`
+ *  @param acquisition how the next point is chosen, named
+ *  @param integer     the 0-based indices of the integer coordinates
+ *  @param noise       how the values are read, named
+ *  @param seed        the seed of every random choice
+ *  @param env         the budgets
+ *  @return the answer with the run's history, or why there is none
+ */
+def bayesianMinimize(f: Array[Double] => Double, lo: Vector[Double], hi: Vector[Double], evaluations: Int, initial: Int,
+                     acquisition: Acquisition, integer: Set[Int], noise: ObjectiveNoise, seed: Long,
+                     env: Environment): Either[BayesianFailure, BayesianMinimum] =
   import BayesianFailure.*
   val d     = lo.size
   val limit = math.min(env.limits(Limit.MaxBayesianEvaluations), env.limits(Limit.MaxGpPoints))
@@ -171,25 +214,53 @@ def bayesianMinimize(f: Array[Double] => Double, lo: Vector[Double], hi: Vector[
     else if (0 until d).exists(i => lo(i) > hi(i)) then Some("a lower bound is above its upper bound")
     else if initial < 1 || initial > evaluations then Some("the initial design needs 1 to `evaluations` points")
     else if evaluations > limit then Some(s"at most $limit evaluations (Limit.MaxBayesianEvaluations, Limit.MaxGpPoints)")
+    else if integer.exists(i => i < 0 || i >= d) then Some(s"an integer coordinate's index must be 0 to ${d - 1}")
+    else if integer.exists(i => math.ceil(lo(i)) > math.floor(hi(i))) then
+      Some("an integer coordinate has no whole value between its bounds")
     else acquisition match
       case Acquisition.LowerConfidenceBound(k) if !(k > 0.0) || !k.isFinite => Some("kappa must be a positive number")
       case _ => None
   problem match
     case Some(why) => Left(InvalidInput(why))
-    case None      => BayesianRun(f, lo, hi, acquisition, seed, env).run(evaluations, initial)
+    case None      => BayesianRun(f, lo, hi, acquisition, integer, noise, seed, env).run(evaluations, initial)
 
 /** One Bayesian-optimisation run's state: the points in the unit cube and the values. */
 private final class BayesianRun(f: Array[Double] => Double, lo: Vector[Double], hi: Vector[Double],
-                                acquisition: Acquisition, seed: Long, env: Environment):
+                                acquisition: Acquisition, integer: Set[Int], noise: ObjectiveNoise, seed: Long,
+                                env: Environment):
   private val d      = lo.size
   private val width  = Vector.tabulate(d)(i => hi(i) - lo(i))
   private val zs     = ArrayBuffer.empty[Array[Double]]
   private val raw    = ArrayBuffer.empty[Double]
+  private val seen   = scala.collection.mutable.Set.empty[Vector[Double]]
   private val design = SplitMix64.at(seed, 0)
   private val jitter = SplitMix64.at(seed, 1)
+  // an integer coordinate's whole values loI … hiI, each owning an equal cell of [0, 1]
+  private val isInt = Array.tabulate(d)(integer.contains)
+  private val loI   = Array.tabulate(d)(i => math.ceil(lo(i)))
+  private val hiI   = Array.tabulate(d)(i => math.floor(hi(i)))
+  private def span(i: Int): Double = hiI(i) - loI(i) + 1
+  private def fixed(i: Int): Boolean = if isInt(i) then loI(i) == hiI(i) else width(i) == 0.0
+  /** Every coordinate integer or fixed, with this many points in all. */
+  private val gridSize: Option[Double] =
+    Option.when((0 until d).forall(i => isInt(i) || fixed(i)))((0 until d).map(i => if isInt(i) then span(i) else 1.0).product)
 
-  private def point(z: Array[Double]): Vector[Double] = Vector.tabulate(d)(i => lo(i) + width(i) * z(i))
-  private def evaluate(z: Array[Double]): Unit = { zs += z; raw += f(point(z).toArray) }
+  private def coord(i: Int, z: Double): Double =
+    if isInt(i) then math.min(hiI(i), math.max(loI(i), loI(i) + math.floor(span(i) * z))) else lo(i) + width(i) * z
+  private def point(z: Array[Double]): Vector[Double] = Vector.tabulate(d)(i => coord(i, z(i)))
+  /** `z` with each integer coordinate at its cell's centre: the point the objective is evaluated at. */
+  private def snapped(z: Array[Double]): Array[Double] =
+    if integer.isEmpty then z
+    else Array.tabulate(d)(i => if isInt(i) then (coord(i, z(i)) - loI(i) + 0.5) / span(i) else z(i))
+  /** The cube point of a point in the variables' units. */
+  private def cubeOf(x: Array[Double]): Array[Double] =
+    Array.tabulate(d)(i =>
+      if isInt(i) then (x(i) - loI(i) + 0.5) / span(i) else if width(i) == 0.0 then 0.0 else (x(i) - lo(i)) / width(i))
+  private def evaluate(z: Array[Double]): Unit =
+    val s = snapped(z)
+    val p = point(s)
+    zs += s; seen += p; raw += f(p.toArray)
+  private def exhausted: Boolean = gridSize.exists(n => seen.size.toDouble >= n)
 
   /** A Latin hypercube of `m` points: each coordinate one point in each of `m` equal cells, the cells
    *  shuffled per coordinate by sorting seeded keys. */
@@ -201,17 +272,18 @@ private final class BayesianRun(f: Array[Double] => Double, lo: Vector[Double], 
       cell
     }
     Vector.tabulate(m)(k => Array.tabulate(d) { i =>
-      if width(i) == 0.0 then 0.0 else (cells(i)(k) + SplitMix64.uniform(jitter, i.toLong * m + k)) / m
+      if fixed(i) then 0.0 else (cells(i)(k) + SplitMix64.uniform(jitter, i.toLong * m + k)) / m
     })
 
   def run(evaluations: Int, initial: Int): Either[BayesianFailure, BayesianMinimum] =
-    hypercube(initial).foreach(evaluate)
+    // integer coordinates can round two design points onto one: each is evaluated once
+    hypercube(initial).foreach(z => if !seen.contains(point(snapped(z))) then evaluate(z))
     if !raw.exists(_.isFinite) then Left(BayesianFailure.NotEvaluable)
     else
       var theta: Option[Vector[Double]] = None
       var failure: Option[GpFailure]     = None
       var step = 0
-      while failure.isEmpty && zs.size < evaluations do
+      while failure.isEmpty && zs.size < evaluations && !exhausted do
         next(step, theta) match
           case Left(why)       => failure = Some(why)
           case Right((z, th))  => theta = Some(th); evaluate(z)
@@ -219,8 +291,31 @@ private final class BayesianRun(f: Array[Double] => Double, lo: Vector[Double], 
       failure match
         case Some(why) => Left(BayesianFailure.Gp(why))
         case None =>
-          val best = raw.indices.filter(i => raw(i).isFinite).minBy(raw(_))
-          Right(BayesianMinimum(point(zs(best)), raw(best), zs.map(point).toVector, raw.toVector))
+          val finite = raw.indices.filter(i => raw(i).isFinite)
+          val means  = if noise == ObjectiveNoise.Noisy then posteriorMeans(theta) else None
+          means match
+            case Some(mu) =>
+              val best = finite.minBy(mu(_))
+              Right(BayesianMinimum(point(zs(best)), raw(best), zs.map(point).toVector, raw.toVector, Some(mu(best))))
+            case None =>
+              val best = finite.minBy(raw(_))
+              Right(BayesianMinimum(point(zs(best)), raw(best), zs.map(point).toVector, raw.toVector, None))
+
+  /** The values the surrogate is fitted to: a non-finite value read as the worst finite one. */
+  private def fittedValues: Array[Double] =
+    val worst = raw.filter(_.isFinite).max
+    raw.map(v => if v.isFinite then v else worst).toArray
+
+  /** Under [[ObjectiveNoise.Noisy]], the posterior mean at every evaluated point, from the process at the
+   *  last hyperparameters conditioned on every value (one more conditioning after the last evaluation). */
+  private def posteriorMeans(theta: Option[Vector[Double]]): Option[Array[Double]] =
+    val x      = zs.toArray
+    val ys     = fittedValues
+    val (m, c) = GpCore.standardisation(ys)
+    val ystd   = ys.map(v => (v - m) / c)
+    val core = theta.flatMap(th => conditionAt(x, ystd, m, c, GpKernel.Matern52, th.toArray).map(_._1))
+      .orElse(searchHyper(x, ystd, m, c, GpKernel.Matern52, HyperBox.of(x), Vector(HyperBox.of(x).default), env).map(_._2))
+    core.map(cr => x.map(z => cr.predict(z)._1))
 
   /** The next point to evaluate and the hyperparameters fitted on the way. */
   private def next(step: Int, warm: Option[Vector[Double]]): Either[GpFailure, (Array[Double], Vector[Double])] =
@@ -245,7 +340,8 @@ private final class BayesianRun(f: Array[Double] => Double, lo: Vector[Double], 
     fitted match
       case None => Left(GpFailure.NotPositiveDefinite)
       case Some((th, core, _)) =>
-        val best = ys.min
+        // the incumbent: the best value observed, or under Noisy the best posterior mean at an evaluated point
+        val best = if noise == ObjectiveNoise.Noisy then x.map(z => core.predict(z)._1).min else ys.min
         val score: Array[Double] => Double = z =>
           val (mu, v) = core.predict(z)
           val sigma = math.sqrt(v)
@@ -253,20 +349,48 @@ private final class BayesianRun(f: Array[Double] => Double, lo: Vector[Double], 
             case Acquisition.LowerConfidenceBound(k) => mu - k * sigma
             case Acquisition.ExpectedImprovement      => -expectedImprovement(best - mu, sigma)
         val candidates = Vector.tabulate(200 + 50 * d)(k => Array.tabulate(d)(i =>
-          if width(i) == 0.0 then 0.0 else SplitMix64.uniform(stream, 1000L + k.toLong * d + i)))
+          // a fixed integer coordinate sits at its cell's centre, where the evaluated points store it (F_0443)
+          if fixed(i) then (if integer.contains(i) then 0.5 else 0.0)
+          else SplitMix64.uniform(stream, 1000L + k.toLong * d + i)))
         val bestSoFar = zs(ys.indices.minBy(ys(_)))
         // scored once each: `sortBy(score)` would call the O(n²) prediction at every comparison
         val polish    = candidates.map(z => (z, score(z))).sortBy(_._2).take(2).map(_._1) :+ bestSoFar
-        val zLo       = Vector.fill(d)(0.0)
-        val zHi       = Vector.tabulate(d)(i => if width(i) == 0.0 then 0.0 else 1.0)
         val search    = new Environment(3).withLimits(env.limits.withLimit(Limit.MaxDerivativeFreeEvaluations, 300))
-        val polished  = polish.map { z =>
-          minimizeDerivativeFree(score, z.toVector, zLo, zHi, DerivativeFreeMethod.PatternSearch, search) match
-            case Right(r)                                                        => (r.x.toArray, r.value)
-            case Left(DerivativeFreeFailure.MaxEvaluations(_, at, v)) if at.nonEmpty => (at.toArray, v)
-            case Left(_)                                                         => (z, score(z))
-        }
-        Right((polished.minBy(_._2)._1, th))
+        if integer.isEmpty then
+          val zLo      = Vector.fill(d)(0.0)
+          val zHi      = Vector.tabulate(d)(i => if fixed(i) then 0.0 else 1.0)
+          val polished = polish.map { z =>
+            minimizeDerivativeFree(score, z.toVector, zLo, zHi, DerivativeFreeMethod.PatternSearch, search) match
+              case Right(r)                                                        => (r.x.toArray, r.value)
+              case Left(DerivativeFreeFailure.MaxEvaluations(_, at, v)) if at.nonEmpty => (at.toArray, v)
+              case Left(_)                                                         => (z, score(z))
+          }
+          Right((polished.minBy(_._2)._1, th))
+        else
+          // polished in the variables' own units, so the pattern search takes its whole steps on the integer
+          // coordinates; a proposal already evaluated gives way to the next best
+          val xLo     = Vector.tabulate(d)(i => if isInt(i) then loI(i) else lo(i))
+          val xHi     = Vector.tabulate(d)(i => if isInt(i) then hiI(i) else hi(i))
+          val scoreX: Array[Double] => Double = xs => score(cubeOf(xs))
+          val polished = polish.map { z =>
+            val x0 = point(snapped(z))
+            minimizeDerivativeFree(scoreX, x0, xLo, xHi, integer, DerivativeFreeMethod.PatternSearch, search) match
+              case Right(r)                                                        => (cubeOf(r.x.toArray), r.value)
+              case Left(DerivativeFreeFailure.MaxEvaluations(_, at, v)) if at.nonEmpty => (cubeOf(at.toArray), v)
+              case Left(_)                                                         => (snapped(z), score(snapped(z)))
+          }
+          val ranked = (polished ++ candidates.map(z => (snapped(z), score(snapped(z))))).sortBy(_._2).map(_._1)
+          val fresh  = ranked.find(z => !seen.contains(point(z))).orElse(unevaluatedGridPoint(score))
+          Right((fresh.getOrElse(ranked.head), th))
+
+  /** In a box of integer coordinates small enough to list (at most 10⁴ points), the best-scoring point not
+   *  yet evaluated: what the candidates may all miss once most points are taken. */
+  private def unevaluatedGridPoint(score: Array[Double] => Double): Option[Array[Double]] =
+    gridSize.filter(_ <= 1e4).flatMap { _ =>
+      val axes = (0 until d).map(i => if isInt(i) then (0 until span(i).toInt).map(k => (k + 0.5) / span(i)) else Vector(0.0))
+      val grid = axes.foldLeft(Vector(Vector.empty[Double]))((acc, ax) => for p <- acc; v <- ax yield p :+ v)
+      grid.map(_.toArray).filter(z => !seen.contains(point(z))).map(z => (z, score(z))).minByOption(_._2).map(_._1)
+    }
 
 /** `E[max(f* − Y, 0)]` for `Y ~ N(μ, σ²)`, given `gap = f* − μ`; the gap itself, or `0`, when `σ = 0`. */
 private def expectedImprovement(gap: Double, sigma: Double): Double =

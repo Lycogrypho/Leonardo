@@ -1606,6 +1606,18 @@ package "logic" {
     "_MinimalForm" ..> "MinimalKind"
     "Minimise"     ..> "SimplifyLogic" : the cnf pre-pass
     "Minimise"     ..> "Kleene"        : isCrisp gate
+    class "FuzzyController" <<utility>> [[logic.html]] {
+        __ F_0415: a fuzzy controller (library-only) __
+        fuzzyController(inputs, outputs, rules, inference, env) -> FuzzyController
+        step(xs) -> one value per output; Mamdani or Sugeno (order 0, 1)
+        no rule fired: the output's default, else NoRuleFired
+        a Mamdani step equals defuzz of the same rules, to the bit
+        MaxFuzzyWork bounds a step
+    }
+    "FuzzyController" ..> "Kleene"    : t-norm kernels
+    "FuzzyController" ..> "Defuzzify" : centroidOf / meanOfMaximaOf / bisectorOf, defuzzGrid
+    "FuzzyController" ..> "TriMF / TrapMF / GaussMF / SigMF" : the shared Curves
+    "FuzzyController" ..> "Limit"     : MaxFuzzyWork
     "Iff"          --|> "_Connective"
     "_Equivalent"  --|> "_Expression"
     "_Equivalent"  ..> "TruthTableLogic" : truthTable of each side
@@ -2032,7 +2044,15 @@ package "control" {
         mimoPi(G0, Davison | PenttinenKoivo(CB), eps, delta) -> Kp, Ki
         firstMarkovParameter(B, C, D) -> C B
     }
+    class "Als" <<utility>> [[control.html]] {
+        __ F_0414: autocovariance least squares __
+        alsEstimate(A, B, C, D, G, M, u, y, lags, burnIn, Qw, Rv structures) -> Qw, Rv
+        Scaled | Diagonal | Full; Full answered only when semidefinite
+        identifiability by rankTolerance; MaxAlsWork bounds it
+    }
 }
+"Als" ..> "Riccati" : the Kalman gain it is run with
+"Als" ..> "QP" : qpSolve for non-negative scales
 "Interaction" ..> "Svd" : numericalRank, rankTolerance
 "MimoPi" ..> "Svd" : numericalRank, rankTolerance
 "PidTuning" ..> "Pid" : PidParams.ideal / series, pid

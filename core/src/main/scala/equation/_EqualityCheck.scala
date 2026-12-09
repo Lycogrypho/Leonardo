@@ -26,4 +26,27 @@ case class _EqualityCheck(lhs: _Expression, rhs: _Expression) extends _ElementWi
   override def rebuild(c: List[_Expression]): _Expression = _EqualityCheck(c.head, c(1))
 
   override def eval(env: Environment): Either[_Expression, _Value] =
-    compareSides(lhs, rhs, env)(_EqualityCheck(_, _))
+    compareSides(lhs, rhs, env)(_EqualityCheck(_, _)) match
+      case Left(_EqualityCheck(l, r)) if identicallyEqual(l, r) => Right(_Bool(true))
+      case other                                                => other
+
+  /** Whether two expressions that did not reduce to values are the same expression (F_0435,
+   *  Leonardo_Training/L_0104): their difference simplifies to zero, as written or expanded, with F_0292's
+   *  like terms and Pythagorean pair -- so `x^2 + 2*x == x*(x + 2)` is `true`.  A difference that does not
+   *  vanish proves nothing (a form the passes miss), so the relation then stays undecided rather than
+   *  `false`.  **Only scalar algebra is read** (F_0439): the passes treat a product as commutative and a
+   *  value as a number, so a side holding a matrix anywhere (`A*B == B*A` with `A` bound to one), an interval,
+   *  a distribution or a truth value, or a division by a zero number (F_0437: `1/0 == 2/0` read both as `0`),
+   *  is left undecided. */
+  private def identicallyEqual(l: _Expression, r: _Expression): Boolean =
+    def scalarAlgebra(x: _Expression): Boolean = x match
+      case _: _MatrixShaped | _: _MatrixProductShaped | _: _MatrixSumShaped | _: matrix._MatrixOperation => false
+      case _: _Number | _: _Rational | _: _Surd | _: _Complex => true
+      case _: _Value                                          => false
+      case scalar.Ratio(_, d) if scalar.isZeroLiteral(d)      => false
+      case other                                              => other.children.forall(scalarAlgebra)
+    if !scalarAlgebra(l) || !scalarAlgebra(r) then false
+    else
+      val d = scalar.Sum(l, scalar.Product(_Rational.literalLike(-1, scalar.Sum(l, r)), r))
+      def vanishes(x: _Expression): Boolean = scalar.isZeroLiteral(scalar.simplifyAlgebraic(scalar.simplifyFully(x)))
+      vanishes(d) || vanishes(scalar.expand(d))

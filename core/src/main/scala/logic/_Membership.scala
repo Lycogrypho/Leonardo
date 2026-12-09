@@ -120,8 +120,8 @@ case class TriMF(x: _Expression, a: _Expression, b: _Expression, c: _Expression)
 
   override def eval(env: Environment): Either[_Expression, _Value] =
     reduceMembership(List(x, a, b, c), env, crispOf, {
-      case xv :: av :: bv :: cv :: Nil if av <= bv && bv <= cv =>
-        Some(triangle(xv, av, bv, cv))
+      case xv :: av :: bv :: cv :: Nil if Curves.triangleValid(av, bv, cv) =>
+        Some(Curves.triangle(xv, av, bv, cv))
       case _ => None
     }, cs => TriMF(cs.head, cs(1), cs(2), cs(3)))
 
@@ -144,11 +144,8 @@ case class TrapMF(x: _Expression, a: _Expression, b: _Expression, c: _Expression
 
   override def eval(env: Environment): Either[_Expression, _Value] =
     reduceMembership(List(x, a, b, c, d), env, crispOf, {
-      case xv :: av :: bv :: cv :: dv :: Nil if av <= bv && bv <= cv && cv <= dv =>
-        if xv >= bv && xv <= cv then Some(1.0)
-        else if xv <= av || xv >= dv then Some(0.0)
-        else if xv < bv then Some(rise(xv, av, bv))
-        else Some(fall(xv, cv, dv))
+      case xv :: av :: bv :: cv :: dv :: Nil if Curves.trapezoidValid(av, bv, cv, dv) =>
+        Some(Curves.trapezoid(xv, av, bv, cv, dv))
       case _ => None
     }, cs => TrapMF(cs.head, cs(1), cs(2), cs(3), cs(4)))
 
@@ -167,9 +164,8 @@ case class GaussMF(x: _Expression, mean: _Expression, sigma: _Expression) extend
 
   override def eval(env: Environment): Either[_Expression, _Value] =
     reduceMembership(List(x, mean, sigma), env, crispOf, {
-      case xv :: m :: s :: Nil if s > 0.0 =>
-        val z = (xv - m) / s
-        Some(math.exp(-0.5 * z * z))
+      case xv :: m :: s :: Nil if Curves.gaussianValid(s) =>
+        Some(Curves.gaussian(xv, m, s))
       case _ => None
     }, cs => GaussMF(cs.head, cs(1), cs(2)))
 
@@ -189,7 +185,7 @@ case class SigMF(x: _Expression, a: _Expression, c: _Expression) extends _Member
   override def eval(env: Environment): Either[_Expression, _Value] =
     reduceMembership(List(x, a, c), env, crispOf, {
       case xv :: av :: cv :: Nil =>
-        val d = 1.0 / (1.0 + math.exp(-av * (xv - cv)))
+        val d = Curves.sigmoid(xv, av, cv)
         Option.when(!d.isNaN)(d)
       case _ => None
     }, cs => SigMF(cs.head, cs(1), cs(2)))
@@ -200,22 +196,52 @@ private def crispOf(v: _Value): Option[Double] = v match
   case _Number(d) if d.isFinite => Some(d)
   case _                                       => None
 
-/** Rising shoulder from `lo` (degree 0) to `hi` (degree 1); vertical when `lo == hi`. */
-private def rise(x: Double, lo: Double, hi: Double): Double =
-  if hi == lo then 1.0 else (x - lo) / (hi - lo)
-
-/** Falling shoulder from `lo` (degree 1) to `hi` (degree 0); vertical when `lo == hi`. */
-private def fall(x: Double, lo: Double, hi: Double): Double =
-  if hi == lo then 1.0 else (hi - x) / (hi - lo)
-
-/** The triangular curve with feet `a`, `c` and apex `b`.
- *
- *  The apex is tested before the support so a degenerate shoulder (`a == b` or `b == c`)
- *  reads as a vertical edge at full membership rather than falling into the
- *  outside-the-support case.
+/** The membership curves' arithmetic and their parameter checks, one definition shared by the four
+ *  nodes above and by [[FuzzyController]] (F_0415), so the prompt and the controller cannot drift.
  */
-private def triangle(x: Double, a: Double, b: Double, c: Double): Double =
-  if x == b then 1.0
-  else if x <= a || x >= c then 0.0
-  else if x < b then rise(x, a, b)
-  else fall(x, b, c)
+private[logic] object Curves:
+
+  /** Rising shoulder from `lo` (degree 0) to `hi` (degree 1); vertical when `lo == hi`. */
+  private def rise(x: Double, lo: Double, hi: Double): Double =
+    if hi == lo then 1.0 else (x - lo) / (hi - lo)
+
+  /** Falling shoulder from `lo` (degree 1) to `hi` (degree 0); vertical when `lo == hi`. */
+  private def fall(x: Double, lo: Double, hi: Double): Double =
+    if hi == lo then 1.0 else (hi - x) / (hi - lo)
+
+  /** Whether `a <= b <= c`, the triangle's feet and apex in order. */
+  def triangleValid(a: Double, b: Double, c: Double): Boolean = a <= b && b <= c
+
+  /** The triangular curve with feet `a`, `c` and apex `b`.
+   *
+   *  The apex is tested before the support so a degenerate shoulder (`a == b` or `b == c`)
+   *  reads as a vertical edge at full membership rather than falling into the
+   *  outside-the-support case.
+   */
+  def triangle(x: Double, a: Double, b: Double, c: Double): Double =
+    if x == b then 1.0
+    else if x <= a || x >= c then 0.0
+    else if x < b then rise(x, a, b)
+    else fall(x, b, c)
+
+  /** Whether `a <= b <= c <= d`, the trapezoid's feet and shoulders in order. */
+  def trapezoidValid(a: Double, b: Double, c: Double, d: Double): Boolean = a <= b && b <= c && c <= d
+
+  /** The trapezoidal curve: one on `[b, c]`, zero outside `(a, d)`, linear between. */
+  def trapezoid(x: Double, a: Double, b: Double, c: Double, d: Double): Double =
+    if x >= b && x <= c then 1.0
+    else if x <= a || x >= d then 0.0
+    else if x < b then rise(x, a, b)
+    else fall(x, c, d)
+
+  /** Whether a Gaussian's `sigma` defines a curve: positive. */
+  def gaussianValid(sigma: Double): Boolean = sigma > 0.0
+
+  /** The Gaussian curve `exp(-(x - mean)² / (2σ²))`. */
+  def gaussian(x: Double, mean: Double, sigma: Double): Double =
+    val z = (x - mean) / sigma
+    math.exp(-0.5 * z * z)
+
+  /** The sigmoid curve `1 / (1 + exp(-a(x - c)))`; `NaN` only for `0 · ∞`. */
+  def sigmoid(x: Double, a: Double, c: Double): Double =
+    1.0 / (1.0 + math.exp(-a * (x - c)))

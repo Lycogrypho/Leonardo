@@ -111,7 +111,12 @@ case class _DefIntegral(e: _Expression, v: _Variable, low_limit: _Expression, up
         // `4` and `4 + 1/10^20` are one `Double`, and the integral over them answered `0`
         val empty = if _Surd.isExact(lo) && _Surd.isExact(hi) then _Surd.compareExact(lo, hi).contains(0) else a == b
         if empty then Right(_Rational.literalLike(0, e, env))
-        else QuadratureWork.within {
+        // F_0421: an integrand keeping another free name, `integral(x*y, x, 0, 1)`, is `F(b) − F(a)` in that
+        // name, so an iterated integral is exact; before, it waited for an outer pass to bind the name per
+        // sample, and at three levels the nested quadrature declined
+        else parametric(lo, hi, a, b, env).orElse(closedConstantDifference(lo, hi, a, b, env)) match
+          case Some(r) => r
+          case None => QuadratureWork.within {
           // One evaluation's setup — the antiderivative attempt and the domain analysis — is charged
           // to the outermost integral's budget too: inside a nested integral it runs per outer sample.
           Option.when(QuadratureWork.spend(QuadratureWork.SetupCost, env.limits(Limit.MaxQuadratureEvaluations)))(
@@ -128,11 +133,22 @@ case class _DefIntegral(e: _Expression, v: _Variable, low_limit: _Expression, up
         val (lo, hi) = (l.toExpression, h.toExpression)
         symbolicAntiderivative(lo, hi, env) match
           // A limit that is a closed expression of named constants (`pi` in exact mode, F_0289):
-          // the exact `F(b) − F(a)` first, then the limits read at the working precision.
-          case Left(_) if lo.freeVars.isEmpty && hi.freeVars.isEmpty && (containsConstant(lo) || containsConstant(hi)) =>
-            _DefIntegral(e, v, foldConstants(lo, env), foldConstants(hi, env)).eval(env) match
+          // the exact `F(b) − F(a)` first, at the limits as written where `F` is differentiable between
+          // their readings (F_0429: `integral(1, t, 0, pi)` is `pi`), then the limits read at the working
+          // precision.  A `Left` other than this node is already an answer.
+          case Left(x) if (x eq this) && lo.freeVars.isEmpty && hi.freeVars.isEmpty &&
+                          (containsConstant(lo) || containsConstant(hi)) =>
+            val (fl, fh) = (foldConstants(lo, env), foldConstants(hi, env))
+            val exactly = (fl.eval(env), fh.eval(env)) match
+              case (Right(_Number(a)), Right(_Number(b))) if a.isFinite && b.isFinite =>
+                closedConstantDifference(lo, hi, a, b, env, always = true)
+              case _ => None
+            exactly.getOrElse(_DefIntegral(e, v, fl, fh).eval(env) match
               case Right(r) => Right(r)
-              case Left(_)  => Left(this)
+              case Left(_)  => Left(this))
+          // a closed answer in named constants is tidied (`pi + 0` is `pi`); one over free names is left as built
+          case Left(x) if !(x eq this) && x.freeVars.isEmpty && containsConstant(x) =>
+            Left(simplifyAlgebraic(simplifyFully(x)))
           case other => other
   /** `F(b) − F(a)` for an integrand with complex values on the interval (F_0297, the owner's decision:
    *  `x^(1/3)` at a negative `x` is the principal complex value).  The real paths read the real domain
@@ -173,6 +189,64 @@ case class _DefIntegral(e: _Expression, v: _Variable, low_limit: _Expression, up
       }
     yield _Complex.of(gs.last._1 - gs.head._1, gs.last._2 - gs.head._2)
 
+
+  /** `F(b) − F(a)` over numeric limits for an integrand that keeps a free name besides `v` (F_0421,
+   *  Leonardo_Training/L_0094): valid when `integrate` closes and `F` is differentiable on the closed
+   *  interval for every value of those names, which the domain analysis says only when its intervals
+   *  resolve with them free (`x²·y/2` does; `e^(xyz)/(yz)` does not, and declines).  `None` when the
+   *  integrand has no such name, so a numeric integral is untouched. */
+  private def parametric(lo: _Value, hi: _Value, a: Double, b: Double, env: Environment): Option[Either[_Expression, _Value]] =
+    val g = integrand(env)
+    if (g.freeVars - v.variable).forall(env.isBound) then None
+    else
+      val exact = _Rational.containsExactIn(e, env) || _Rational.containsExact(lo) || _Rational.containsExact(hi)
+      val f     = integrateInTier(g, v, exact)
+      def unresolved(x: _Expression): Boolean = x match
+        case _: _Integral | _: _Derivative | _: _DefIntegral => true
+        case other                                          => other.children.exists(unresolved)
+      val (l, r) = (math.min(a, b), math.max(a, b))
+      val covered = differentiableDomainOf(f, v, DomainKind.Real, env).intervals
+        .exists(_.exists(i => i.contains(l) && i.contains(r)))
+      Option.when(!unresolved(f) && covered) {
+        val at = (x: _Value) => substitute(f, Map(v.variable -> x))
+        Sum(at(hi), Product(_Rational.literalLike(-1, f, env), at(lo))).eval(env) match
+          case Left(x)  => Left(simplifyAlgebraic(x))
+          case right    => right
+      }
+
+  /** `F(b) − F(a)` as a closed expression of named constants (F_0426, F_0429; Leonardo_Training/L_0092,
+   *  L_0099): under `exact on` `pi` stays a symbol, so an integrand with `pi` as a factor, or a limit at `pi`,
+   *  has an antiderivative whose values at the limits are not numbers, and [[byAntiderivative]] read them
+   *  as a failure: `integral(pi*(16 - y^4), y, 0, 2)` fell to quadrature.  Valid when `integrate` closes and
+   *  `F` is differentiable on the closed interval between the limits' readings `a`, `b`; the answer is
+   *  accepted when it is a value or a closed expression with no unevaluated calculus node.  Tried only
+   *  when the integrand holds a named constant after evaluation, unless `always` (a limit holds one).
+   *
+   *  @param lo     the lower limit as written (a value, or a closed expression)
+   *  @param hi     the upper limit as written
+   *  @param a      the lower limit's reading
+   *  @param b      the upper limit's reading
+   *  @param env    the environment
+   *  @param always whether to try although the integrand holds no constant
+   *  @return the exact difference, or `None` */
+  private def closedConstantDifference(lo: _Expression, hi: _Expression, a: Double, b: Double, env: Environment,
+                                       always: Boolean = false): Option[Either[_Expression, _Value]] =
+    val g = integrand(env)
+    if !always && !containsConstant(g) then None
+    else
+      val f = integrateInTier(g, v, true)
+      def unresolved(x: _Expression): Boolean = x match
+        case _: _Integral | _: _Derivative | _: _DefIntegral | _: _Limit => true
+        case other                                                      => other.children.exists(unresolved)
+      val (l, r) = (math.min(a, b), math.max(a, b))
+      lazy val covered = holdsOnInterval(differentiableDomainOf(f, v, DomainKind.Real, env), v, l, r, env)
+      if unresolved(f) || !covered then None
+      else
+        val at = (x: _Expression) => substitute(f, Map(v.variable -> x))
+        Sum(at(hi), Product(_Rational.literalLike(-1, f, env), at(lo))).eval(env) match
+          case Right(w)                                            => Some(Right(w))
+          case Left(x) if x.freeVars.isEmpty && !unresolved(x)   => Some(Left(simplifyAlgebraic(x)))
+          case Left(_)                                            => None
 
   /** `F(hi) − F(lo)` for limits that do not both fold to numbers (F_0273): valid when `F` is
    *  differentiable on the **whole** real line, so no value the limits can take crosses a pole.

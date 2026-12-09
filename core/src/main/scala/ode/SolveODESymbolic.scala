@@ -51,7 +51,11 @@ def solveODESymbolic(rhs: _Expression, depVar: _Variable, indepVar: _Variable,
   // `ode(y/3 + 1/5, y, t, 0, 1, 2)` answered a decimal in exact mode.
   val like = Sum(rhs, Sum(t0, Sum(y0, target)))
   given lit: (Int => _Value) = n => _Rational.literalLike(n, like, env)
-  collect(rhs, depVar) match
+  // F_0428 (Leonardo_Training/L_0096): `collect` builds the coefficients it pads in the tier of the
+  // expression alone, so `x*y`, with nothing exact in it, got a `Double` zero for its constant term and the
+  // closed form came back a decimal under `exact on` while `x^3*y` was exact.  The problem's own zero is
+  // added first, as `SolveSystem` does (F_0242), so the coefficients are built in the problem's tier.
+  collect(Sum(rhs, lit(0)), depVar) match
     case Some(coeffs) if coeffs.length <= 2 =>
       val b = coeffs.headOption.getOrElse(lit(0))          // constant term  (free of y)
       val a = if coeffs.length == 2 then coeffs(1) else lit(0)  // coefficient of y
@@ -265,11 +269,15 @@ private def constantCoefficientSolution(a: _Expression, b: _Expression,
 private def integratingFactorSolution(a: _Expression, b: _Expression, indepVar: _Variable,
                                       t0: _Expression, y0: _Expression,
                                       target: _Expression)(using lit: Int => _Value): Option[_Expression] =
-  val bigA = integrate(a, indepVar)                        // A(t) = integral(a dt)
+  // F_0428: the integrals in the problem's tier, not in their integrand's -- `∫ x dx` read alone builds `0.5`
+  val exact = lit(1) match
+    case _: _Rational => true
+    case _            => false
+  val bigA = integrateInTier(a, indepVar, exact)                   // A(t) = integral(a dt)
   if hasIntegral(bigA) then None
   else
     val mu   = simplifyFully(Exp(Product(lit(-1), bigA)))       // mu(t) = exp(-A(t))
-    val bigQ = integrate(simplifyFully(Product(mu, b)), indepVar)   // Q(t) = integral(mu*b dt)
+    val bigQ = integrateInTier(simplifyFully(Product(mu, b)), indepVar, exact)   // Q(t) = integral(mu*b dt)
     if hasIntegral(bigQ) then None
     else
       val iv = indepVar.variable

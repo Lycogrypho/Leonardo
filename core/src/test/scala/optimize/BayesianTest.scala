@@ -109,3 +109,62 @@ class BayesianTest extends AnyFlatSpec:
     bad(Vector(0.0, 0.0), Vector(1.0, 1.0), 51, 6)
     bad(Vector(0.0, 0.0), Vector(1.0, 1.0), 5, 2, Acquisition.LowerConfidenceBound(0.0))
   }
+
+  // --- F_0413 ---
+
+  private def runWith(f: Array[Double] => Double, lo: Vector[Double], hi: Vector[Double], n: Int, init: Int,
+                      integer: Set[Int], noise: ObjectiveNoise = ObjectiveNoise.Deterministic, seed: Long = 11L) =
+    bayesianMinimize(f, lo, hi, n, init, Acquisition.ExpectedImprovement, integer, noise, seed, env)
+
+  it should "answer a whole value on an integer coordinate, every point evaluated there whole" in {
+    // the continuous minimum is at x1 = 2.4; on the integers it is at 2
+    val mixed: Array[Double] => Double = x => (x(0) - 0.3) * (x(0) - 0.3) + (x(1) - 2.4) * (x(1) - 2.4)
+    val r = runWith(mixed, Vector(-2.0, -0.5), Vector(2.0, 10.5), 20, 5, Set(1)).fold(e => fail(e.toString), identity)
+    assert(r.points.forall(p => p(1) == math.rint(p(1)) && p(1) >= 0 && p(1) <= 10), r.points)
+    assert(r.x(1) == 2.0 && math.abs(r.x(0) - 0.3) < 0.1, r)
+    assert(r.points.distinct.size == r.points.size, "no point twice")
+    val c = run(mixed, Vector(-2.0, -0.5), Vector(2.0, 10.5), 20, 5)
+    assert(c.x(1) != math.rint(c.x(1)), "the continuous run answers between the integers")
+  }
+
+  it should "stop once every point of an integer box is evaluated, each once" in {
+    val one: Array[Double] => Double = x => (x(0) - 3) * (x(0) - 3)
+    val r = runWith(one, Vector(0.0), Vector(4.0), 20, 3, Set(0)).fold(e => fail(e.toString), identity)
+    assert(r.points.map(_(0)).sorted == Vector(0.0, 1.0, 2.0, 3.0, 4.0), r.points)
+    assert(r.x == Vector(3.0) && r.value == 0.0 && r.evaluations == 5)
+    val two: Array[Double] => Double = x => math.abs(x(0) - 1) + math.abs(x(1) + 1)
+    val s = runWith(two, Vector(0.0, -1.0), Vector(2.0, 1.0), 30, 4, Set(0, 1)).fold(e => fail(e.toString), identity)
+    assert(s.points.distinct.size == 9 && s.evaluations == 9 && s.x == Vector(1.0, -1.0), s.points)
+  }
+
+  it should "refuse an integer coordinate out of range or with no whole value" in {
+    def bad(r: Either[BayesianFailure, BayesianMinimum]) = assert(r.left.exists(_.isInstanceOf[BayesianFailure.InvalidInput]), r)
+    bad(runWith(quadratic, Vector(-1.0, -1.0), Vector(1.0, 1.0), 10, 3, Set(2)))
+    bad(runWith(quadratic, Vector(-1.0, -1.0), Vector(1.0, 1.0), 10, 3, Set(-1)))
+    bad(runWith(quadratic, Vector(0.2, -1.0), Vector(0.8, 1.0), 10, 3, Set(0)))
+  }
+
+  it should "answer by the posterior mean under a noisy objective" in {
+    // (x - 0.3)² plus uniform noise of width 0.2, drawn from the call count: deterministic, but the best
+    // observed value is often a lucky draw; the posterior mean's choice is nearer the minimiser on average
+    def noisy(seed: Long): Array[Double] => Double =
+      var k = 0L
+      x => { k += 1; (x(0) - 0.3) * (x(0) - 0.3) + 0.2 * (probability.SplitMix64.uniform(seed, k) - 0.5) }
+    val seeds = (1L to 6L).toVector
+    def miss(noise: ObjectiveNoise) = seeds.map { s =>
+      val r = runWith(noisy(100 + s), Vector(-2.0), Vector(2.0), 25, 6, Set.empty, noise, s).fold(e => fail(e.toString), identity)
+      assert(r.predicted.isDefined == (noise == ObjectiveNoise.Noisy))
+      math.abs(r.x(0) - 0.3)
+    }
+    val (byMean, byValue) = (miss(ObjectiveNoise.Noisy), miss(ObjectiveNoise.Deterministic))
+    info(s"mean distance: posterior mean ${byMean.sum / 6}, best observed ${byValue.sum / 6}")
+    assert(byMean.sum < byValue.sum)
+  }
+
+  it should "be read, like pattern search's answer, as an UncertifiedOptimum" in {
+    val b: UncertifiedOptimum = run(quadratic, Vector(-2.0, -2.0), Vector(2.0, 2.0), 10, 4)
+    val p: UncertifiedOptimum = minimizeDerivativeFree(quadratic, Vector(0.0, 0.0), Vector(-2.0, -2.0), Vector(2.0, 2.0),
+                                                       DerivativeFreeMethod.PatternSearch, env).fold(e => fail(e.toString), identity)
+    assert(b.evaluations == 10 && b.value.isFinite && b.x.size == 2)
+    assert(p.evaluations > 0 && p.value < 1e-6)
+  }

@@ -55,6 +55,30 @@ private[scalar] def sinAtTwelfths(t: Int): Option[_Value] =
     case _     => None
   if u < 12 then first else first.map(negated)
 
+/** The `t` in `range` whose value under `f` is `x`, as `t` twelfths of `pi` (F_0425, Leonardo_Training/L_0090): the
+ *  inverse functions read the forward tables, so `acos(1/2)` is `pi/3` exactly as `cos(pi/3)` is `1/2`.  A surd
+ *  equals a table entry exactly (`_Surd`'s equality), a rational never equals a surd.
+ *
+ *  @param x     the exact argument
+ *  @param range the twelfths of the principal branch
+ *  @param f     the forward table
+ *  @return the angle, or `None` off the table */
+private[scalar] def inverseAtTwelfths(x: _Value, range: Range, f: Int => Option[_Value]): Option[Either[_Expression, _Value]] =
+  range.find(t => f(t).contains(x)).map(piTimesTwelfths).map {
+    case v: _Value => Right(v)
+    case other     => Left(other)
+  }
+
+/** `t` twelfths of `pi`, reduced and symbolic (`pi/3`, `-pi/4`, `2*pi/3`); `0` exact. */
+private def piTimesTwelfths(t: Int): _Expression =
+  val g  = BigInt(t).gcd(BigInt(12)).toInt
+  val (n, d) = (t / math.max(g, 1), 12 / math.max(g, 1))
+  val pi = _Constant(ConstantKind.Pi, exact = true)
+  if t == 0 then _Rational(0)
+  else
+    val top = if n == 1 then pi else Product(_Rational(n), pi)
+    if d == 1 then top else Ratio(top, _Rational(d))
+
 /** tan at `t` twelfths of pi, away from its poles. */
 private[scalar] def tanAtTwelfths(t: Int): Option[_Value] =
   Math.floorMod(t, 12) match
