@@ -750,6 +750,10 @@ Under `pretty on` a formula is written with the fewest brackets the precedence a
 All three agree with classical logic on true/false, so the boolean and ternary tiers are
 unaffected.
 
+**Library API** only: `logic.fuzzyController(inputs, outputs, rules, inference, env)` builds a Mamdani or
+Sugeno controller from linguistic variables and weighted rules; its `step(xs)` answers one number per output,
+equal to `defuzz` of the same rules written at the prompt. See [Logic](logic.md).
+
 ### Simplification & truth tables
 
 | Command | Result | Notes |
@@ -1026,6 +1030,7 @@ Library API (`import it.grypho.scala.leonardo.control.*`; at the prompt `poles`/
 | `c2dPrewarped(g, s, z, ts, w)` | `Option[_Expression]` | Tustin matched exactly at `w` |
 | `d2c(g, z, s, ts, method)` | `Option[_Expression]` | Tustin and the Euler methods only |
 | `d2cPrewarped(g, z, s, ts, w)` | `Option[_Expression]` | |
+| `alsEstimate(A, B, C, D, G, M, u, y, lags, burnIn, qwStructure, rvStructure, env)` | `Either[AlsFailure, AlsEstimate]` | `Qw` and `Rv` of a Kalman filter from a record, by autocovariance least squares; each `Scaled(M0)`, `Diagonal` or `Full`. A full estimate that is not positive semidefinite is declined with the estimate. See [Control](control.md) |
 
 A non-rational `G` (a dead-time `exp(-2*s)`), an improper `G` in a time response, and an
 undeterminable coefficient sign are all **declined**, never approximated.

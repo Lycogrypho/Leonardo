@@ -199,7 +199,8 @@ doubling, certified by its own residual; `dlqr` adds the gain of the law `u = �
 `kalmanStep` are the steady-state and one-step Kalman filter, the second taking and returning the
 state and covariance (an update, then a prediction). A plant with no stabilising solution — not
 stabilisable, or an unstable mode the weight does not see — is declined with that reason rather
-than answered with a non-stabilising root. For a controller running in a Scala loop, the library
+than answered with a non-stabilising root. When the noise covariances are unknown, `alsEstimate` (library only)
+estimates `Qw` and `Rv` from a record by autocovariance least squares. For a controller running in a Scala loop, the library
 also offers the MPC step's numeric pieces (no prompt form): dense prediction matrices in the
 absolute and `Δu` formulations, the condensed quadratic programme with input, rate and (optionally
 soft) output bounds, per-step and terminal weights and an input target, the form for a model whose
@@ -331,8 +332,8 @@ Discretisation `c2d`/`d2c` always names its method ([`Zoh`](https://en.wikipedia
   tables, matrix sizes, simulation and sampling lengths. The one exception, for programs only, is
   `minimizeDerivativeFree` over a Scala callback (pattern search or Nelder–Mead), whose answer is
   an `UncertifiedMinimum` by type, and `bayesianMinimize`, Bayesian optimisation over a Gaussian-process
-  surrogate for an objective whose evaluations are the cost, seeded and deterministic. See
-  [Optimization](optimization.md).
+  surrogate for an objective whose evaluations are the cost, seeded and deterministic, over real or
+  integer variables and for an exact or a noisy objective. See [Optimization](optimization.md).
 
 - **Probability**: Distributions are first-class values — `normal(0, 1)`, `binomial(10, 0.3)`,
   `poisson(4)`, `geometric(0.2)`, `hypergeometric(20, 7, 12)`, `fdist(3, 10)` and friends bind
