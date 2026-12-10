@@ -23,10 +23,11 @@ Each section's body is published verbatim as that tag's GitHub Release, extracte
 `.github/workflows/release.yml`. **Write the section before tagging**, and keep the heading in
 the form `## <version>` or `## <version> - <date>` so the extractor finds it.
 
-## 3.9.1 — unreleased
+## 3.9.1 — 2026-12-10
 
-*Gathered for the next release; set its version and date before tagging.  Its number is decided at
-release time from MiMa's report.*
+A patch release, binary-compatible with 3.9.0: LaTeX for matrix operations, relations and connectives, more exact
+and closed answers, four wrong answers fixed, and library-only additions (Gaussian processes and Bayesian
+optimisation, relay autotuning, a fuzzy controller, noise covariances from data).
 
 **LaTeX for matrix operations, relations and connectives.**  With `latex on` (and in `ToLatex`) a matrix
 sum, product, scaling, `transpose`, `inv` and `det` render as notation (`A \cdot B`, `A^{\mathsf{T}}`,
