@@ -114,21 +114,24 @@ case class _DefIntegral(e: _Expression, v: _Variable, low_limit: _Expression, up
         // F_0421: an integrand keeping another free name, `integral(x*y, x, 0, 1)`, is `F(b) − F(a)` in that
         // name, so an iterated integral is exact; before, it waited for an outer pass to bind the name per
         // sample, and at three levels the nested quadrature declined
-        else parametric(lo, hi, a, b, env).orElse(closedConstantDifference(lo, hi, a, b, env)) match
-          case Some(r) => r
-          case None => QuadratureWork.within {
-          // One evaluation's setup — the antiderivative attempt and the domain analysis — is charged
-          // to the outermost integral's budget too: inside a nested integral it runs per outer sample.
+        else QuadratureWork.within {
+          // One evaluation's setup — the antiderivative attempts and the domain analysis — is charged
+          // to the outermost integral's budget too: inside a nested integral it runs per outer sample
+          // (F_0453: the exact paths below included).
           Option.when(QuadratureWork.spend(QuadratureWork.SetupCost, env.limits(Limit.MaxQuadratureEvaluations)))(
-            // F_0340: a staircase (floor, ceil, round, mod of a linear argument) by pieces between its jumps,
-            // tried only when the integrand holds one; nothing else reaches it
-            Staircase.integral(e, v, lo, hi, env)
-              .orElse(byAntiderivative(lo, hi, a, b, env))
-              .orElse(Option.when(insideDomain(a, b, env))(
-                if a < b then adaptiveSimpson(a, b, env) else adaptiveSimpson(b, a, env).map(-_)).flatten.map(_Number(_)))
-              .orElse(complexAntiderivative(a, b, env))
+            parametric(lo, hi, a, b, env)
+              .orElse(closedConstantDifference(lo, hi, a, b, env))
+              .orElse(
+                // F_0340: a staircase (floor, ceil, round, mod of a linear argument) by pieces between its
+                // jumps, tried only when the integrand holds one; nothing else reaches it
+                Staircase.integral(e, v, lo, hi, env)
+                  .orElse(byAntiderivative(lo, hi, a, b, env))
+                  .orElse(Option.when(insideDomain(a, b, env))(
+                    if a < b then adaptiveSimpson(a, b, env) else adaptiveSimpson(b, a, env).map(-_)).flatten.map(_Number(_)))
+                  .orElse(complexAntiderivative(a, b, env))
+                  .map(Right(_)))
           ).flatten
-        }.toRight(this)
+        }.getOrElse(Left(this))
       case (l, h) =>
         val (lo, hi) = (l.toExpression, h.toExpression)
         symbolicAntiderivative(lo, hi, env) match
@@ -258,11 +261,16 @@ case class _DefIntegral(e: _Expression, v: _Variable, low_limit: _Expression, up
     def unresolved(x: _Expression): Boolean = x match
       case _: _Integral | _: _Derivative => true
       case other                         => other.children.exists(unresolved)
+    // F_0454: an infinite limit is never substituted (`-cos(inf)` is `NaN`): it is F_0288's one-sided limit of `F`,
+    // which the numeric limits' path takes, and a difference that is not a real number declines
+    def infinite(x: _Expression): Boolean = x.eval(env).exists { case _Number(d) => d.isInfinite || d.isNaN; case _ => false }
     val wholeLine = differentiableDomainOf(f, v, DomainKind.Real, env).intervals.contains(Vector(Interval.All))
-    if unresolved(f) || !wholeLine then Left(this)
+    if unresolved(f) || !wholeLine || infinite(lo) || infinite(hi) then Left(this)
     else
       val at = (x: _Expression) => substitute(f, Map(v.variable -> x))
-      Sum(at(hi), Product(_Rational.literalLike(-1, e, env), at(lo))).eval(env)
+      Sum(at(hi), Product(_Rational.literalLike(-1, e, env), at(lo))).eval(env) match
+        case Right(_Number(d)) if d.isNaN || d.isInfinite => Left(this)
+        case other                                        => other
 
   /** `F(b) − F(a)` when `integrate` closes and the fundamental theorem holds on the interval (F_0281):
    *  `F` differentiable on the open interval — `differentiableDomainOf(F)` covers it, so `F′ = f`

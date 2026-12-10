@@ -144,15 +144,29 @@ private[scalar] def withConstantCoefficient(r: _Rational, e: _Expression, env: E
  *  its partner `v` is itself a reading (F_0423, Leonardo_Training/L_0088): a `Double`, or an exact rational the
  *  display shows as a decimal (`shownAsDecimalDigits`, F_0407's test: a working-precision reading of an
  *  irrational).  `sin(1)*pi` was `(0.84147 * pi)` under `exact on`, a reading and a symbol left side by side; it is
- *  now the one number it already was.  A short exact rational beside `pi` keeps the symbol (`pi/2`). */
-private def readsConstant(v: _Value, e: _Expression): Boolean = closedWithConstant(e) && (v match
-  case r: _Rational => r.shownAsDecimalDigits.isDefined
+ *  now the one number it already was.  A short exact rational beside `pi` keeps the symbol (`pi/2`).
+ *
+ *  **Only constant arithmetic is read** (F_0450): a function node left in a closed expression is one whose `eval`
+ *  declined, at a pole (`tan(pi/2)`, `csc(pi)`), and read at the working precision it became a huge number.  **A
+ *  reading has a long denominator** (F_0451): it is a working-precision approximation of an irrational, while a long
+ *  numerator over a short denominator is a written fraction, `(2*10^13 + 1)/2`, beside which `pi` stays a symbol. */
+private def readsConstant(v: _Value, e: _Expression): Boolean = constantArithmetic(e) && (v match
+  case r: _Rational => r.shownAsDecimalDigits.isDefined && r.hasLongDenominator
   case _: _Surd     => false
   case _Number(_)   => true
   case _            => false)
 
 /** A closed expression holding a named constant (F_0434). */
 private def closedWithConstant(e: _Expression): Boolean = e.freeVars.isEmpty && containsConstant(e)
+
+/** A closed expression holding a named constant and built only of constants, values and the four operations
+ *  (F_0450): no function node, which in a closed expression is one that declined. */
+private def constantArithmetic(e: _Expression): Boolean =
+  def arithmetic(x: _Expression): Boolean = x match
+    case _: _Constant | _: _Value                          => true
+    case _: Sum | _: Product | _: Ratio | _: Power         => x.children.forall(arithmetic)
+    case _                                                 => false
+  closedWithConstant(e) && arithmetic(e)
 
 /** `e` as `(c, rest)` with `e = c·rest`: the exact coefficient of `c*rest`, `rest*c` or `rest/c`, else `1`. */
 private def constantCoefficient(e: _Expression, env: Environment): (_Rational, _Expression) = e match
@@ -225,7 +239,8 @@ case class Ratio(a: _Expression, b: _Expression) extends _Operation:
       case (Left(e), Right(r: _Value)) if readsConstant(r, e) => Ratio(foldConstants(e, env), r).eval(env)
       // F_0425: two closed multiples of one constant expression divide to the quotient of their
       // coefficients (`(60*pi)/pi` is `60`, which `acos(1/2)*180/pi` builds)
-      case (Left(x), Left(y)) if closedWithConstant(x) && closedWithConstant(y) =>
+      // F_0450: constant arithmetic only, so a pole left unevaluated (`tan(pi/2)/tan(pi/2)`) is not divided away
+      case (Left(x), Left(y)) if constantArithmetic(x) && constantArithmetic(y) =>
         val ((cx, rx), (cy, ry)) = (constantCoefficient(x, env), constantCoefficient(y, env))
         // F_0438: and only when that expression is not a closed zero, which `Sum` does not fold (`pi - pi`):
         // `(pi - pi)/(pi - pi)` answered `1`.  Its working-precision reading decides, as `gridPointRead` reads

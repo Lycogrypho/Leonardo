@@ -145,8 +145,10 @@ when that is a number, and `sin(p)^3 + cos(p)^2*sin(p)` simplifies to `sin(p)`.
 Two function-definition fixes: `df(x) := derive(f, x)` is differentiated before the argument replaces `x` (`df(4)`
 answered `0`), and a body that names a stored definition uses that definition at the call.
 
-**Fixed: three wrong answers.**  `1/0 == 2/0` answered `true` (the algebra cancelled inside a division by zero),
-`(pi - pi)/(pi - pi)` answered `1`, and `A*B == B*A` answered `true` for matrices.  Each now stays unevaluated.
+**Fixed: four wrong answers.**  `1/0 == 2/0` answered `true` (the algebra cancelled inside a division by zero, and
+likewise inside a divisor that simplifies to zero, such as `y - y`), `(pi - pi)/(pi - pi)` answered `1`, `A*B == B*A`
+answered `true` for matrices, and under `exact on` `integral(sin(x), x, pi, inf)` answered `NaN`.  Each now stays
+unevaluated.
 
 **Library-only: a fuzzy controller.**  `fuzzyController(inputs, outputs, rules, inference, env)` builds a Mamdani
 or Sugeno (order 0 or 1) rule base over the four membership curves, with rule weights, hedges and an optional

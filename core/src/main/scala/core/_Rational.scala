@@ -634,6 +634,13 @@ final class _Rational private (val num: BigInt, val den: BigInt) extends _Value 
     val n = math.max(digitsOf(rn), digitsOf(rd))
     Option.when(rd != BigInt(1) && n > _Rational.MaxDisplayDigits)(n)
 
+  /** Whether the reduced denominator is past [[_Rational.MaxDisplayDigits]] digits (F_0451): the shape of a
+   *  working-precision reading of an irrational, where a long numerator over a short denominator is a fraction
+   *  someone wrote.
+   *  @return true for a long denominator */
+  private[leonardo] def hasLongDenominator: Boolean =
+    digitsOf(_Rational.reduce(num, den)._2) > _Rational.MaxDisplayDigits
+
   /** Decimal digit count of `n`, sign excluded. */
   private def digitsOf(n: BigInt): Int =
     val s = n.abs.toString

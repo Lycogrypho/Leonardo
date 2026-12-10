@@ -36,16 +36,16 @@ case class _EqualityCheck(lhs: _Expression, rhs: _Expression) extends _ElementWi
    *  vanish proves nothing (a form the passes miss), so the relation then stays undecided rather than
    *  `false`.  **Only scalar algebra is read** (F_0439): the passes treat a product as commutative and a
    *  value as a number, so a side holding a matrix anywhere (`A*B == B*A` with `A` bound to one), an interval,
-   *  a distribution or a truth value, or a division by a zero number (F_0437: `1/0 == 2/0` read both as `0`),
-   *  is left undecided. */
+   *  a distribution or a truth value, or a division by zero (F_0437: `1/0 == 2/0` read both as `0`; F_0452: a
+   *  divisor such as `y - y` that simplifies to zero), is left undecided. */
   private def identicallyEqual(l: _Expression, r: _Expression): Boolean =
     def scalarAlgebra(x: _Expression): Boolean = x match
       case _: _MatrixShaped | _: _MatrixProductShaped | _: _MatrixSumShaped | _: matrix._MatrixOperation => false
       case _: _Number | _: _Rational | _: _Surd | _: _Complex => true
       case _: _Value                                          => false
-      case scalar.Ratio(_, d) if scalar.isZeroLiteral(d)      => false
       case other                                              => other.children.forall(scalarAlgebra)
-    if !scalarAlgebra(l) || !scalarAlgebra(r) then false
+    // F_0452: a divisor that is or simplifies to zero, through the test the algebraic pass uses
+    if !scalarAlgebra(l) || !scalarAlgebra(r) || scalar.holdsZeroDivisor(l) || scalar.holdsZeroDivisor(r) then false
     else
       val d = scalar.Sum(l, scalar.Product(_Rational.literalLike(-1, scalar.Sum(l, r)), r))
       def vanishes(x: _Expression): Boolean = scalar.isZeroLiteral(scalar.simplifyAlgebraic(scalar.simplifyFully(x)))

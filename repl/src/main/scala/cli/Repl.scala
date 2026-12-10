@@ -663,7 +663,9 @@ final class Session:
   private def operatorsFirst(name: String, body: _Expression, params: List[String]): Either[String, _Expression] =
     if !Session.bindsAny(body, params) then Right(body)
     else
-      val reduced = prepared(body)
+      // the parameters withheld from the expansion (F_0449): a definition of the same name is shadowed, and
+      // `prepared` expanded it, so with `x := 2*t` the body of `g(x)` was taken over `2*t`
+      val reduced = evaluateBottomUp(resolveMatrixOps(expandDifferentiatingFirst(body, params.toSet)))
       params.find(p => Session.bindsAny(reduced, List(p))) match
         case None    => Right(reduced)
         case Some(p) =>
@@ -852,6 +854,8 @@ final class Session:
       // F_0435 (Leonardo_Training/L_0104): a zero, or a number, that only expanding reveals --
       // `r^2*cos(t) + 5*r - (r*cos(t) + 5)*r` answered itself while `expand` of it was `0`.  Only a number is
       // taken: an expanded form is not in general the simpler one, and printed forms stay where they were.
+      // F_0452: never across a division by zero, which `expand` distributes over as over any factor.
+      case _ if scalar.holdsZeroDivisor(ready) => out
       case _ =>
         scalar.simplifyAlgebraic(simplify(scalar.expand(ready))) match
           case n @ (_: _Rational | _: _Number) => n

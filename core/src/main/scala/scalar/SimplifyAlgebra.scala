@@ -140,10 +140,14 @@ private[leonardo] def simplifyAlgebraic(e: _Expression): _Expression =
     val out = algebraic(e)
     if out == e then e else simplifyFullyInTier(out, _Rational.containsExact(e))
 
-/** Whether `e` divides by a zero number anywhere (F_0437). */
-private def holdsZeroDivisor(e: _Expression): Boolean = e match
-  case Ratio(_, d) if isZeroLiteral(d) => true
-  case other                           => other.children.exists(holdsZeroDivisor)
+/** Whether `e` divides anywhere by zero: a zero number (F_0437), or a divisor that expands and simplifies to one
+ *  (F_0452: `(x+1)^2/(y - y) == (x^2 + 2*x + 1)/(y - y)` answered `true`).  The one test the algebraic pass, the
+ *  identity check of `==` and the `simplify` command's expanded retry share.
+ *  @param e the expression
+ *  @return true when a division by zero is found */
+private[leonardo] def holdsZeroDivisor(e: _Expression): Boolean = e match
+  case Ratio(_, d) if isZeroLiteral(d) || (!d.isInstanceOf[_Value] && isZeroLiteral(simplifyFully(expand(d)))) => true
+  case other => other.children.exists(holdsZeroDivisor)
 
 private def algebraic(e: _Expression)(using t: Tier): _Expression =
   val inner = if e.children.isEmpty then e else e.rebuild(e.children.map(algebraic))
