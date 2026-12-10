@@ -80,9 +80,9 @@ ThisBuild / developers := List(
 // artifact that does not exist yet, which turns ci.yml red.  Do it promptly -- 3.7.2, 3.8.0, 3.8.1
 // and 3.8.3 each left it a release behind, so the API they first published went unprotected.
 //
-// 3.9.0 since 2026-12-01 (F_0001 step 6, the day it resolved from Central), checked green with the filter list
-// empty after the bump; it is also leonardo-mcp's first baseline.
-lazy val mimaBaseline = "3.9.0"
+// 3.9.1 since 2026-12-10 (F_0001 step 6, the day it resolved from Central), checked green with the filter list
+// empty after the bump.  3.9.0 was leonardo-mcp's first baseline.
+lazy val mimaBaseline = "3.9.1"
 
 // The JDK every published module requires (F_0126 Decision A, the owner's choice of 2026-11-06): ONE
 // floor for leonardo, leonardo-repl and leonardo-mcp, emitted with `-release` so the class files say so
