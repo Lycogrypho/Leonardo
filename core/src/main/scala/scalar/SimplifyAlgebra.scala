@@ -153,8 +153,11 @@ private def algebraic(e: _Expression)(using t: Tier): _Expression =
   val inner = if e.children.isEmpty then e else e.rebuild(e.children.map(algebraic))
   inner match
     case s: Sum   =>
-      val terms = flatSum(s).map(algTerm)
-      collected(terms).fold(inner)(sumOf)
+      val summands = flatSum(s)
+      overOneDenominator(summands).getOrElse {
+        val terms = summands.map(algTerm)
+        collected(terms).fold(inner)(sumOf)
+      }
     case Ratio(n, d) if dependsOnAny(d) =>
       val c = cancelled(n, d).getOrElse(inner)
       coefficientsFolded(c).getOrElse(c)
@@ -191,6 +194,39 @@ private def coefficientsFolded(e: _Expression)(using t: Tier): Option[_Expressio
       case Some(r) if isOneLiteral(c)               => r
       case Some(Ratio(one, r)) if isOneLiteral(one) => Ratio(c, r)
       case Some(r)                                  => Product(c, r)
+  }
+
+/** A sum's terms with those over one denominator added over it (F_0456, Leonardo_Training/L_0108):
+ *  `(y - x)/(x + y) + (x - y)/(x + y)` is `0`.  A term is `n/d` or a number times one, `d` not a number; a group of
+ *  two or more over a structurally equal `d` is added only when its expanded numerators collect (like terms meet or
+ *  cancel), and the quotient then has its common factors cancelled.  `None` when no group combined, so a sum of
+ *  fractions with nothing to collect keeps its printed form.  The caller has already refused a zero divisor.
+ *  @param summands the sum's terms
+ *  @return the sum with each combining group replaced, or `None` */
+private def overOneDenominator(summands: List[_Expression])(using t: Tier): Option[_Expression] =
+  def asFraction(x: _Expression): Option[(_Value, _Expression, _Expression)] = x match
+    case Ratio(n, d) if dependsOnAny(d)                                            => Some((t.n(1).asInstanceOf[_Value], n, d))
+    case Product(c @ (_: _Number | _: _Rational), Ratio(n, d)) if dependsOnAny(d) => Some((c.asInstanceOf[_Value], n, d))
+    case Product(Ratio(n, d), c @ (_: _Number | _: _Rational)) if dependsOnAny(d) => Some((c.asInstanceOf[_Value], n, d))
+    case _                                                                       => None
+  val fractions = summands.zipWithIndex.flatMap((x, i) => asFraction(x).map(f => (i, f)))
+  // each denominator met at least twice, with the summands over it; the first one's position keeps the result
+  val groups = fractions.groupBy(_._2._3).values.filter(_.sizeIs >= 2).toList.sortBy(_.head._1)
+  val combined = groups.flatMap { g =>
+    val d   = g.head._2._3
+    val num = g.map { case (_, (c, n, _)) => if isOneLiteral(c) then n else Product(c, n) }.reduceLeft(Sum(_, _))
+    val ts  = flatSum(expand(num)).map(algTerm)
+    collected(ts).map { out =>
+      val n2 = sumOf(out)
+      val r  = if out.isEmpty then None else Some(cancelled(n2, d).getOrElse(Ratio(n2, d)))
+      (g.map(_._1), r)
+    }
+  }
+  Option.when(combined.nonEmpty) {
+    val replaced = combined.flatMap((is, r) => r.map(is.min -> _)).toMap
+    val dropped  = combined.flatMap(_._1).toSet
+    val kept = summands.zipWithIndex.flatMap((x, i) => if dropped(i) then replaced.get(i) else Some(x))
+    kept.reduceLeftOption[_Expression](Sum(_, _)).getOrElse(t.n(0))
   }
 
 /** Whether `d` carries a factor worth cancelling: anything but a number. */

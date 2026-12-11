@@ -149,9 +149,10 @@ sealed trait _VectorOperator extends _Expression:
         case v: _MatrixValue if v.cols == 1 => Some(_Matrix.fromValue(v).elems)
         case _                              => None
 
-  /** Builds a column vector from its components, simplified. */
+  /** Builds a column vector from its components, simplified and tidied as a `derive` answer is (F_0456: `curl`
+   *  answered the entry `2*y - 2*y`). */
   protected def columnIn(cs: Vector[_Expression])(using exact: Boolean): _Matrix =
-    _Matrix(cs.size, 1, cs.map(simplifyFullyInTier(_, exact)))
+    _Matrix(cs.size, 1, cs.map(c => simplifyAlgebraic(simplifyFullyInTier(c, exact))))
 
   /** `∂x/∂coords(i)`, simplified, in the operator's tier (F_0273). */
   protected def dIn(x: _Expression, i: Int)(using exact: Boolean): _Expression =
@@ -240,8 +241,9 @@ case class _Div(e: _Expression, coords: Vector[_Variable],
         // The whole product is differentiated, so the scale factors' own variation counts —
         // that is what makes 1/r divergence-free in cylindrical coordinates.
         j = jacobianFactorIn
-    yield simplifyFullyInTier(
-        Ratio(totalIn(comps.indices.toVector.map(i => dIn(Product(Ratio(j, hIn(i)), comps(i)), i))), j), exact)
+    // tidied as a `derive` answer is (F_0456: `2*x*y - x*2*y`)
+    yield simplifyAlgebraic(simplifyFullyInTier(
+        Ratio(totalIn(comps.indices.toVector.map(i => dIn(Product(Ratio(j, hIn(i)), comps(i)), i))), j), exact))
 
 
 /** `curl(F, x, y, z)` — the curl of a 3-D vector field, as a 3×1 column vector.

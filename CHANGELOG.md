@@ -32,6 +32,11 @@ release time from MiMa's report.*
 the limit of the antiderivative there exactly and keeps the other limit as written: `integral(1/x^2, x, pi, inf)`
 is `1/pi`, where it answered a decimal reading.
 
+**Tidier vector calculus and fractions over one denominator.**  `curl`, `div` and `grad` answer their entries
+tidied as `derive` does, so a zero entry reads `0` (`curl` answered `2*y - 2*y`).  `simplify`, and a `derive`
+answer, add terms over one denominator when their numerators cancel or collect:
+`simplify ((y - x)/(x + y) + (x - y)/(x + y))` is `0`.
+
 ## 3.9.1 — 2026-12-10
 
 A patch release, binary-compatible with 3.9.0: LaTeX for matrix operations, relations and connectives, more exact
