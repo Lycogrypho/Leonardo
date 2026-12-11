@@ -637,8 +637,10 @@ autocovariance least squares (Odelson, Rajamani and Rawlings). The record is run
 through any stable filter gain `M` (the gain `kalmanGain` answers will do). The innovations'
 autocovariances up to `lags` are linear in the unknowns, so their sample estimates are fitted by least
 squares. Each covariance is `Scaled(M₀)` (one non-negative factor), `Diagonal` (each entry non-negative)
-or `Full`. A full estimate that is not positive semidefinite is declined, and the decline carries the
-estimate. Unknowns the record cannot tell apart are declined too. The answer is a statistical estimate
+or `Full`. A full estimate that is not positive semidefinite is replaced by the least squares over the
+positive semidefinite matrices, certified by its optimality conditions; when that cannot be certified within
+the budget, the call is declined and the decline carries the unconstrained estimate. Unknowns the record
+cannot tell apart are declined too. The answer is a statistical estimate
 with its residual, not a certified one, and the work is held to `Limit.MaxAlsWork`.
 
 ## Discrete time

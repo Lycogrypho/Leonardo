@@ -119,7 +119,7 @@ class AlsTest extends AnyFlatSpec:
       assert(math.abs(r2.rv(i, i) - k * k * r1.rv(i, i)) <= 1e-6 * k * k * r1.rv(i, i), s"Rv $i")
   }
 
-  it should "answer a full Rv when its estimate is semidefinite, and decline with the estimate otherwise" in {
+  it should "answer a full Rv when its estimate is semidefinite, and hold it to the cone otherwise (F_0416)" in {
     // true Rv = diag(0.2, 0): the second variance's estimate falls either side of zero with the seed
     val m = gain(0.1, 0.1)
     val (u1, y1) = record(34, 5000, Vector(math.sqrt(0.2), 0.0))
@@ -127,11 +127,18 @@ class AlsTest extends AnyFlatSpec:
       case Right(r) =>
         assert(within(r.rv(0, 0), 0.2, 0.05) && r.rv(0, 1) == r.rv(1, 0), r.toString)
       case Left(f) => fail(f.toString)
+    // seed 35: the unconstrained second variance is negative; the fit over the cone answers a semidefinite Rv whose
+    // residual is no worse than the diagonal fit's, a subset of the cone (the diagonal one holds that variance at 0)
     val (u2, y2) = record(35, 5000, Vector(math.sqrt(0.2), 0.0))
+    val diagonal = estimate(m, u2, y2).fold(f => fail(f.toString), identity)
     estimate(m, u2, y2, rs = CovarianceStructure.Full) match
-      case Left(AlsFailure.NotSemidefinite("Rv", est)) =>
-        assert(est(1, 1) < 0.0 && within(est(0, 0), 0.2, 0.06), est.toString)
-      case other => fail(s"expected NotSemidefinite(Rv, ...): $other")
+      case Right(r) =>
+        val rv = r.rv
+        assert(rv(0, 1) == rv(1, 0) && rv(1, 1) >= 0.0 && rv(0, 0) * rv(1, 1) >= rv(0, 1) * rv(0, 1) - 1e-12 * rv(0, 0),
+               rv.toString)
+        assert(within(rv(0, 0), 0.2, 0.06), rv.toString)
+        assert(r.residual <= diagonal.residual * (1 + 1e-6), s"${r.residual} vs ${diagonal.residual}")
+      case Left(f) => fail(f.toString)
   }
 
   it should "hold a diagonal entry at 0 where the unconstrained least squares would go negative" in {

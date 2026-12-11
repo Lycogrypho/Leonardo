@@ -15,15 +15,15 @@ import optimize.{qpSolve, QpFailure}
 // the two, since they mix the measurement noise with the process noise the filter passes through.
 
 /** How a covariance is parametrised in an ALS estimate (F_0414).  The fewer unknowns, the better the
- *  estimate is identified; AIACE's case is [[Scaled]] for both. */
+ *  estimate is identified; AIACE's case is [[CovarianceStructure.Scaled]] for both. */
 enum CovarianceStructure:
   /** `q·M₀` for a given symmetric positive semidefinite shape `M₀`: one unknown, `q ≥ 0`.
    *  @param shape `M₀` */
   case Scaled(shape: _MatrixValue)
   /** A diagonal matrix: one unknown per entry, each `≥ 0`. */
   case Diagonal
-  /** A full symmetric matrix: one unknown per entry on or above the diagonal.  Answered only when the
-   *  estimate comes out positive semidefinite (the owner's Decision B 2; the constrained solve is F_0416). */
+  /** A full symmetric matrix: one unknown per entry on or above the diagonal, held positive semidefinite: the
+   *  unconstrained estimate when it is, otherwise the least squares over the cone, certified (F_0416). */
   case Full
 
 /** An ALS estimate of a filter's noise covariances (F_0414).  **A statistical estimate, not a
@@ -59,8 +59,9 @@ enum AlsFailure:
    *  @param rank     its numerical rank
    *  @param unknowns the unknowns */
   case NotIdentifiable(rank: Int, unknowns: Int)
-  /** A [[CovarianceStructure.Full]] estimate is not positive semidefinite; the estimate is carried, so
-   *  the caller can see how far it is (the constrained solve is F_0416).
+  /** A [[CovarianceStructure.Full]] estimate is not positive semidefinite and the least squares over the cone
+   *  was not certified within the budget left of [[core.Limit.MaxAlsWork]] (F_0416); the unconstrained estimate
+   *  is carried, so the caller can see how far it is.
    *  @param which    `Qw` or `Rv`
    *  @param estimate the unconstrained estimate */
   case NotSemidefinite(which: String, estimate: _MatrixValue)
@@ -94,8 +95,9 @@ enum AlsFailure:
  *
  *  Solved with the least-squares matrix's columns normalised: [[CovarianceStructure.Scaled]] and
  *  [[CovarianceStructure.Diagonal]] unknowns kept non-negative through [[optimize.qpSolve]], a
- *  [[CovarianceStructure.Full]] one unconstrained and answered only when the estimate is positive
- *  semidefinite.  Declined when the unknowns are not identified (the normalised matrix's rank).
+ *  [[CovarianceStructure.Full]] one unconstrained, and when that estimate is not positive semidefinite, the
+ *  least squares over the cone by a certified accelerated projected gradient (F_0416).  Declined when the unknowns
+ *  are not identified (the normalised matrix's rank).
  *
  *  @param a           the state matrix, `n×n`
  *  @param b           the input matrix, `n×m`
@@ -160,7 +162,8 @@ def alsEstimate(a: _MatrixValue, b: _MatrixValue, c: _MatrixValue, d: _MatrixVal
           case Left(true)  => Left(TooLarge(workAt(affordable + 1), limit))
           case Left(false) => Left(UnstableFilter)
           case Right(squares) => alsModelAndFit(squares, abar, am, cPow, a, b, c, d, g, gain, u, y, lags, burnIn,
-                                                qBasis, rBasis, qwStructure, rvStructure, nw, p, used, env)
+                                                qBasis, rBasis, qwStructure, rvStructure, nw, p, used,
+                                                limit - workAt(squares.size), env)
 
 /** The most squarings of `Ā` tried: `‖Ā^(2^64)‖` has decayed for any `ρ(Ā) < 1` a `Double` can tell from 1. */
 private val AlsMaxSquares = 64
@@ -197,7 +200,7 @@ private def alsModelAndFit(squares: Vector[_MatrixValue], abar: _MatrixValue, am
                            d: _MatrixValue, g: _MatrixValue, gain: _MatrixValue, u: _MatrixValue, y: _MatrixValue,
                            lags: Int, burnIn: Int, qBasis: Vector[_MatrixValue], rBasis: Vector[_MatrixValue],
                            qwStructure: CovarianceStructure, rvStructure: CovarianceStructure, nw: Int, p: Int,
-                           used: Int, env: Environment): Either[AlsFailure, AlsEstimate] =
+                           used: Int, budget: Double, env: Environment): Either[AlsFailure, AlsEstimate] =
         def lyap(rhs: _MatrixValue): Either[AlsFailure, _MatrixValue] = alsStein(squares, abar, rhs, env)
         def blocksOf(pe: _MatrixValue, rv: Option[_MatrixValue]): Vector[Double] =
           (0 to lags).toVector.flatMap { j =>
@@ -214,7 +217,7 @@ private def alsModelAndFit(squares: Vector[_MatrixValue], abar: _MatrixValue, am
           qc <- qCols
           rc <- rCols
           est <- alsFit(qc ++ rc, alsSampleAutocovariances(a, b, c, d, gain, u, y, lags, burnIn), qBasis, rBasis,
-                     qwStructure, rvStructure, nw, p, lags, used, env)
+                     qwStructure, rvStructure, nw, p, lags, used, budget, env)
         yield est
 
 /** Whether a structure fits a `k×k` covariance; `None` when it does. */
@@ -325,7 +328,8 @@ private def alsSampleAutocovariances(a: _MatrixValue, b: _MatrixValue, c: _Matri
  *  normalised; non-negative unknowns through `qpSolve`; a full estimate checked semidefinite. */
 private def alsFit(cols: Vector[Vector[Double]], bVec: Vector[Double], qBasis: Vector[_MatrixValue],
                 rBasis: Vector[_MatrixValue], qs: CovarianceStructure, rs: CovarianceStructure,
-                nw: Int, p: Int, lags: Int, used: Int, env: Environment): Either[AlsFailure, AlsEstimate] =
+                nw: Int, p: Int, lags: Int, used: Int, budget: Double,
+                env: Environment): Either[AlsFailure, AlsEstimate] =
   import AlsFailure.*
   val k     = cols.size
   val rows  = bVec.size
@@ -344,12 +348,12 @@ private def alsFit(cols: Vector[Vector[Double]], bVec: Vector[Double], qBasis: V
       case Some(sigma) =>
         val rank = numericalRank(sigma, rankTolerance(env))
         if rank < k then Left(NotIdentifiable(rank, k)) else alsSolveFit(an, norms, cols, bVec, qBasis, rBasis, qs, rs,
-                                                                          nw, p, lags, used, env)
+                                                                          nw, p, lags, used, budget, env)
 
 /** [[alsFit]] once the fit's matrix has full column rank: the QP, the estimate and its checks. */
 private def alsSolveFit(an: _MatrixValue, norms: Vector[Double], cols: Vector[Vector[Double]], bVec: Vector[Double],
                         qBasis: Vector[_MatrixValue], rBasis: Vector[_MatrixValue], qs: CovarianceStructure,
-                        rs: CovarianceStructure, nw: Int, p: Int, lags: Int, used: Int,
+                        rs: CovarianceStructure, nw: Int, p: Int, lags: Int, used: Int, budget: Double,
                         env: Environment): Either[AlsFailure, AlsEstimate] =
   import AlsFailure.*
   val k    = cols.size
@@ -373,14 +377,135 @@ private def alsSolveFit(an: _MatrixValue, norms: Vector[Double], cols: Vector[Ve
         val theta = Vector.tabulate(k)(i => if lb(i) == 0.0 then math.max(0.0, z(i) / norms(i)) else z(i) / norms(i))
         def combine(bs: Vector[_MatrixValue], th: Vector[Double], size: Int): _MatrixValue =
           bs.zip(th).foldLeft(_MatrixValue(size, size, new Array[Double](size * size)))((acc, bt) => acc.add(bt._1.scale(bt._2)))
-        val qw = combine(qBasis, theta.take(qBasis.size), nw)
-        val rv = combine(rBasis, theta.drop(qBasis.size), p)
-        val fitted = Vector.tabulate(rows)(row => (0 until k).map(j => cols(j)(row) * theta(j)).sum)
-        val bNorm  = math.sqrt(bVec.map(v => v * v).sum)
-        val resid  = math.sqrt(fitted.zip(bVec).map((x, z) => (x - z) * (x - z)).sum)
-        val rel    = if bNorm == 0.0 then 0.0 else resid / bNorm
-        if qs == CovarianceStructure.Full && !alsSemidefinite(qw) then Left(NotSemidefinite("Qw", qw))
-        else if rs == CovarianceStructure.Full && !alsSemidefinite(rv) then Left(NotSemidefinite("Rv", rv))
-        else Right(AlsEstimate(qw, rv, rel, lags, used))
+        def estimateOf(th: Vector[Double]): AlsEstimate =
+          val fitted = Vector.tabulate(rows)(row => (0 until k).map(j => cols(j)(row) * th(j)).sum)
+          val bNorm  = math.sqrt(bVec.map(v => v * v).sum)
+          val resid  = math.sqrt(fitted.zip(bVec).map((x, z) => (x - z) * (x - z)).sum)
+          AlsEstimate(combine(qBasis, th.take(qBasis.size), nw), combine(rBasis, th.drop(qBasis.size), p),
+                      if bNorm == 0.0 then 0.0 else resid / bNorm, lags, used)
+        // the covariance a full structure leaves indefinite, if any
+        def indefinite(e: AlsEstimate): Option[(String, _MatrixValue)] =
+          if qs == CovarianceStructure.Full && !alsSemidefinite(e.qw) then Some(("Qw", e.qw))
+          else if rs == CovarianceStructure.Full && !alsSemidefinite(e.rv) then Some(("Rv", e.rv))
+          else None
+        val free = estimateOf(theta)
+        indefinite(free) match
+          case None => Right(free)
+          // F_0416: the fit held to the cone, certified, or the decline with the unconstrained estimate
+          case Some((which, est)) =>
+            alsConstrained(cols, bVec, qBasis.size, qs, rs, nw, p, theta, budget, env).map(estimateOf)
+              .filter(indefinite(_).isEmpty).toRight(NotSemidefinite(which, est))
       }
+  }
+
+/** The fit with each [[CovarianceStructure.Full]] covariance held positive semidefinite and every other unknown
+ *  non-negative (F_0416): the least squares over a product of cones, by an accelerated projected gradient (FISTA,
+ *  restarted when the objective rises), certified by the optimality conditions of the convex problem.
+ *
+ *  A block's coordinates are scaled so that their Euclidean length is the covariance's Frobenius norm times one
+ *  scale per block (an off-diagonal entry counted `sqrt 2`): the projection onto the cone is then the symmetric
+ *  matrix's, `(Y + |Y|)/2` with `|Y|` from its certified SVD, and a block's scale leaves the cone unchanged.  A
+ *  bound unknown is scaled by its column's norm and clipped at zero.  Certified when the gradient's part outside
+ *  the dual cone (each block's negative part, the negative bound entries) is within `0.5*10^-p` of the gradient's
+ *  length at zero, and each cone's complementarity `|<w, g>|` within that times `|w|`.
+ */
+private def alsConstrained(cols: Vector[Vector[Double]], bVec: Vector[Double], qSize: Int, qs: CovarianceStructure,
+                           rs: CovarianceStructure, nw: Int, p: Int, start: Vector[Double], budget: Double,
+                           env: Environment): Option[Vector[Double]] =
+  val k    = cols.size
+  val rows = bVec.size
+  def pairs(size: Int) = (for i <- 0 until size; j <- i until size yield (i, j)).toVector
+  // each full covariance's first unknown and size, its unknowns in alsBasis's order
+  val blocks = List((qs, 0, nw), (rs, qSize, p)).collect { case (CovarianceStructure.Full, from, size) => (from, size) }
+  val inBlock = Array.fill(k)(false)
+  val root    = Array.fill(k)(1.0)
+  for (from, size) <- blocks; ((i, j), o) <- pairs(size).zipWithIndex do
+    inBlock(from + o) = true
+    if i != j then root(from + o) = math.sqrt(2.0)
+  val norms = cols.map(col => math.sqrt(col.map(v => v * v).sum))
+  // theta(i) = w(i) * s(i)
+  val s = Array.tabulate(k)(i => if inBlock(i) then 0.0 else 1.0 / norms(i))
+  for (from, size) <- blocks do
+    val idx   = from until from + pairs(size).size
+    val scale = math.sqrt(idx.map(i => math.pow(norms(i) / root(i), 2)).sum / idx.size)
+    for i <- idx do s(i) = 1.0 / (scale * root(i))
+  val ap = _MatrixValue(rows, k, Array.tabulate(rows * k)(x => cols(x % k)(x / k) * s(x % k)))
+  val bt = _MatrixValue(rows, 1, bVec.toArray)
+  def gradient(w: Vector[Double]): Vector[Double] =
+    ap.transpose.multiply(ap.multiply(_MatrixValue(k, 1, w.toArray)).add(bt.scale(-1.0))).scale(2.0).toVector
+  def objective(w: Vector[Double]): Double =
+    ap.multiply(_MatrixValue(k, 1, w.toArray)).add(bt.scale(-1.0)).toVector.map(v => v * v).sum
+  // a block's coordinates as the symmetric matrix Y (|Y|_F = |w|) and back
+  def toMatrix(w: Vector[Double], from: Int, size: Int): _MatrixValue =
+    val a = new Array[Double](size * size)
+    for ((i, j), o) <- pairs(size).zipWithIndex do
+      val v = w(from + o) / root(from + o)
+      a(i * size + j) = v
+      a(j * size + i) = v
+    _MatrixValue(size, size, a)
+  def fromMatrix(y: _MatrixValue, size: Int): Vector[Double] =
+    pairs(size).map((i, j) => if i == j then y(i, i) else 0.5 * (y(i, j) + y(j, i)) * math.sqrt(2.0))
+  // the absolute value |Y| = V diag(sigma) V^T of a symmetric matrix, from its SVD
+  def absOf(y: _MatrixValue): Option[_MatrixValue] = y.svd(env.limits).map { (_, sigma, v) =>
+    v.multiply(_MatrixValue(sigma.size, sigma.size, Array.tabulate(sigma.size * sigma.size)(x =>
+      if x / sigma.size == x % sigma.size then sigma(x / sigma.size) else 0.0))).multiply(v.transpose)
+  }
+  // the projection onto the cones; None when a decomposition declines
+  def project(w: Vector[Double]): Option[Vector[Double]] =
+    blocks.foldLeft(Option(Vector.tabulate(k)(i => if inBlock(i) then w(i) else math.max(0.0, w(i))))) {
+      case (acc, (from, size)) => acc.flatMap { cur =>
+        val y = toMatrix(cur, from, size)
+        absOf(y).map(ay => cur.patch(from, fromMatrix(y.add(ay).scale(0.5), size), pairs(size).size))
+      }
+    }
+  val tol = 0.5 * math.pow(10.0, -env.precision)
+  def norm(v: Vector[Double]): Double = math.sqrt(v.map(x => x * x).sum)
+  val g0 = norm(gradient(Vector.fill(k)(0.0)))
+  // the optimality conditions at w; None when a decomposition declines
+  def certified(w: Vector[Double]): Option[Boolean] =
+    val g  = gradient(w)
+    val wn = norm(w)
+    val bound = (0 until k).filterNot(inBlock).forall(i => g(i) >= -tol * g0 && math.abs(w(i) * g(i)) <= tol * g0 * wn)
+    blocks.foldLeft(Option(bound)) { case (acc, (from, size)) => acc.flatMap { ok =>
+      val gm = toMatrix(g, from, size)
+      absOf(gm).map { ag =>
+        val outside = norm(ag.add(gm.scale(-1.0)).scale(0.5).toVector)
+        val comp    = math.abs((from until from + pairs(size).size).map(i => w(i) * g(i)).sum)
+        ok && outside <= tol * g0 && comp <= tol * g0 * wn
+      }
+    }}
+  if g0 == 0.0 then Some(Vector.fill(k)(0.0))
+  else (for
+    sigma <- Dense.householderR(ap).svd(env.limits).orElse(ap.svd(env.limits)).map(_._2)
+    w0    <- project(Vector.tabulate(k)(i => start(i) / s(i)))
+  yield (2.0 * sigma.max * sigma.max, w0)).flatMap { (lip, w0) =>
+    // each step: two products with the k-column matrix, a projection; a check every ten steps costs as much
+    val perStep = 4.0 * rows * k + blocks.map((_, n) => 2.0 * _MatrixValue.svdWork(n, n)).sum
+    val steps   = (budget / perStep).toLong
+    var w    = w0
+    var prev = w0
+    var t    = 1.0
+    var fw   = objective(w0)
+    var answer: Option[Vector[Double]] = None
+    var failed = false
+    var n = 0L
+    while answer.isEmpty && !failed && n < steps do
+      if n % 10 == 0 then certified(w) match
+        case Some(true)  => answer = Some(w)
+        case Some(false) => ()
+        case None        => failed = true
+      if answer.isEmpty && !failed then
+        val tNext = (1.0 + math.sqrt(1.0 + 4.0 * t * t)) / 2.0
+        val y     = Vector.tabulate(k)(i => w(i) + (t - 1.0) / tNext * (w(i) - prev(i)))
+        val gy    = gradient(y)
+        project(Vector.tabulate(k)(i => y(i) - gy(i) / lip)) match
+          case None => failed = true
+          case Some(next) =>
+            val fn = objective(next)
+            // a rise restarts the momentum (O'Donoghue and Candes)
+            if fn > fw then { prev = next; t = 1.0 } else { prev = w; t = tNext }
+            w = next
+            fw = fn
+      n += 1
+    answer.map(wv => Vector.tabulate(k)(i => wv(i) * s(i)))
   }

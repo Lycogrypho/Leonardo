@@ -37,6 +37,11 @@ tidied as `derive` does, so a zero entry reads `0` (`curl` answered `2*y - 2*y`)
 answer, add terms over one denominator when their numerators cancel or collect:
 `simplify ((y - x)/(x + y) + (x - y)/(x + y))` is `0`.
 
+**Library-only: a full ALS covariance held positive semidefinite.**  `alsEstimate` with a `Full` structure no
+longer declines an estimate that comes out indefinite: it answers the least squares over the positive
+semidefinite matrices, by an accelerated projected gradient certified by its optimality conditions, and declines
+(with the unconstrained estimate) only when that is not certified within `MaxAlsWork`.  Signatures unchanged.
+
 ## 3.9.1 — 2026-12-10
 
 A patch release, binary-compatible with 3.9.0: LaTeX for matrix operations, relations and connectives, more exact
