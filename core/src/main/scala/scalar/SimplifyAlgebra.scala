@@ -37,6 +37,10 @@ private def algTerm(x: _Expression)(using t: Tier): AlgTerm =
     case v @ (_: _Number | _: _Rational) =>
       List(Left(if sign > 0 then v.asInstanceOf[_Value]
                 else Ratio(t.n(1), v).eval(EmptyEnv).getOrElse(v.asInstanceOf[_Value])))
+    // `(b^a)^k` is `b^(a*k)` for an integer `k` (F_0456: the spherical `laplacian(1/r)` left `r^3*(r^2)^-2` beside
+    // `r^-1`, the terms never meeting)
+    case Power(Power(b, a: _Value), k: _Value) if asDouble(a).isFinite && wholeNumber(asDouble(k)) =>
+      raw(Power(b, mulV(a, k)), sign)
     case Power(b, k: _Value) if asDouble(k).isFinite && !b.isInstanceOf[_Number] =>
       List(Right((b, if sign > 0 then k else mulV(t.n(-1).asInstanceOf[_Value], k))))
     case other => List(Right((other, t.n(sign).asInstanceOf[_Value])))
@@ -92,6 +96,9 @@ private def collected(terms: List[AlgTerm])(using t: Tier): Option[List[AlgTerm]
       case Some((i, j, r)) => pythagoras(ts.zipWithIndex.collect { case (x, k) if k != j => if k == i then r else x }, true)
   val (out, pyth) = pythagoras(grouped, false)
   Option.when(pyth || out.size != terms.size)(out)
+
+/** A finite whole number (F_0456). */
+private def wholeNumber(d: Double): Boolean = d.isFinite && d == math.rint(d)
 
 /** A whole exponent of at least two: `cosᵃ = cos²·cosᵃ⁻²` for every real `cos` (F_0435). */
 private def wholeAtLeastTwo(d: Double): Boolean = d >= 2.0 && d == math.rint(d)

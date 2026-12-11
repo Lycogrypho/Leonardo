@@ -20,7 +20,9 @@ class FieldTidyReplTest extends AnyFlatSpec:
       for line <- List(
             "curl([[2*x + y], [x + 2*y*z], [y^2]], x, y, z)",
             "curl([[y^2 + 2*x*z^2 - 1], [(2*x + 1)*y], [2*x^2*z + z^3]], x, y, z)",
-            "div([[x^2*y], [-x*y^2], [0]], x, y, z)") do
+            "div([[x^2*y], [-x*y^2], [0]], x, y, z)",
+            "div([[1/r], [0], [0]], r, t, z, cylindrical)",
+            "laplacian(1/r, r, t, p, spherical)") do
         val answer = first(s, line)
         assert(zeros(answer), mode + ": " + line + " = " + answer)
   }

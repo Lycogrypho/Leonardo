@@ -472,8 +472,8 @@ An [antiderivative](https://en.wikipedia.org/wiki/Antiderivative), with no const
 | `laplacian(x^3*y, x, y)` | `((6.0 * x) * y)` | [Laplacian](https://en.wikipedia.org/wiki/Laplace_operator), = `div(grad(f))`; a vector field stays symbolic |
 | `jacobian([[x*y], [y^2]], x, y)` | `[[y, x], [0.0, (2.0 * y)]]` | [Jacobian](https://en.wikipedia.org/wiki/Jacobian_matrix_and_determinant), m x n; stays symbolic in a curvilinear system |
 | `hessian(x^2*y^3, x, y)` | | [Hessian](https://en.wikipedia.org/wiki/Hessian_matrix), n x n, symmetric; a vector field, or a curvilinear system, stays symbolic |
-| `laplacian(1/r, r, t, p, spherical)` | `((((2.0 * (r * sin(t))) * (-1.0 / (r ^ 2.0))) + ((r * (r * sin(t))) * ((2.0 * r) / ((r ^ 2.0) ^ 2.0)))) / (r * (r * sin(t))))` | `0` at every point (the Newtonian potential is [harmonic](https://en.wikipedia.org/wiki/Harmonic_function)); `simplify` does no common-factor cancellation, so the quotient stays as printed |
-| `div([[1/r], [0], [0]], r, t, z, cylindrical)` | `(((1.0 / r) + (r * (-1.0 / (r ^ 2.0)))) / r)` | `0` at every point: the 2-D point source is source-free |
+| `laplacian(1/r, r, t, p, spherical)` | `0.0` | the Newtonian potential is [harmonic](https://en.wikipedia.org/wiki/Harmonic_function) |
+| `div([[1/r], [0], [0]], r, t, z, cylindrical)` | `0.0` | the 2-D point source is source-free |
 | `grad(r^2*z, r, t, z, cylindrical)` | `[[((2.0 * r) * z)], [0.0], [(r ^ 2.0)]]` | `[[∂f/∂r], [(1/r)∂f/∂t], [∂f/∂z]]` |
 
 A component/coordinate count mismatch or a repeated coordinate also stays symbolic rather than
