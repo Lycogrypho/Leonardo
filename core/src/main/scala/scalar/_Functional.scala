@@ -105,7 +105,8 @@ case class _DefIntegral(e: _Expression, v: _Variable, low_limit: _Expression, up
       // An infinite limit (F_0288): the antiderivative's limits, or nothing — no numeric half-line.
       case (Right(lo @ _Number(a)), Right(hi @ _Number(b))) if !a.isNaN && !b.isNaN && (a.isInfinite || b.isInfinite) =>
         if a == b then Left(this)
-        else QuadratureWork.within(byAntiderivative(lo, hi, a, b, env)).toRight(this)
+        else QuadratureWork.within(
+          improperExact(lo, hi, a, b, env).orElse(byAntiderivative(lo, hi, a, b, env).map(Right(_)))).getOrElse(Left(this))
       case (Right(lo @ _Number(a)), Right(hi @ _Number(b))) if a.isFinite && b.isFinite =>
         // an empty interval only when the bounds are equal, exactly where both are exact (F_0365):
         // `4` and `4 + 1/10^20` are one `Double`, and the integral over them answered `0`
@@ -145,6 +146,8 @@ case class _DefIntegral(e: _Expression, v: _Variable, low_limit: _Expression, up
             val exactly = (fl.eval(env), fh.eval(env)) match
               case (Right(_Number(a)), Right(_Number(b))) if a.isFinite && b.isFinite =>
                 closedConstantDifference(lo, hi, a, b, env, always = true)
+              // F_0455: one limit infinite, the other a closed constant kept as written
+              case (Right(_Number(a)), Right(_Number(b))) => improperExact(lo, hi, a, b, env)
               case _ => None
             exactly.getOrElse(_DefIntegral(e, v, fl, fh).eval(env) match
               case Right(r) => Right(r)
@@ -271,6 +274,48 @@ case class _DefIntegral(e: _Expression, v: _Variable, low_limit: _Expression, up
       Sum(at(hi), Product(_Rational.literalLike(-1, e, env), at(lo))).eval(env) match
         case Right(_Number(d)) if d.isNaN || d.isInfinite => Left(this)
         case other                                        => other
+
+  /** An improper integral with one infinite limit, exactly (F_0455): `lim F − F(c)` with the finite limit `c` as
+   *  written (a rational, a surd or a closed constant such as `pi`) and the limit of `F` at the infinite end taken
+   *  by F_0288's engine, when that limit is exact.  `F` must be differentiable on the whole half-line from `c`.
+   *  Only in the exact tier: `integral(exp(-x), x, 1, inf)` is `exp(-1)`, where the numeric path read `F(1)` and
+   *  answered `0.36788`.  A limit that does not exist, is infinite or is only a decimal declines to that path.
+   *  @param lo  the lower limit as written
+   *  @param hi  the upper limit as written
+   *  @param a   the lower limit's reading
+   *  @param b   the upper limit's reading
+   *  @param env the environment
+   *  @return the exact value or closed expression, or `None` */
+  private def improperExact(lo: _Expression, hi: _Expression, a: Double, b: Double,
+                            env: Environment): Option[Either[_Expression, _Value]] =
+    if a.isNaN || b.isNaN || a.isInfinite == b.isInfinite || !_Rational.containsExactIn(e, env) then None
+    else
+      val f = integrateInTier(integrand(env), v, true)
+      def unresolved(x: _Expression): Boolean = x match
+        case _: _Integral | _: _Derivative | _: _DefIntegral | _: _Limit => true
+        case other                                                      => other.children.exists(unresolved)
+      val (c, toward) = if a.isFinite then (a, b) else (b, a)
+      def halfLine(i: Interval): Boolean =
+        i.contains(c) && (if toward > 0 then i.hi == Double.PositiveInfinity else i.lo == Double.NegativeInfinity)
+      lazy val covered = differentiableDomainOf(f, v, DomainKind.Real, env).intervals.exists(_.exists(halfLine))
+      // `F` at an end: substituted at the finite one; at the infinite one its limit, kept only when exact (a limit
+      // the engine answers as the `Double` zero, `exp(-x)` at `inf`, is the exact zero)
+      def end(x: _Expression, d: Double, side: LimitDir): Option[_Expression] =
+        if d.isFinite then Some(substitute(f, Map(v.variable -> x)))
+        else evalLimit(f, v, _Number(d), side, env).eval(env) match
+          case Right(w) if _Surd.isExact(w)  => Some(w)
+          case Right(_Number(z)) if z == 0.0 => Some(_Rational.literalLike(0, f, env))
+          case _                             => None
+      if unresolved(f) || !covered then None
+      else
+        for
+          fa <- end(lo, a, if a < b then LimitDir.FromRight else LimitDir.FromLeft)
+          fb <- end(hi, b, if a < b then LimitDir.FromLeft else LimitDir.FromRight)
+          r  <- Sum(fb, Product(_Rational.literalLike(-1, f, env), fa)).eval(env) match
+                  case Right(w) if _Surd.isExact(w)                    => Some(Right(w))
+                  case Left(x) if x.freeVars.isEmpty && !unresolved(x) => Some(Left(simplifyAlgebraic(simplifyFully(x))))
+                  case _                                               => None
+        yield r
 
   /** `F(b) − F(a)` when `integrate` closes and the fundamental theorem holds on the interval (F_0281):
    *  `F` differentiable on the open interval — `differentiableDomainOf(F)` covers it, so `F′ = f`

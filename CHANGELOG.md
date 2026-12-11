@@ -23,6 +23,15 @@ Each section's body is published verbatim as that tag's GitHub Release, extracte
 `.github/workflows/release.yml`. **Write the section before tagging**, and keep the heading in
 the form `## <version>` or `## <version> - <date>` so the extractor finds it.
 
+## 3.9.2 — unreleased
+
+*Gathered for the next release; set its version and date before tagging.  Its number is decided at
+release time from MiMa's report.*
+
+**Exact improper integrals from a closed constant.**  Under `exact on`, an integral with one infinite limit takes
+the limit of the antiderivative there exactly and keeps the other limit as written: `integral(1/x^2, x, pi, inf)`
+is `1/pi`, where it answered a decimal reading.
+
 ## 3.9.1 — 2026-12-10
 
 A patch release, binary-compatible with 3.9.0: LaTeX for matrix operations, relations and connectives, more exact
