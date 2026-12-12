@@ -42,6 +42,12 @@ longer declines an estimate that comes out indefinite: it answers the least squa
 semidefinite matrices, by an accelerated projected gradient certified by its optimality conditions, and declines
 (with the unconstrained estimate) only when that is not certified within `MaxAlsWork`.  Signatures unchanged.
 
+**Fuzzy inference systems at the prompt.**  `fis(inputs, outputs, rules, inference)` writes 3.9.1's fuzzy
+controller at the prompt, with the rules as quoted strings (`"if service is poor then tip is low"`), and
+`evalfis(system, x)` steps it; Mamdani and Sugeno, the hedges and rule weights.  A system binds with `:=` and
+saves as typed; one that does not build says why.  `fis` and `evalfis` are now reserved words; the rule words
+are read only inside the quotes and are not.
+
 ## 3.9.1 — 2026-12-10
 
 A patch release, binary-compatible with 3.9.0: LaTeX for matrix operations, relations and connectives, more exact

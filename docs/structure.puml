@@ -1618,6 +1618,26 @@ package "logic" {
     "FuzzyController" ..> "Defuzzify" : centroidOf / meanOfMaximaOf / bisectorOf, defuzzGrid
     "FuzzyController" ..> "TriMF / TrapMF / GaussMF / SigMF" : the shared Curves
     "FuzzyController" ..> "Limit"     : MaxFuzzyWork
+    class "_FuzzySystem" <<case>> [[logic.html]] {
+        __ F_0417: fis(inputs, outputs, rules, inference) __
+        tables of FisVariable / FisTerm, rules as quoted strings
+        a carrier: evaluates to itself; detailed -> the controller or why
+    }
+    class "_EvalFis" <<case>> [[logic.html]] {
+        __ F_0417: evalfis(system, x) __
+        a number, or a column for several outputs
+        unevaluated on a decline, the REPL notes why
+    }
+    class "FuzzyRuleText" <<utility>> [[logic.html]] {
+        __ F_0417: the rule language __
+        if ... then ...: is, and, or, not, very, somewhat, (weight)
+        read only inside the quotes, no word reserved
+    }
+    "_FuzzySystem" --|> "_Expression"
+    "_EvalFis"     --|> "_Expression"
+    "_FuzzySystem" ..> "FuzzyRuleText"   : reads each rule
+    "_FuzzySystem" ..> "FuzzyController" : fuzzyController at detailed
+    "_EvalFis"     ..> "_FuzzySystem"    : step
     "Iff"          --|> "_Connective"
     "_Equivalent"  --|> "_Expression"
     "_Equivalent"  ..> "TruthTableLogic" : truthTable of each side

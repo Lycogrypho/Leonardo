@@ -738,6 +738,18 @@ Under `pretty on` a formula is written with the fewest brackets the precedence a
 | `defuzz(1/(1+(x-5)^2), x, 0, 10)` | | A bare scalar curve works too (no wrapper needed) |
 | `defuzz(trimf(x,0,3,6) or trimf(x,4,7,10), x, 0, 10)` | | Aggregate curves with the connectives, then defuzzify |
 
+### Fuzzy inference systems
+
+<!-- cheatsheet-setup: tipper := fis([[service, 0, 10, poor, trimf(0, 0, 10), good, trimf(0, 10, 10)]], [[tip, 0, 30, low, trimf(0, 0, 30), high, trimf(0, 30, 30)]], ["if service is poor then tip is low", "if service is good then tip is high"], mamdani) -->
+| Syntax | Result | Notes |
+|---|---|---|
+| `tipper := fis([[service, 0, 10, poor, trimf(0, 0, 10), good, trimf(0, 10, 10)]], [[tip, 0, 30, low, trimf(0, 0, 30), high, trimf(0, 30, 30)]], ["if service is poor then tip is low", "if service is good then tip is high"], mamdani)` | | A fuzzy inference system: input and output tables (one row per variable, `[name, lo, hi, term, curve, ...]`, each curve without its crisp argument), quoted rules, then `mamdani` (optionally `, mom` or `, bisector`) or `sugeno` |
+| `evalfis(tipper, 3)` | | One step; several inputs are a column in input order, several outputs answer a column |
+
+A rule is read only inside its quotes, so none of its words is reserved: `"if a is not very b and (c is d or e is f) then y is g (0.5)"`
+uses `is`, `and`, `or`, `not`, the hedges `very`/`somewhat`, brackets and a trailing weight. A Sugeno
+conclusion is a constant or affine in the inputs: `"if x is low then y = 2 x + 1"`.
+
 ### t-norm families
 
 | Command | Meaning |

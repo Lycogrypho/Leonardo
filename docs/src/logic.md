@@ -381,6 +381,38 @@ that has no default (`NoRuleFired`, never `NaN`). A Mamdani step equals `defuzz`
 written at the prompt **to the last bit**, under each semantics and each defuzzifier, because the two
 share the curves, the grid and the reductions. The work per step is held to `Limit.MaxFuzzyWork`.
 
+### A fuzzy inference system at the prompt
+
+The same controller is written at the prompt as a [fuzzy inference system](https://en.wikipedia.org/wiki/Fuzzy_control_system),
+`fis(inputs, outputs, rules, inference)`, the name MATLAB's toolbox uses, and stepped with `evalfis(system, x)`:
+
+- **inputs** and **outputs** are tables with one row per variable, `[name, lo, hi, term, curve, term, curve, ...]`.
+  A curve is `trimf`, `trapmf`, `gaussmf` or `sigmf` without its first (crisp) argument. Rows may differ in
+  length, and a Sugeno output has no terms: `[tip, 0, 30]`.
+- **rules** are quoted strings: `"if service is poor or food is rancid then tip is low"`. A condition uses
+  `is`, `and`, `or`, `not`, the hedges `very`/`somewhat` and brackets (`service is not very good`).
+  A Mamdani conclusion is `output is term`; a Sugeno one is `output = 5` or affine in the inputs,
+  `output = 2 service + 0.5 food + 1`. A trailing `(0.5)` weights the rule. These words are read only
+  inside the quotes, so none of them is reserved, and a rule that does not read is a parse error naming it.
+- **inference** is `mamdani`, optionally followed by `mom` or `bisector`, or `sugeno`.
+
+```scala mdoc:silent
+val tipper = Parser.parse("""fis([[service, 0, 10, poor, trimf(0, 0, 10), good, trimf(0, 10, 10)]],
+  [[tip, 0, 30, low, trimf(0, 0, 30), high, trimf(0, 30, 30)]],
+  ["if service is poor then tip is low", "if service is good then tip is high"], mamdani)""").get
+```
+
+```scala mdoc
+Parser.parse(s"evalfis($tipper, 3)").get.eval(env)
+Parser.parse(s"evalfis($tipper, 7)").get.eval(env)
+```
+
+The system is a carrier, not a value: it evaluates to itself, and only `evalfis` reads it. At the REPL it is
+bound with `:=` like any formula (`tipper := fis(...)`, then `evalfis(tipper, 3)`), and `:save` writes it back
+as typed. Several inputs are a column (or row) in input order, `evalfis(tipper2, [[7], [8]])`; several
+outputs answer a column. A system that does not build, or a step it declines, stays unevaluated, with a
+note saying why.
+
 ## Simplification
 
 `simplifyLogic` (and its fixpoint `simplifyLogicFully`) applies constant folding,

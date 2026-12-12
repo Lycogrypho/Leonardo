@@ -132,6 +132,9 @@ object Parser extends JavaTokenParsers:
     "mindnf", "mincnf",                                  // F_0325 step 2 minimal forms; neither is a
                                                          // plausible variable name
     "truth", "very", "somewhat", "trimf", "trapmf", "gaussmf", "sigmf", "defuzz", // fuzzy tier
+    "fis", "evalfis",                                    // F_0417 a fuzzy inference system; the
+                                                         // rule words (if, then, is) are read only
+                                                         // inside its quoted rules, never reserved
     "fact", "dfact", "mfact", "lgamma", "Gamma", "Beta",  // special functions;
     "normal", "uniform", "exponential", "binomial", "poisson",  // distributions
     "geometric", "hypergeometric",                             // F_0132 discrete families
@@ -1017,6 +1020,19 @@ object Parser extends JavaTokenParsers:
       ("," ~> guardedExpr) ~ ("," ~> guardedExpr) ~ ("," ~> guardedExpr) ~ ("," ~> odeMethod) <~ ")" ^^ {
       case rhs ~ st ~ t ~ t0 ~ y0 ~ t1 ~ h ~ m => _OdeSolve(rhs, st, t, t0, y0, t1, h, m)
     }                                                                                             |
+    // F_0417 fis(inputs, outputs, rules, inference): a fuzzy inference system, the owner's option 1.
+    // The tables, the curves without their crisp argument, the quoted rules and the inference words
+    // are read only in these slots; each rule is read here, so one that does not read is a parse
+    // error naming it rather than a system that never builds.
+    "fis(" ~> fisTable ~ ("," ~> fisTable) ~ ("," ~> fisRules) ~ ("," ~> fisInference) <~ ")" >> {
+      case ins ~ outs ~ rules ~ inference =>
+        val names = ins.map(_.name)
+        rules.iterator.zipWithIndex
+          .map((r, i) => FuzzyRuleText.read(r, names).left.map(w => s"fis rule ${i + 1}: $w"))
+          .collectFirst { case Left(w) => w }
+          .fold(success(_FuzzySystem(ins, outs, rules, inference): _Expression))(err)
+    }                                                                                             |
+    "evalfis(" ~> guardedExpr ~ ("," ~> guardedExpr) <~ ")" ^^ { case f ~ x => _EvalFis(f, x) } |
     // defuzz(e, v, lo, hi): centre-of-gravity defuzzification over [lo, hi].
     // The bounds are expressions for the same reason the integral's are (F_0040): a
     // defuzzification over `0` to `2*pi` is as ordinary as one over `0` to `10`.
@@ -1151,6 +1167,37 @@ object Parser extends JavaTokenParsers:
   /** A column of variable names, `[[x], [y]]` — `minimize`'s variable tuple. */
   private lazy val variableColumn: Parser[Vector[_Variable]] =
     "[" ~> rep1sep("[" ~> variable <~ "]", ",") <~ "]" ^^ (_.toVector)
+
+  /** A `fis(...)` table (F_0417): one row per variable, `[name, lo, hi, term, curve, ...]`.  Rows may
+   *  differ in length, unlike a matrix's, since variables have different numbers of terms. */
+  private lazy val fisTable: Parser[List[FisVariable]] =
+    "[" ~> rep1sep(fisRow, ",") <~ "]"
+
+  private lazy val fisRow: Parser[FisVariable] =
+    ("[" ~> variable) ~ ("," ~> guardedExpr) ~ ("," ~> guardedExpr) ~ rep("," ~> variable ~ ("," ~> fisCurve)) <~ "]" ^^ {
+      case v ~ lo ~ hi ~ terms => FisVariable(v.variable, lo, hi, terms.map { case t ~ ((w, ps)) => FisTerm(t.variable, w, ps) })
+    }
+
+  /** A curve in a `fis(...)` table: the prompt's curve word without its crisp argument, its arity checked. */
+  private lazy val fisCurve: Parser[(String, List[_Expression])] =
+    fisCurveOf("trapmf(", 4) | fisCurveOf("trimf(", 3) | fisCurveOf("gaussmf(", 2) | fisCurveOf("sigmf(", 2)
+
+  /** One curve of [[fisCurve]]: the call written as a literal, so `CheckReservedWords` reads its word. */
+  private def fisCurveOf(call: String, n: Int): Parser[(String, List[_Expression])] =
+    val w = call.dropRight(1)
+    (call ~> rep1sep(guardedExpr, ",") <~ ")") ^? (
+      { case ps if ps.size == n => (w, ps) },
+      ps => s"$w takes $n parameters in a fis table, not ${ps.size}")
+
+  /** The quoted rules of a `fis(...)`: the one slot a string is read in (F_0417), with no quote or
+   *  backslash inside, so the printed form needs no escapes. */
+  private lazy val fisRules: Parser[List[String]] =
+    "[" ~> rep1sep("\"[^\"\\\\]*\"".r ^^ (s => s.substring(1, s.length - 1)), ",") <~ "]"
+
+  /** `mamdani` with an optional defuzzification word, or `sugeno`: slot words, not reserved. */
+  private lazy val fisInference: Parser[FuzzyInference] =
+    (slotWord("mamdani") ~> opt("," ~> defuzzMethod) ^^ (m => FuzzyInference.Mamdani(m.getOrElse(DefuzzMethod.Centroid)))) |
+      (slotWord("sugeno") ^^^ FuzzyInference.Sugeno)
 
   /** An ordered tuple of names written as a column, or one bare name (F_0059's `linearize`). */
   private lazy val nameTuple: Parser[Vector[_Variable]] =
