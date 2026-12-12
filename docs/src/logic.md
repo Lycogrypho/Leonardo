@@ -381,6 +381,18 @@ that has no default (`NoRuleFired`, never `NaN`). A Mamdani step equals `defuzz`
 written at the prompt **to the last bit**, under each semantics and each defuzzifier, because the two
 share the curves, the grid and the reductions. The work per step is held to `Limit.MaxFuzzyWork`.
 
+**Interval type-2 sets** model uncertainty in the curve itself, such as sensor noise or experts who disagree on a
+shape. A `Type2Term(name, upper, lower, lowerHeight)` gives each term a *footprint of uncertainty* between an
+upper curve and a lower one scaled to `lowerHeight`, so a degree is an interval. `type2Controller` takes
+`Type2Variable`s and the same `FuzzyRule`s. A rule fires over an interval: the t-norm and t-conorm act on
+each end, `not` swaps the ends, and the hedges and weight act on both. The fired sets are *type-reduced* to an
+interval `[yl, yr]` by the [Karnik–Mendel](https://en.wikipedia.org/wiki/Type-2_fuzzy_sets_and_systems)
+centroid: over the output's grid for Mamdani, or over the rules' crisp conclusions for Sugeno.
+`typeReduced(xs)` answers the interval, and `step(xs)` answers its midpoint. When every lower curve equals its
+upper one the interval closes onto the type-1 controller's answer. A lower curve that rises above its upper
+one is refused: on an output's grid when the controller is built, and at an input when a step reads it. A
+step costs twice a type-1 step against the same budget. Library-only.
+
 ### A fuzzy inference system at the prompt
 
 The same controller is written at the prompt as a [fuzzy inference system](https://en.wikipedia.org/wiki/Fuzzy_control_system),

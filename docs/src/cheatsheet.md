@@ -764,7 +764,10 @@ unaffected.
 
 **Library API** only: `logic.fuzzyController(inputs, outputs, rules, inference, env)` builds a Mamdani or
 Sugeno controller from linguistic variables and weighted rules; its `step(xs)` answers one number per output,
-equal to `defuzz` of the same rules written at the prompt. See [Logic](logic.md).
+equal to `defuzz` of the same rules written at the prompt; at the prompt the same controller is `fis(...)`
+(above). `logic.type2Controller` is its interval type-2 variant: each term a band between an upper and a lower
+curve, each output type-reduced to an interval by the Karnik–Mendel centroid (`typeReduced(xs)`), `step(xs)`
+its midpoint. See [Logic](logic.md).
 
 ### Simplification & truth tables
 

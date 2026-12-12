@@ -213,16 +213,11 @@ final class FuzzyController private[logic] (
     val semantics: LogicSemantics,
     resolved:      Vector[Resolved]
 ):
-  private val tnorm   = kleeneAnd(semantics)
-  private val tconorm = kleeneOr(semantics)
-
   // The connectives as the prompt's `And`/`Or` evaluate them (F_0326): the zero decides and the unit leaves the
   // other degree, exactly, before the kernel is asked -- under Lukasiewicz `max(0, a + 1 - 1)` is not always `a`.
-  private def and(a: Double, b: Double): Double =
-    if a == 0.0 || b == 0.0 then 0.0 else if a == 1.0 then b else if b == 1.0 then a else carried(tnorm(a, b))
-
-  private def or(a: Double, b: Double): Double =
-    if a == 1.0 || b == 1.0 then 1.0 else if a == 0.0 then b else if b == 0.0 then a else carried(tconorm(a, b))
+  // Shared with the interval type-2 controller (F_0418).
+  private val connectives = PromptConnectives(semantics)
+  import connectives.{and, or}
 
   /** The output grids of a Mamdani controller, computed once. */
   private val grids: Vector[Vector[Double]] = inference match

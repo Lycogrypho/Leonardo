@@ -1638,6 +1638,16 @@ package "logic" {
     "_FuzzySystem" ..> "FuzzyRuleText"   : reads each rule
     "_FuzzySystem" ..> "FuzzyController" : fuzzyController at detailed
     "_EvalFis"     ..> "_FuzzySystem"    : step
+    class "Type2Controller" <<utility>> [[logic.html]] {
+        __ F_0418: interval type-2 (library-only) __
+        type2Controller(inputs, outputs, rules, inference, env) -> Type2Controller
+        Type2Term: upper curve, lower curve scaled to a height
+        firing intervals; Karnik-Mendel centroid -> [yl, yr]
+        step(xs) -> the midpoints; a closed band = the type-1 answer
+        validated through fuzzyController on the upper curves, charged twice
+    }
+    "Type2Controller" ..> "FuzzyController" : validation, PromptConnectives
+    "Type2Controller" ..> "Defuzzify"       : defuzzGrid
     "Iff"          --|> "_Connective"
     "_Equivalent"  --|> "_Expression"
     "_Equivalent"  ..> "TruthTableLogic" : truthTable of each side

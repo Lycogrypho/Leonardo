@@ -48,6 +48,11 @@ controller at the prompt, with the rules as quoted strings (`"if service is poor
 saves as typed; one that does not build says why.  `fis` and `evalfis` are now reserved words; the rule words
 are read only inside the quotes and are not.
 
+**Library-only: interval type-2 fuzzy controllers.**  `type2Controller` builds the fuzzy controller over sets
+whose membership is a band between an upper and a lower curve, with the same rules, type-reduces each output to
+an interval by the Karnik–Mendel centroid (`typeReduced`), and steps to its midpoint (`step`).  When the band
+closes it answers as the type-1 controller does.
+
 ## 3.9.1 — 2026-12-10
 
 A patch release, binary-compatible with 3.9.0: LaTeX for matrix operations, relations and connectives, more exact
