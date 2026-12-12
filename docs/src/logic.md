@@ -393,6 +393,9 @@ upper one the interval closes onto the type-1 controller's answer. A lower curve
 one is refused: on an output's grid when the controller is built, and at an input when a step reads it. A
 step costs twice a type-1 step against the same budget. Library-only.
 
+A first-order Sugeno controller can also be **learnt from data** with `optimize.anfis`; see
+[Optimization](optimization.md).
+
 ### A fuzzy inference system at the prompt
 
 The same controller is written at the prompt as a [fuzzy inference system](https://en.wikipedia.org/wiki/Fuzzy_control_system),

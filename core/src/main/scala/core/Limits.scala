@@ -291,6 +291,14 @@ enum Limit(val default: Long):
    *  0.38 ms on the JVM and 0.63 ms on Node: a controller runs every sample. */
   case MaxFuzzyWork extends Limit(15000)
 
+  /** The work of one ANFIS fit (F_0419), charged as it is done: per training sample, `p²` for each least
+   *  squares of the consequents (`p = rules·(inputs + 1)` columns), `rules·leaves` for each forward pass and
+   *  `rules·leaves²` for each gradient, and `rules·leaves` per held-out sample scored.  A fit that would pass
+   *  it keeps the best parameters so far; one whose first evaluation would pass it declines.  Measured
+   *  (2026-12-12, `AnfisTest`: two inputs, nine rules, `p = 27`, 320 training samples, a loaded machine): 10⁸
+   *  units took 4.3 s on the JVM and 5.7 s on Node; the default, spent, took 1.7 s on the JVM and 3.0 s on Node. */
+  case MaxAnfisWork extends Limit(40000000)
+
 
 /** The budgets an evaluation runs under (F_0124): each [[Limit]]'s default, unless overridden.
  *

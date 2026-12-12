@@ -2210,6 +2210,18 @@ package "optimize" <<Rectangle>> {
     }
     "Bayesian" ..> "DerivativeFree" : the likelihood and the acquisition
 
+    class "Anfis" <<utility>> [[optimization.html]] {
+        __ F_0419: UNCERTIFIED, library-only __
+        anfis(inputs, output, antecedents, xs, ys,
+          settings, env): Either[AnfisFailure, AnfisFit]
+        hybrid rule: consequents by leastSquares (QR),
+          Gaussian premises by a normalised gradient step
+        means in universe widths, spreads in log units
+        the epoch with the least held-out error kept
+        MaxAnfisWork (measured)
+    }
+    "Anfis" ..> "FuzzyController" : fuzzyController, Sugeno, Product
+
     class "LeastSquares" <<utility>> [[optimization.html]] {
         lsqfit(r, params, p0, bounds, env)
         curveFit(model, t, tdata, ydata, params, p0, bounds, env)

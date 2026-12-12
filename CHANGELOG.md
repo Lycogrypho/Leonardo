@@ -53,6 +53,11 @@ whose membership is a band between an upper and a lower curve, with the same rul
 an interval by the Karnik–Mendel centroid (`typeReduced`), and steps to its midpoint (`step`).  When the band
 closes it answers as the type-1 controller does.
 
+**Library-only: ANFIS.**  `anfis` learns a first-order Sugeno fuzzy controller from samples by the hybrid rule:
+least squares for the consequents, a gradient step for the Gaussian premises, the epoch with the least error on a
+held-out fraction kept.  The answer, an `AnfisFit`, is uncertified by its type.  A new budget,
+`Limit.MaxAnfisWork`, holds a fit.
+
 ## 3.9.1 — 2026-12-10
 
 A patch release, binary-compatible with 3.9.0: LaTeX for matrix operations, relations and connectives, more exact

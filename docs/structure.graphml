@@ -2837,6 +2837,21 @@ Latin hypercube, unit cube, SplitMix64 seeds
 MaxGpHyperWork, MaxBayesianEvaluations (measured)</data>
     </node>
     <node id="n251">
+        <data key="n_label">Anfis</data>
+        <data key="n_package">optimize</data>
+        <data key="n_kind">class</data>
+        <data key="n_stereotype">utility</data>
+        <data key="n_url">optimization.html</data>
+        <data key="n_members">__ F_0419: UNCERTIFIED, library-only __
+anfis(inputs, output, antecedents, xs, ys,
+settings, env): Either[AnfisFailure, AnfisFit]
+hybrid rule: consequents by leastSquares (QR),
+Gaussian premises by a normalised gradient step
+means in universe widths, spreads in log units
+the epoch with the least held-out error kept
+MaxAnfisWork (measured)</data>
+    </node>
+    <node id="n252">
         <data key="n_label">LeastSquares</data>
         <data key="n_package">optimize</data>
         <data key="n_kind">class</data>
@@ -2850,35 +2865,35 @@ rank-deficient J declines (NotIdentifiable)
 Left(LsqFailure) / Right(LsqResult incl. covariance)
 MaxLsqIterations 100, MaxLsqWork m*n^2 4e5 (measured)</data>
     </node>
-    <node id="n252">
+    <node id="n253">
         <data key="n_label">_Stationary</data>
         <data key="n_package">optimize</data>
         <data key="n_kind">class</data>
         <data key="n_stereotype">case</data>
         <data key="n_url">optimization.html</data>
     </node>
-    <node id="n253">
+    <node id="n254">
         <data key="n_label">_Convex</data>
         <data key="n_package">optimize</data>
         <data key="n_kind">class</data>
         <data key="n_stereotype">case</data>
         <data key="n_url">optimization.html</data>
     </node>
-    <node id="n254">
+    <node id="n255">
         <data key="n_label">_Lagrange</data>
         <data key="n_package">optimize</data>
         <data key="n_kind">class</data>
         <data key="n_stereotype">case</data>
         <data key="n_url">optimization.html</data>
     </node>
-    <node id="n255">
+    <node id="n256">
         <data key="n_label">_KKT</data>
         <data key="n_package">optimize</data>
         <data key="n_kind">class</data>
         <data key="n_stereotype">case</data>
         <data key="n_url">optimization.html</data>
     </node>
-    <node id="n256">
+    <node id="n257">
         <data key="n_label">_Minimize</data>
         <data key="n_package">optimize</data>
         <data key="n_kind">class</data>
@@ -2887,7 +2902,7 @@ MaxLsqIterations 100, MaxLsqWork m*n^2 4e5 (measured)</data>
         <data key="n_members">detailed(env): Either[MinimizeFailure, Result]
 what the REPL queries to explain a decline</data>
     </node>
-    <node id="n257">
+    <node id="n258">
         <data key="n_label">_QP</data>
         <data key="n_package">optimize</data>
         <data key="n_kind">class</data>
@@ -2896,7 +2911,7 @@ what the REPL queries to explain a decline</data>
         <data key="n_members">qp(H, f, A, b[, Aeq, beq], lb, ub); 0 = absent group
 detailed(env): REPL notes the decline or the active set</data>
     </node>
-    <node id="n258">
+    <node id="n259">
         <data key="n_label">_LsqFit</data>
         <data key="n_package">optimize</data>
         <data key="n_kind">class</data>
@@ -2904,7 +2919,7 @@ detailed(env): REPL notes the decline or the active set</data>
         <data key="n_url">optimization.html</data>
         <data key="n_members">lsqfit(r, [[a], [b]], p0[, lb, ub][, cov])</data>
     </node>
-    <node id="n259">
+    <node id="n260">
         <data key="n_label">_CurveFit</data>
         <data key="n_package">optimize</data>
         <data key="n_kind">class</data>
@@ -2912,7 +2927,7 @@ detailed(env): REPL notes the decline or the active set</data>
         <data key="n_url">optimization.html</data>
         <data key="n_members">lsqfit(f, t, T, Y, [[a], [b]], p0[, lb, ub][, cov])</data>
     </node>
-    <node id="n260">
+    <node id="n261">
         <data key="n_label">Lp</data>
         <data key="n_package">optimize</data>
         <data key="n_kind">class</data>
@@ -2925,7 +2940,7 @@ slack basis where b &gt;= 0; infeasible / unbounded PROVED
 caps: 40 variables, 80 rows, 2048-bit integers;
 MaxLpWork bounds the time (~2 s on Node, measured)</data>
     </node>
-    <node id="n261">
+    <node id="n262">
         <data key="n_label">_LP</data>
         <data key="n_package">optimize</data>
         <data key="n_kind">class</data>
@@ -2933,7 +2948,7 @@ MaxLpWork bounds the time (~2 s on Node, measured)</data>
         <data key="n_url">optimization.html</data>
         <data key="n_members">lp(f, A, b[, Aeq, beq], lb, ub); 0 = absent group</data>
     </node>
-    <node id="n262">
+    <node id="n263">
         <data key="n_label">_Nlp</data>
         <data key="n_package">optimize</data>
         <data key="n_kind">class</data>
@@ -2941,7 +2956,7 @@ MaxLpWork bounds the time (~2 s on Node, measured)</data>
         <data key="n_url">optimization.html</data>
         <data key="n_members">nlp(f, [[x], [y]], x0, g, h[, lb, ub], sqp | auglag)</data>
     </node>
-    <node id="n263">
+    <node id="n264">
         <data key="n_label">Roots</data>
         <data key="n_package">optimize</data>
         <data key="n_kind">class</data>
@@ -2954,7 +2969,7 @@ certificate: |F_i| &lt;= tol * sum|terms_i|, Jacobian of full rank
 Left(RootFailure: NotARoot, SingularJacobian, ...) / Right(RootResult)
 MaxNsolveIterations 200 (measured)</data>
     </node>
-    <node id="n264">
+    <node id="n265">
         <data key="n_label">_NSolve</data>
         <data key="n_package">optimize</data>
         <data key="n_kind">class</data>
@@ -2962,7 +2977,7 @@ MaxNsolveIterations 200 (measured)</data>
         <data key="n_url">optimization.html</data>
         <data key="n_members">nsolve(F, [[x], [y]], x0[, lb, ub])</data>
     </node>
-    <node id="n265">
+    <node id="n266">
         <data key="n_label">Descriptive</data>
         <data key="n_package">statistics</data>
         <data key="n_kind">class</data>
@@ -2978,7 +2993,7 @@ exact on an exact sample (field ops only,
 over Q(sqrt d) for surds, F_0250);
 stddev needs a root -&gt; core.exactSqrt</data>
     </node>
-    <node id="n266">
+    <node id="n267">
         <data key="n_label">Regression</data>
         <data key="n_package">statistics</data>
         <data key="n_kind">class</data>
@@ -2992,7 +3007,7 @@ __ F_0062 __
 ridgeLeastSquares: QR on [X; sqrt(lambda) I]
 weightedLeastSquares: rows scaled by sqrt(w_i)</data>
     </node>
-    <node id="n267">
+    <node id="n268">
         <data key="n_label">_Statistic</data>
         <data key="n_package">statistics</data>
         <data key="n_kind">class</data>
@@ -3004,7 +3019,7 @@ matrix       -&gt; sample
 variance(sample) = n-1 (unbiased)
 variance(dist)   = population</data>
     </node>
-    <node id="n268">
+    <node id="n269">
         <data key="n_label">_PairStatistic</data>
         <data key="n_package">statistics</data>
         <data key="n_kind">class</data>
@@ -3012,28 +3027,28 @@ variance(dist)   = population</data>
         <data key="n_url">developer.html</data>
         <data key="n_members">+ kind: PairStatKind   (covariance / correlation)</data>
     </node>
-    <node id="n269">
+    <node id="n270">
         <data key="n_label">_Regress</data>
         <data key="n_package">statistics</data>
         <data key="n_kind">class</data>
         <data key="n_stereotype">case</data>
         <data key="n_url">developer.html</data>
     </node>
-    <node id="n270">
+    <node id="n271">
         <data key="n_label">_RidgeRegress</data>
         <data key="n_package">statistics</data>
         <data key="n_kind">class</data>
         <data key="n_stereotype">case</data>
         <data key="n_url">developer.html</data>
     </node>
-    <node id="n271">
+    <node id="n272">
         <data key="n_label">_WeightedRegress</data>
         <data key="n_package">statistics</data>
         <data key="n_kind">class</data>
         <data key="n_stereotype">case</data>
         <data key="n_url">developer.html</data>
     </node>
-    <node id="n272">
+    <node id="n273">
         <data key="n_label">Rls</data>
         <data key="n_package">statistics</data>
         <data key="n_kind">class</data>
@@ -3046,14 +3061,14 @@ P symmetrised explicitly each update
 declines lambda outside (0, 1], bad shapes,
 lambda + phi'P phi &lt;= 0</data>
     </node>
-    <node id="n273">
+    <node id="n274">
         <data key="n_label">_Rls</data>
         <data key="n_package">statistics</data>
         <data key="n_kind">class</data>
         <data key="n_stereotype">case</data>
         <data key="n_url">developer.html</data>
     </node>
-    <node id="n274">
+    <node id="n275">
         <data key="n_label">GaussianProcess</data>
         <data key="n_package">statistics</data>
         <data key="n_kind">class</data>
@@ -3067,7 +3082,7 @@ one Cholesky of K + s2 I, jitter relative to s2
 predict: mean, latent variance; logMarginalLikelihood
 MaxGpPoints (measured)</data>
     </node>
-    <node id="n275">
+    <node id="n276">
         <data key="n_label">_Test</data>
         <data key="n_package">statistics</data>
         <data key="n_kind">class</data>
@@ -3076,7 +3091,7 @@ MaxGpPoints (measured)</data>
         <data key="n_members">+ kind: TestKind   (ttest / confint / chisqtest)
 p-value as 2*cdf(-|t|), never 2*(1-cdf(|t|))</data>
     </node>
-    <node id="n276">
+    <node id="n277">
         <data key="n_label">StatKind</data>
         <data key="n_package">statistics</data>
         <data key="n_kind">enum</data>
@@ -3085,7 +3100,7 @@ p-value as 2*cdf(-|t|), never 2*(1-cdf(|t|))</data>
         <data key="n_members">mean variance pvariance
 stddev pstddev</data>
     </node>
-    <node id="n277">
+    <node id="n278">
         <data key="n_label">PairStatKind</data>
         <data key="n_package">statistics</data>
         <data key="n_kind">enum</data>
@@ -3093,7 +3108,7 @@ stddev pstddev</data>
         <data key="n_url">developer.html</data>
         <data key="n_members">covariance   correlation</data>
     </node>
-    <node id="n278">
+    <node id="n279">
         <data key="n_label">TestKind</data>
         <data key="n_package">statistics</data>
         <data key="n_kind">enum</data>
@@ -3101,7 +3116,7 @@ stddev pstddev</data>
         <data key="n_url">developer.html</data>
         <data key="n_members">ttest   confint   chisqtest</data>
     </node>
-    <node id="n279">
+    <node id="n280">
         <data key="n_label">_Quantile / _Sort / _BinCounts</data>
         <data key="n_package">statistics</data>
         <data key="n_kind">class</data>
@@ -3112,7 +3127,7 @@ quantile dispatches: distribution or sample
 type 7 default, type 6 on request
 bincounts: half-open bins, the last closed</data>
     </node>
-    <node id="n280">
+    <node id="n281">
         <data key="n_label">_TTest / _PropTest / _ChiSqTable / _VarTest / _Anova</data>
         <data key="n_package">statistics</data>
         <data key="n_kind">class</data>
@@ -3122,7 +3137,7 @@ bincounts: half-open bins, the last closed</data>
 Welch / pooled, less / greater slot words
 every tail read directly, never 1 - cdf</data>
     </node>
-    <node id="n281">
+    <node id="n282">
         <data key="n_label">Alternative</data>
         <data key="n_package">statistics</data>
         <data key="n_kind">enum</data>
@@ -3132,7 +3147,7 @@ every tail read directly, never 1 - cdf</data>
 Less      less
 Greater   greater</data>
     </node>
-    <node id="n282">
+    <node id="n283">
         <data key="n_label">_Distribution</data>
         <data key="n_package">probability</data>
         <data key="n_kind">class</data>
@@ -3146,7 +3161,7 @@ __ companion __
 a _Value, but cheap to add: nothing has to
 read it AS a number (contrast _Rational)</data>
     </node>
-    <node id="n283">
+    <node id="n284">
         <data key="n_label">DistKind</data>
         <data key="n_package">probability</data>
         <data key="n_kind">enum</data>
@@ -3159,7 +3174,7 @@ BetaDist  GammaDist    (F_0050; gammadist is SHAPE-RATE)
 Geometric  Hypergeometric  (F_0132)
 FDist                  (F_0131)</data>
     </node>
-    <node id="n284">
+    <node id="n285">
         <data key="n_label">Query</data>
         <data key="n_package">probability</data>
         <data key="n_kind">enum</data>
@@ -3167,7 +3182,7 @@ FDist                  (F_0131)</data>
         <data key="n_url">developer.html</data>
         <data key="n_members">Pdf  Cdf  Prob  Quantile</data>
     </node>
-    <node id="n285">
+    <node id="n286">
         <data key="n_label">_DistributionOf</data>
         <data key="n_package">probability</data>
         <data key="n_kind">class</data>
@@ -3176,7 +3191,7 @@ FDist                  (F_0131)</data>
         <data key="n_members">symbolic constructor: normal(m, s)
 evals to _Distribution once params are numeric</data>
     </node>
-    <node id="n286">
+    <node id="n287">
         <data key="n_label">_DistributionQuery</data>
         <data key="n_package">probability</data>
         <data key="n_kind">class</data>
@@ -3184,7 +3199,7 @@ evals to _Distribution once params are numeric</data>
         <data key="n_url">developer.html</data>
         <data key="n_members">query: Query   (pdf / cdf / prob / quantile)</data>
     </node>
-    <node id="n287">
+    <node id="n288">
         <data key="n_label">Predicate</data>
         <data key="n_package">probability</data>
         <data key="n_kind">class</data>
@@ -3194,7 +3209,7 @@ evals to _Distribution once params are numeric</data>
 reads a comparison as Bounds; the random
 variable is the one name bound to a _Distribution</data>
     </node>
-    <node id="n288">
+    <node id="n289">
         <data key="n_label">_Expectation</data>
         <data key="n_package">probability</data>
         <data key="n_kind">class</data>
@@ -3203,14 +3218,14 @@ variable is the one name bound to a _Distribution</data>
         <data key="n_members">expect(e, X)  or  expect(d)
 X is a BINDER (excluded from children)</data>
     </node>
-    <node id="n289">
+    <node id="n290">
         <data key="n_label">_Variance</data>
         <data key="n_package">probability</data>
         <data key="n_kind">class</data>
         <data key="n_stereotype">case</data>
         <data key="n_url">developer.html</data>
     </node>
-    <node id="n290">
+    <node id="n291">
         <data key="n_label">Moments</data>
         <data key="n_package">probability</data>
         <data key="n_kind">class</data>
@@ -3221,7 +3236,7 @@ E[a+b]=E[a]+E[b]   E[cX]=cE[X]   Var(aX+b)=a^2 Var(X)
 isConstant: NOT merely &quot;free of X&quot; --
 another random variable is not a constant</data>
     </node>
-    <node id="n291">
+    <node id="n292">
         <data key="n_label">_Bayes</data>
         <data key="n_package">probability</data>
         <data key="n_kind">class</data>
@@ -3235,7 +3250,7 @@ _MatrixShaped node with rational cells
 refuses: shape mismatch, negative entry,
 zero evidence (no posterior at all)</data>
     </node>
-    <node id="n292">
+    <node id="n293">
         <data key="n_label">_Posterior</data>
         <data key="n_package">probability</data>
         <data key="n_kind">class</data>
@@ -3247,7 +3262,7 @@ Beta-Binomial / Gamma-Poisson / Normal-Normal (sigma known)
 result: an ordinary _Distribution (Double params)
 outside the table -&gt; stays symbolic</data>
     </node>
-    <node id="n293">
+    <node id="n294">
         <data key="n_label">_Draw</data>
         <data key="n_package">probability</data>
         <data key="n_kind">class</data>
@@ -3258,7 +3273,7 @@ by INVERSION through quantileOf: no family
 needs a sampler of its own
 the seed is the state; offset continues a stream</data>
     </node>
-    <node id="n294">
+    <node id="n295">
         <data key="n_label">_Prbs</data>
         <data key="n_package">probability</data>
         <data key="n_kind">class</data>
@@ -3268,7 +3283,7 @@ the seed is the state; offset continues a stream</data>
 Fibonacci LFSR, primitive polynomial per order
 orders 2..20, each verified over a full period</data>
     </node>
-    <node id="n295">
+    <node id="n296">
         <data key="n_label">Sampling</data>
         <data key="n_package">probability</data>
         <data key="n_kind">class</data>
@@ -3281,7 +3296,7 @@ scala.util.Random (the DoubleRender rule)
 seed HASHED into the counter, never a position
 MaxDrawCount = 100 000   MaxPrbsLength = 10^6</data>
     </node>
-    <node id="n296">
+    <node id="n297">
         <data key="n_label">SamplingFailure</data>
         <data key="n_package">probability</data>
         <data key="n_kind">enum</data>
@@ -3290,7 +3305,7 @@ MaxDrawCount = 100 000   MaxPrbsLength = 10^6</data>
         <data key="n_members">NotADistribution  InvalidInteger
 InvalidCount  InvalidOrder  Undefined</data>
     </node>
-    <node id="n297">
+    <node id="n298">
         <data key="n_label">Parser</data>
         <data key="n_package">parser</data>
         <data key="n_kind">class</data>
@@ -3304,7 +3319,7 @@ refuses a tree deeper than core.MaxExpressionDepth = 200 (F_0078)
 variable ::= [a-zA-Z][a-zA-Z0-9_]*
 exact mode: literal -&gt; _Rational (Option[Int])</data>
     </node>
-    <node id="n298">
+    <node id="n299">
         <data key="n_label">FixMojibake</data>
         <data key="n_package">tools</data>
         <data key="n_kind">class</data>
@@ -3321,7 +3336,7 @@ Lossy: damage that lost a byte outright
 fixpoint: some text was damaged twice
 plausible(): the repair is NOT injective</data>
     </node>
-    <node id="n299">
+    <node id="n300">
         <data key="n_label">CheckCharset</data>
         <data key="n_package">tools</data>
         <data key="n_kind">class</data>
@@ -3333,7 +3348,7 @@ __ __
 a BLACKLIST: enumerating what mathematics
 may look like is a losing game</data>
     </node>
-    <node id="n300">
+    <node id="n301">
         <data key="n_label">CheckActionPins</data>
         <data key="n_package">tools</data>
         <data key="n_kind">class</data>
@@ -3344,7 +3359,7 @@ may look like is a losing game</data>
 every `uses:` must name a commit SHA,
 and so must docs/_config.yml's remote_theme (F_0217)</data>
     </node>
-    <node id="n301">
+    <node id="n302">
         <data key="n_label">CheckScalaVersion</data>
         <data key="n_package">tools</data>
         <data key="n_kind">class</data>
@@ -3353,7 +3368,7 @@ and so must docs/_config.yml's remote_theme (F_0217)</data>
         <data key="n_members">+ offences(roots): Vector
 no .github file may spell scala-&lt;version&gt;</data>
     </node>
-    <node id="n302">
+    <node id="n303">
         <data key="n_label">CheckDocLinks</data>
         <data key="n_package">tools</data>
         <data key="n_kind">class</data>
@@ -3365,7 +3380,7 @@ must resolve, in the right letter CASE
 (mdoc only warns; Linux 404s a case slip)
 the one guard NOT defaulting to GuardedRoots</data>
     </node>
-    <node id="n303">
+    <node id="n304">
         <data key="n_label">CheckCsp</data>
         <data key="n_package">tools</data>
         <data key="n_kind">class</data>
@@ -3376,7 +3391,7 @@ web/index.html's policy lists every inline
 script's SHA-256, no stale hash, no unsafe
 script source, one-line scripts (F_0112)</data>
     </node>
-    <node id="n304">
+    <node id="n305">
         <data key="n_label">PumlGraph</data>
         <data key="n_package">tools</data>
         <data key="n_kind">class</data>
@@ -3391,7 +3406,7 @@ and for yEd (F_0098), from one reader;
 refuses what it does not know, and a
 stale committed copy of either</data>
     </node>
-    <node id="n305">
+    <node id="n306">
         <data key="n_label">Files</data>
         <data key="n_package">tools</data>
         <data key="n_kind">class</data>
@@ -3408,7 +3423,7 @@ was written three times — and missed the
 four CrossType.Pure platform trees — is
 written once</data>
     </node>
-    <node id="n306">
+    <node id="n307">
         <data key="n_label">ToLatex</data>
         <data key="n_package">latex</data>
         <data key="n_kind">class</data>
@@ -3430,7 +3445,7 @@ Transformed : the five L / F / Z shapes
 __ fallback __
 no rule -&gt; \\mathrm{escaped toString}</data>
     </node>
-    <node id="n307">
+    <node id="n308">
         <data key="n_label">Session</data>
         <data key="n_package">cli</data>
         <data key="n_kind">class</data>
@@ -3455,7 +3470,7 @@ CommandWords: Set -- what a line opens with to give a command (F_0213)
 + saveFile(session, path): String
 + step(session, line): Option</data>
     </node>
-    <node id="n308">
+    <node id="n309">
         <data key="n_label">Conventional</data>
         <data key="n_package">cli</data>
         <data key="n_kind">class</data>
@@ -3467,7 +3482,7 @@ minimal brackets, binary minus, terms in order
 re-parses to the same value (ConventionalTest)
 never what :save writes</data>
     </node>
-    <node id="n309">
+    <node id="n310">
         <data key="n_label">Display</data>
         <data key="n_package">cli</data>
         <data key="n_kind">class</data>
@@ -3479,7 +3494,7 @@ Display(precision, symmetric, prettyOn)
 rebuilds the tree with rendered leaves (F_0035)
 built per use by Session; :save never goes through it</data>
     </node>
-    <node id="n310">
+    <node id="n311">
         <data key="n_label">Figure</data>
         <data key="n_package">cli</data>
         <data key="n_kind">class</data>
@@ -3490,7 +3505,7 @@ Layer: Line / Markers / Arrows / Polygon / Bars / Locus / Bode
 Plot(layers, xTitle, yTitle): geometric -&gt; axes locked
 Slots: the reference palette, fixed order</data>
     </node>
-    <node id="n311">
+    <node id="n312">
         <data key="n_label">Svg</data>
         <data key="n_package">cli</data>
         <data key="n_kind">class</data>
@@ -3500,7 +3515,7 @@ Slots: the reference palette, fixed order</data>
 + render(plot): String
 byte-identical on JVM and Node</data>
     </node>
-    <node id="n312">
+    <node id="n313">
         <data key="n_label">ShareEncoding</data>
         <data key="n_package">cli</data>
         <data key="n_kind">class</data>
@@ -3510,7 +3525,7 @@ byte-identical on JVM and Node</data>
 + encodeComponent(s): String
 + fragmentFor(script): Either[String, String]</data>
     </node>
-    <node id="n313">
+    <node id="n314">
         <data key="n_label">AsciiMath</data>
         <data key="n_package">cli</data>
         <data key="n_kind">class</data>
@@ -3521,7 +3536,7 @@ byte-identical on JVM and Node</data>
 whitelist = Parser.ReservedWords; refuses the rest
 int / d/dx / lim / sum / prod / choose convert</data>
     </node>
-    <node id="n314">
+    <node id="n315">
         <data key="n_label">ColorScheme</data>
         <data key="n_package">cli</data>
         <data key="n_kind">class</data>
@@ -3535,7 +3550,7 @@ Dark / Light / Plain schemes
 All: Map[String, ColorScheme]
 + named(name): ColorScheme</data>
     </node>
-    <node id="n315">
+    <node id="n316">
         <data key="n_label">LeonardoHighlighter</data>
         <data key="n_package">cli</data>
         <data key="n_kind">class</data>
@@ -3545,7 +3560,7 @@ All: Map[String, ColorScheme]
 + highlight(reader, buffer): AttributedString
 words derived from Parser.ReservedWords and Session.CommandWords (F_0213)</data>
     </node>
-    <node id="n316">
+    <node id="n317">
         <data key="n_label">repl()</data>
         <data key="n_package">cli</data>
         <data key="n_kind">class</data>
@@ -3555,7 +3570,7 @@ words derived from Parser.ReservedWords and Session.CommandWords (F_0213)</data>
 syntax highlighting wired
 drives the pure Session.step</data>
     </node>
-    <node id="n317">
+    <node id="n318">
         <data key="n_label">Tools</data>
         <data key="n_package">mcp</data>
         <data key="n_kind">class</data>
@@ -3566,7 +3581,7 @@ evaluate, simplify, derive, integrate, solve, limit, scala_value, latex
 scala_value / latex read Session.lastResult, notes or not
 + call(name, args, worker): ToolAnswer</data>
     </node>
-    <node id="n318">
+    <node id="n319">
         <data key="n_label">SessionWorker</data>
         <data key="n_package">mcp</data>
         <data key="n_kind">class</data>
@@ -3576,7 +3591,7 @@ scala_value / latex read Session.lastResult, notes or not
 + run(f, within): Either[String, A]
 timed out: abandoned, restored from :save</data>
     </node>
-    <node id="n319">
+    <node id="n320">
         <data key="n_label">StdioServer</data>
         <data key="n_package">mcp</data>
         <data key="n_kind">class</data>
@@ -3588,7 +3603,7 @@ resources: leonardo://grammar, leonardo://session/script
 leonardoMcp: --timeout &lt;seconds&gt;; logs to stderr
 end of input: answers the requests read first (F_0373), a last line with no newline too (F_0389)</data>
     </node>
-    <node id="n320">
+    <node id="n321">
         <data key="n_label">ToScala</data>
         <data key="n_package">mcp</data>
         <data key="n_kind">class</data>
@@ -4787,7 +4802,7 @@ the cheat sheet (a generated test source)</data>
         <data key="e_relation">dependency</data>
         <data key="e_label">the method's substitution</data>
     </edge>
-    <edge id="e335" source="n235" target="n251">
+    <edge id="e335" source="n235" target="n252">
         <data key="e_relation">dependency</data>
         <data key="e_label">curveFit (lsq)</data>
     </edge>
@@ -4799,7 +4814,7 @@ the cheat sheet (a generated test source)</data>
         <data key="e_relation">dependency</data>
         <data key="e_label">the four blocks</data>
     </edge>
-    <edge id="e338" source="n219" target="n266">
+    <edge id="e338" source="n219" target="n267">
         <data key="e_relation">dependency</data>
         <data key="e_label">leastSquares (QR)</data>
     </edge>
@@ -4811,668 +4826,672 @@ the cheat sheet (a generated test source)</data>
         <data key="e_relation">dependency</data>
         <data key="e_label">the likelihood and the acquisition</data>
     </edge>
-    <edge id="e341" source="n261" target="n260">
+    <edge id="e341" source="n251" target="n191">
+        <data key="e_relation">dependency</data>
+        <data key="e_label">fuzzyController, Sugeno, Product</data>
+    </edge>
+    <edge id="e342" source="n262" target="n261">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e342" source="n260" target="n248">
+    <edge id="e343" source="n261" target="n248">
         <data key="e_relation">dependency</data>
         <data key="e_label">names the active set</data>
     </edge>
-    <edge id="e343" source="n252" target="n242">
+    <edge id="e344" source="n253" target="n242">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e344" source="n254" target="n242">
+    <edge id="e345" source="n255" target="n242">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e345" source="n253" target="n243">
+    <edge id="e346" source="n254" target="n243">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e346" source="n255" target="n244">
+    <edge id="e347" source="n256" target="n244">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e347" source="n256" target="n245">
+    <edge id="e348" source="n257" target="n245">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e348" source="n257" target="n246">
+    <edge id="e349" source="n258" target="n246">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e349" source="n258" target="n251">
+    <edge id="e350" source="n259" target="n252">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e350" source="n259" target="n251">
+    <edge id="e351" source="n260" target="n252">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e351" source="n262" target="n247">
+    <edge id="e352" source="n263" target="n247">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e352" source="n264" target="n263">
+    <edge id="e353" source="n265" target="n264">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e353" source="n263" target="n251">
+    <edge id="e354" source="n264" target="n252">
         <data key="e_relation">dependency</data>
         <data key="e_label">Residual (compiled cells, term scales)</data>
     </edge>
-    <edge id="e354" source="n247" target="n246">
+    <edge id="e355" source="n247" target="n246">
         <data key="e_relation">dependency</data>
         <data key="e_label">SQP subproblems, multipliers</data>
     </edge>
-    <edge id="e355" source="n247" target="n251">
+    <edge id="e356" source="n247" target="n252">
         <data key="e_relation">dependency</data>
         <data key="e_label">evaluator (compiled cells)</data>
     </edge>
-    <edge id="e356" source="n247" target="n205">
+    <edge id="e357" source="n247" target="n205">
         <data key="e_relation">dependency</data>
         <data key="e_label">one definition of the Jacobian</data>
     </edge>
-    <edge id="e357" source="n228" target="n246">
+    <edge id="e358" source="n228" target="n246">
         <data key="e_relation">dependency</data>
         <data key="e_label">qpPrepare, once per shape</data>
     </edge>
-    <edge id="e358" source="n229" target="n230">
+    <edge id="e359" source="n229" target="n230">
         <data key="e_relation">dependency</data>
         <data key="e_label">least squares, one level</data>
     </edge>
-    <edge id="e359" source="n230" target="n246">
+    <edge id="e360" source="n230" target="n246">
         <data key="e_relation">dependency</data>
         <data key="e_label">one qpSolve per level</data>
     </edge>
-    <edge id="e360" source="n229" target="n127">
+    <edge id="e361" source="n229" target="n127">
         <data key="e_relation">dependency</data>
         <data key="e_label">detectability, rank</data>
     </edge>
-    <edge id="e361" source="n232" target="n127">
+    <edge id="e362" source="n232" target="n127">
         <data key="e_relation">dependency</data>
         <data key="e_label">controllable / observable subspaces</data>
     </edge>
-    <edge id="e362" source="n251" target="n205">
+    <edge id="e363" source="n252" target="n205">
         <data key="e_relation">dependency</data>
         <data key="e_label">one definition of the Jacobian</data>
     </edge>
-    <edge id="e363" source="n246" target="n248">
+    <edge id="e364" source="n246" target="n248">
         <data key="e_relation">dependency</data>
         <data key="e_label">active set = warm start</data>
     </edge>
-    <edge id="e364" source="n246" target="n18">
+    <edge id="e365" source="n246" target="n18">
         <data key="e_relation">dependency</data>
         <data key="e_label">cholesky = convexity test</data>
     </edge>
-    <edge id="e365" source="n242" target="n240">
+    <edge id="e366" source="n242" target="n240">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e366" source="n244" target="n240">
+    <edge id="e367" source="n244" target="n240">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e367" source="n242" target="n206">
+    <edge id="e368" source="n242" target="n206">
         <data key="e_relation">dependency</data>
         <data key="e_label">one definition of the Hessian</data>
     </edge>
-    <edge id="e368" source="n243" target="n206">
+    <edge id="e369" source="n243" target="n206">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e369" source="n240" target="n80">
+    <edge id="e370" source="n240" target="n80">
         <data key="e_relation">dependency</data>
         <data key="e_label">rationalCoeffs, squareFreeFactors</data>
     </edge>
-    <edge id="e370" source="n240" target="n241">
+    <edge id="e371" source="n240" target="n241">
         <data key="e_relation">dependency</data>
         <data key="e_label">when the steps give up</data>
     </edge>
-    <edge id="e371" source="n244" target="n156">
+    <edge id="e372" source="n244" target="n156">
         <data key="e_relation">dependency</data>
         <data key="e_label">the conditions are relations</data>
     </edge>
-    <edge id="e372" source="n273" target="n272">
+    <edge id="e373" source="n274" target="n273">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e373" source="n267" target="n265">
+    <edge id="e374" source="n268" target="n266">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e374" source="n267" target="n276">
+    <edge id="e375" source="n268" target="n277">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e375" source="n268" target="n265">
+    <edge id="e376" source="n269" target="n266">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e376" source="n268" target="n277">
+    <edge id="e377" source="n269" target="n278">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e377" source="n269" target="n266">
+    <edge id="e378" source="n270" target="n267">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e378" source="n270" target="n266">
+    <edge id="e379" source="n271" target="n267">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e379" source="n271" target="n266">
+    <edge id="e380" source="n272" target="n267">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e380" source="n275" target="n265">
+    <edge id="e381" source="n276" target="n266">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e381" source="n275" target="n278">
+    <edge id="e382" source="n276" target="n279">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e382" source="n280" target="n281">
+    <edge id="e383" source="n281" target="n282">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e383" source="n279" target="n265">
+    <edge id="e384" source="n280" target="n266">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e384" source="n280" target="n265">
+    <edge id="e385" source="n281" target="n266">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e385" source="n267" target="n290">
+    <edge id="e386" source="n268" target="n291">
         <data key="e_relation">dependency</data>
         <data key="e_label">distribution arg -&gt; probability.Moments</data>
     </edge>
-    <edge id="e386" source="n282" target="n1">
+    <edge id="e387" source="n283" target="n1">
         <data key="e_relation">realisation</data>
     </edge>
-    <edge id="e387" source="n293" target="n295">
+    <edge id="e388" source="n294" target="n296">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e388" source="n294" target="n295">
+    <edge id="e389" source="n295" target="n296">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e389" source="n295" target="n282">
+    <edge id="e390" source="n296" target="n283">
         <data key="e_relation">dependency</data>
         <data key="e_label">quantileOf, one uniform per draw</data>
     </edge>
-    <edge id="e390" source="n295" target="n296">
+    <edge id="e391" source="n296" target="n297">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e391" source="n282" target="n283">
+    <edge id="e392" source="n283" target="n284">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e392" source="n285" target="n282">
+    <edge id="e393" source="n286" target="n283">
         <data key="e_relation">dependency</data>
         <data key="e_label">eval</data>
     </edge>
-    <edge id="e393" source="n286" target="n282">
+    <edge id="e394" source="n287" target="n283">
         <data key="e_relation">dependency</data>
         <data key="e_label">pdf/cdf/quantile</data>
     </edge>
-    <edge id="e394" source="n286" target="n284">
+    <edge id="e395" source="n287" target="n285">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e395" source="n286" target="n287">
+    <edge id="e396" source="n287" target="n288">
         <data key="e_relation">dependency</data>
         <data key="e_label">prob(X &lt; c) form</data>
     </edge>
-    <edge id="e396" source="n288" target="n290">
+    <edge id="e397" source="n289" target="n291">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e397" source="n289" target="n290">
+    <edge id="e398" source="n290" target="n291">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e398" source="n292" target="n282">
+    <edge id="e399" source="n293" target="n283">
         <data key="e_relation">dependency</data>
         <data key="e_label">conjugate table, validating factory</data>
     </edge>
-    <edge id="e399" source="n292" target="n283">
+    <edge id="e400" source="n293" target="n284">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e400" source="n291" target="n3">
+    <edge id="e401" source="n292" target="n3">
         <data key="e_relation">dependency</data>
         <data key="e_label">exact row rebuilt in place</data>
     </edge>
-    <edge id="e401" source="n297" target="n0">
+    <edge id="e402" source="n298" target="n0">
         <data key="e_relation">dependency</data>
         <data key="e_label">produces AST nodes</data>
     </edge>
-    <edge id="e402" source="n297" target="n110">
+    <edge id="e403" source="n298" target="n110">
         <data key="e_relation">dependency</data>
         <data key="e_label">matrix row literals</data>
     </edge>
-    <edge id="e403" source="n297" target="n111">
+    <edge id="e404" source="n298" target="n111">
         <data key="e_relation">dependency</data>
         <data key="e_label">structural + - * dispatch</data>
     </edge>
-    <edge id="e404" source="n297" target="n133">
+    <edge id="e405" source="n298" target="n133">
         <data key="e_relation">dependency</data>
         <data key="e_label">at(A, i, j) element access</data>
     </edge>
-    <edge id="e405" source="n297" target="n117">
+    <edge id="e406" source="n298" target="n117">
         <data key="e_relation">dependency</data>
         <data key="e_label">det(A)</data>
     </edge>
-    <edge id="e406" source="n297" target="n128">
+    <edge id="e407" source="n298" target="n128">
         <data key="e_relation">dependency</data>
         <data key="e_label">dot cross trace size</data>
     </edge>
-    <edge id="e407" source="n297" target="n129">
+    <edge id="e408" source="n298" target="n129">
         <data key="e_relation">dependency</data>
         <data key="e_label">norm(x[, kind])</data>
     </edge>
-    <edge id="e408" source="n297" target="n116">
+    <edge id="e409" source="n298" target="n116">
         <data key="e_relation">dependency</data>
         <data key="e_label">inv(A)</data>
     </edge>
-    <edge id="e409" source="n297" target="n118">
+    <edge id="e410" source="n298" target="n118">
         <data key="e_relation">dependency</data>
         <data key="e_label">eye(n)</data>
     </edge>
-    <edge id="e410" source="n297" target="n119">
+    <edge id="e411" source="n298" target="n119">
         <data key="e_relation">dependency</data>
         <data key="e_label">zeros(r,c)</data>
     </edge>
-    <edge id="e411" source="n297" target="n120">
+    <edge id="e412" source="n298" target="n120">
         <data key="e_relation">dependency</data>
         <data key="e_label">lu(A)</data>
     </edge>
-    <edge id="e412" source="n297" target="n121">
+    <edge id="e413" source="n298" target="n121">
         <data key="e_relation">dependency</data>
         <data key="e_label">qr(A)</data>
     </edge>
-    <edge id="e413" source="n297" target="n122">
+    <edge id="e414" source="n298" target="n122">
         <data key="e_relation">dependency</data>
         <data key="e_label">eigen(A)</data>
     </edge>
-    <edge id="e414" source="n297" target="n123">
+    <edge id="e415" source="n298" target="n123">
         <data key="e_relation">dependency</data>
         <data key="e_label">eig(A)</data>
     </edge>
-    <edge id="e415" source="n297" target="n124">
+    <edge id="e416" source="n298" target="n124">
         <data key="e_relation">dependency</data>
         <data key="e_label">jordan(A)</data>
     </edge>
-    <edge id="e416" source="n297" target="n125">
+    <edge id="e417" source="n298" target="n125">
         <data key="e_relation">dependency</data>
         <data key="e_label">expm(A)</data>
     </edge>
-    <edge id="e417" source="n297" target="n126">
+    <edge id="e418" source="n298" target="n126">
         <data key="e_relation">dependency</data>
         <data key="e_label">chol(A)</data>
     </edge>
-    <edge id="e418" source="n297" target="n127">
+    <edge id="e419" source="n298" target="n127">
         <data key="e_relation">dependency</data>
         <data key="e_label">svd pinv rank cond nullspace orth</data>
     </edge>
-    <edge id="e419" source="n297" target="n131">
+    <edge id="e420" source="n298" target="n131">
         <data key="e_relation">dependency</data>
         <data key="e_label">hcat vcat blkdiag repmat kron submatrix</data>
     </edge>
-    <edge id="e420" source="n297" target="n132">
+    <edge id="e421" source="n298" target="n132">
         <data key="e_relation">dependency</data>
         <data key="e_label">ones(r, c)</data>
     </edge>
-    <edge id="e421" source="n297" target="n217">
+    <edge id="e422" source="n298" target="n217">
         <data key="e_relation">dependency</data>
         <data key="e_label">mpcMatrices(...)</data>
     </edge>
-    <edge id="e422" source="n297" target="n218">
+    <edge id="e423" source="n298" target="n218">
         <data key="e_relation">dependency</data>
         <data key="e_label">linearize(...)</data>
     </edge>
-    <edge id="e423" source="n297" target="n219">
+    <edge id="e424" source="n298" target="n219">
         <data key="e_relation">dependency</data>
         <data key="e_label">arx / arxRegressors / arx2tf / arx2ss</data>
     </edge>
-    <edge id="e424" source="n297" target="n220">
+    <edge id="e425" source="n298" target="n220">
         <data key="e_relation">dependency</data>
         <data key="e_label">tfpoles / tfzeros / isStable(Discrete) / c2d</data>
     </edge>
-    <edge id="e425" source="n297" target="n214">
+    <edge id="e426" source="n298" target="n214">
         <data key="e_relation">dependency</data>
         <data key="e_label">stateSpace(A, B, C, D) (sugar for the row)</data>
     </edge>
-    <edge id="e426" source="n297" target="n225">
+    <edge id="e427" source="n298" target="n225">
         <data key="e_relation">dependency</data>
         <data key="e_label">dlsim(sys, u, x0[, states])</data>
     </edge>
-    <edge id="e427" source="n297" target="n226">
+    <edge id="e428" source="n298" target="n226">
         <data key="e_relation">dependency</data>
         <data key="e_label">dare / dlqr / dlyap / kalmanGain / kalmanStep</data>
     </edge>
-    <edge id="e428" source="n297" target="n134">
+    <edge id="e429" source="n298" target="n134">
         <data key="e_relation">dependency</data>
         <data key="e_label">laplace(e, t, s)</data>
     </edge>
-    <edge id="e429" source="n297" target="n135">
+    <edge id="e430" source="n298" target="n135">
         <data key="e_relation">dependency</data>
         <data key="e_label">fourier(e, t, w)</data>
     </edge>
-    <edge id="e430" source="n297" target="n137">
+    <edge id="e431" source="n298" target="n137">
         <data key="e_relation">dependency</data>
         <data key="e_label">invlaplace(f, s, t)</data>
     </edge>
-    <edge id="e431" source="n297" target="n146">
+    <edge id="e432" source="n298" target="n146">
         <data key="e_relation">dependency</data>
         <data key="e_label">ode(rhs, y, t, t0, y0, target)</data>
     </edge>
-    <edge id="e432" source="n297" target="n151">
+    <edge id="e433" source="n298" target="n151">
         <data key="e_relation">dependency</data>
         <data key="e_label">ode(rhs, [[x], [v]], t, t0, y0, target)</data>
     </edge>
-    <edge id="e433" source="n297" target="n152">
+    <edge id="e434" source="n298" target="n152">
         <data key="e_relation">dependency</data>
         <data key="e_label">odeStep(..., method)</data>
     </edge>
-    <edge id="e434" source="n297" target="n153">
+    <edge id="e435" source="n298" target="n153">
         <data key="e_relation">dependency</data>
         <data key="e_label">odeSolve(..., method)</data>
     </edge>
-    <edge id="e435" source="n297" target="n27">
+    <edge id="e436" source="n298" target="n27">
         <data key="e_relation">dependency</data>
         <data key="e_label">step(expr)</data>
     </edge>
-    <edge id="e436" source="n297" target="n166">
+    <edge id="e437" source="n298" target="n166">
         <data key="e_relation">dependency</data>
         <data key="e_label">and / or / not / implies / xor</data>
     </edge>
-    <edge id="e437" source="n297" target="n8">
+    <edge id="e438" source="n298" target="n8">
         <data key="e_relation">dependency</data>
         <data key="e_label">unknown literal (true / false -&gt; _Bool)</data>
     </edge>
-    <edge id="e438" source="n297" target="n176">
+    <edge id="e439" source="n298" target="n176">
         <data key="e_relation">dependency</data>
         <data key="e_label">truth / very / somewhat / trimf / trapmf / gaussmf / sigmf</data>
     </edge>
-    <edge id="e439" source="n297" target="n181">
+    <edge id="e440" source="n298" target="n181">
         <data key="e_relation">dependency</data>
         <data key="e_label">defuzz(e, v, lo, hi)</data>
     </edge>
-    <edge id="e440" source="n297" target="n156">
+    <edge id="e441" source="n298" target="n156">
         <data key="e_relation">dependency</data>
         <data key="e_label">&lt; &gt; &lt;= &gt;= != (4.R)</data>
     </edge>
-    <edge id="e441" source="n297" target="n159">
+    <edge id="e442" source="n298" target="n159">
         <data key="e_relation">dependency</data>
         <data key="e_label">solve(eq | ineq, v)</data>
     </edge>
-    <edge id="e442" source="n297" target="n164">
+    <edge id="e443" source="n298" target="n164">
         <data key="e_relation">dependency</data>
         <data key="e_label">solveSystem(eqs, v...)</data>
     </edge>
-    <edge id="e443" source="n297" target="n67">
+    <edge id="e444" source="n298" target="n67">
         <data key="e_relation">dependency</data>
         <data key="e_label">taylor / maclaurin</data>
     </edge>
-    <edge id="e444" source="n297" target="n68">
+    <edge id="e445" source="n298" target="n68">
         <data key="e_relation">dependency</data>
         <data key="e_label">fourierSeries(e, v, T, n)</data>
     </edge>
-    <edge id="e445" source="n297" target="n69">
+    <edge id="e446" source="n298" target="n69">
         <data key="e_relation">dependency</data>
         <data key="e_label">pade(e, v, m, n)</data>
     </edge>
-    <edge id="e446" source="n297" target="n70">
+    <edge id="e447" source="n298" target="n70">
         <data key="e_relation">dependency</data>
         <data key="e_label">laurent(e, v, a [, m], n)</data>
     </edge>
-    <edge id="e447" source="n297" target="n85">
+    <edge id="e448" source="n298" target="n85">
         <data key="e_relation">dependency</data>
         <data key="e_label">tobase(n, b)</data>
     </edge>
-    <edge id="e448" source="n297" target="n86">
+    <edge id="e449" source="n298" target="n86">
         <data key="e_relation">dependency</data>
         <data key="e_label">balanced(n)</data>
     </edge>
-    <edge id="e449" source="n297" target="n196">
+    <edge id="e450" source="n298" target="n196">
         <data key="e_relation">dependency</data>
         <data key="e_label">domain(e, v [, real|complex])</data>
     </edge>
-    <edge id="e450" source="n297" target="n197">
+    <edge id="e451" source="n298" target="n197">
         <data key="e_relation">dependency</data>
         <data key="e_label">differentiable(e, v [, ...])</data>
     </edge>
-    <edge id="e451" source="n297" target="n198">
+    <edge id="e452" source="n298" target="n198">
         <data key="e_relation">dependency</data>
         <data key="e_label">singularities(e, v)</data>
     </edge>
-    <edge id="e452" source="n297" target="n285">
+    <edge id="e453" source="n298" target="n286">
         <data key="e_relation">dependency</data>
         <data key="e_label">normal / uniform / ... (params)</data>
     </edge>
-    <edge id="e453" source="n297" target="n286">
+    <edge id="e454" source="n298" target="n287">
         <data key="e_relation">dependency</data>
         <data key="e_label">pdf / cdf / prob / quantile</data>
     </edge>
-    <edge id="e454" source="n297" target="n288">
+    <edge id="e455" source="n298" target="n289">
         <data key="e_relation">dependency</data>
         <data key="e_label">expect(e [, X])</data>
     </edge>
-    <edge id="e455" source="n297" target="n289">
+    <edge id="e456" source="n298" target="n290">
         <data key="e_relation">dependency</data>
         <data key="e_label">variance(e [, X])</data>
     </edge>
-    <edge id="e456" source="n297" target="n267">
+    <edge id="e457" source="n298" target="n268">
         <data key="e_relation">dependency</data>
         <data key="e_label">mean / variance / stddev (sample)</data>
     </edge>
-    <edge id="e457" source="n297" target="n268">
+    <edge id="e458" source="n298" target="n269">
         <data key="e_relation">dependency</data>
         <data key="e_label">covariance / correlation</data>
     </edge>
-    <edge id="e458" source="n297" target="n269">
+    <edge id="e459" source="n298" target="n270">
         <data key="e_relation">dependency</data>
         <data key="e_label">regress(X, y)</data>
     </edge>
-    <edge id="e459" source="n297" target="n270">
+    <edge id="e460" source="n298" target="n271">
         <data key="e_relation">dependency</data>
         <data key="e_label">regress(X, y, lambda)</data>
     </edge>
-    <edge id="e460" source="n297" target="n271">
+    <edge id="e461" source="n298" target="n272">
         <data key="e_relation">dependency</data>
         <data key="e_label">wregress(X, y, w)</data>
     </edge>
-    <edge id="e461" source="n297" target="n275">
+    <edge id="e462" source="n298" target="n276">
         <data key="e_relation">dependency</data>
         <data key="e_label">ttest / confint / chisqtest</data>
     </edge>
-    <edge id="e462" source="n297" target="n279">
+    <edge id="e463" source="n298" target="n280">
         <data key="e_relation">dependency</data>
         <data key="e_label">quantile (dispatching) / median / sort / bincounts</data>
     </edge>
-    <edge id="e463" source="n297" target="n280">
+    <edge id="e464" source="n298" target="n281">
         <data key="e_relation">dependency</data>
         <data key="e_label">ttest options / proptest / chisqtest(t) / vartest / anova</data>
     </edge>
-    <edge id="e464" source="n297" target="n183">
+    <edge id="e465" source="n298" target="n183">
         <data key="e_relation">dependency</data>
         <data key="e_label">cnf / dnf</data>
     </edge>
-    <edge id="e465" source="n297" target="n182">
+    <edge id="e466" source="n298" target="n182">
         <data key="e_relation">dependency</data>
         <data key="e_label">defuzz(e, v, lo, hi, method)</data>
     </edge>
-    <edge id="e466" source="n297" target="n222">
+    <edge id="e467" source="n298" target="n222">
         <data key="e_relation">dependency</data>
         <data key="e_label">controllable / observable / ctrb / obsv</data>
     </edge>
-    <edge id="e467" source="n297" target="n221">
+    <edge id="e468" source="n298" target="n221">
         <data key="e_relation">dependency</data>
         <data key="e_label">routhTable(G, s)</data>
     </edge>
-    <edge id="e468" source="n297" target="n224">
+    <edge id="e469" source="n298" target="n224">
         <data key="e_relation">dependency</data>
         <data key="e_label">acker(A, B, poles)</data>
     </edge>
-    <edge id="e469" source="n297" target="n145">
+    <edge id="e470" source="n298" target="n145">
         <data key="e_relation">dependency</data>
         <data key="e_label">dft / idft / conv</data>
     </edge>
-    <edge id="e470" source="n297" target="n12">
+    <edge id="e471" source="n298" target="n12">
         <data key="e_relation">dependency</data>
         <data key="e_label">0x.. / 0b.. / 0o.. / 0t.. literals</data>
     </edge>
-    <edge id="e471" source="n297" target="n87">
+    <edge id="e472" source="n298" target="n87">
         <data key="e_relation">dependency</data>
         <data key="e_label">[lo, hi] literal (after the matrix rule)</data>
     </edge>
-    <edge id="e472" source="n297" target="n200">
+    <edge id="e473" source="n298" target="n200">
         <data key="e_relation">dependency</data>
         <data key="e_label">grad / div / curl / laplacian / jacobian / hessian (6.24)</data>
     </edge>
-    <edge id="e473" source="n297" target="n103">
+    <edge id="e474" source="n298" target="n103">
         <data key="e_relation">dependency</data>
         <data key="e_label">fib / lucas / pell / jacobsthal (6.28)</data>
     </edge>
-    <edge id="e474" source="n297" target="n105">
+    <edge id="e475" source="n298" target="n105">
         <data key="e_relation">dependency</data>
         <data key="e_label">tabulate(e, k, lo, hi)</data>
     </edge>
-    <edge id="e475" source="n297" target="n107">
+    <edge id="e476" source="n298" target="n107">
         <data key="e_relation">dependency</data>
         <data key="e_label">sum / product(e, k, lo, hi)</data>
     </edge>
-    <edge id="e476" source="n297" target="n59">
+    <edge id="e477" source="n298" target="n59">
         <data key="e_relation">dependency</data>
         <data key="e_label">Si / Ci / Ei / li (3.15)</data>
     </edge>
-    <edge id="e477" source="n297" target="n60">
+    <edge id="e478" source="n298" target="n60">
         <data key="e_relation">dependency</data>
         <data key="e_label">fresnelS / fresnelC</data>
     </edge>
-    <edge id="e478" source="n298" target="n305">
+    <edge id="e479" source="n299" target="n306">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e479" source="n299" target="n305">
+    <edge id="e480" source="n300" target="n306">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e480" source="n300" target="n305">
+    <edge id="e481" source="n301" target="n306">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e481" source="n301" target="n305">
+    <edge id="e482" source="n302" target="n306">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e482" source="n302" target="n305">
+    <edge id="e483" source="n303" target="n306">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e483" source="n303" target="n305">
+    <edge id="e484" source="n304" target="n306">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e484" source="n304" target="n305">
+    <edge id="e485" source="n305" target="n306">
         <data key="e_relation">dependency</data>
     </edge>
-    <edge id="e485" source="n298" target="n299">
+    <edge id="e486" source="n299" target="n300">
         <data key="e_relation">dependency</data>
         <data key="e_label">reads Forbidden,\nso the two cannot drift</data>
     </edge>
-    <edge id="e486" source="n306" target="n0">
+    <edge id="e487" source="n307" target="n0">
         <data key="e_relation">dependency</data>
         <data key="e_label">renders any node</data>
     </edge>
-    <edge id="e487" source="n306" target="n3">
+    <edge id="e488" source="n307" target="n3">
         <data key="e_relation">dependency</data>
         <data key="e_label">pmatrix, through the core trait</data>
     </edge>
-    <edge id="e488" source="n306" target="n129">
+    <edge id="e489" source="n307" target="n129">
         <data key="e_relation">dependency</data>
         <data key="e_label">\\lVert x \\rVert, its order a subscript</data>
     </edge>
-    <edge id="e489" source="n306" target="n128">
+    <edge id="e490" source="n307" target="n128">
         <data key="e_relation">dependency</data>
         <data key="e_label">\\cdot, \\times, \\operatorname{tr}</data>
     </edge>
-    <edge id="e490" source="n306" target="n34">
+    <edge id="e491" source="n307" target="n34">
         <data key="e_relation">dependency</data>
         <data key="e_label">one rule for 41 function nodes</data>
     </edge>
-    <edge id="e491" source="n306" target="n111">
+    <edge id="e492" source="n307" target="n111">
         <data key="e_relation">dependency</data>
         <data key="e_label">A \\cdot B, A^{T}, A^{-1}, \\det (D_0008)</data>
     </edge>
-    <edge id="e492" source="n306" target="n156">
+    <edge id="e493" source="n307" target="n156">
         <data key="e_relation">dependency</data>
         <data key="e_label">= &lt; \\le \\ge \\ne, == as \\stackrel{?}{=}</data>
     </edge>
-    <edge id="e493" source="n306" target="n166">
+    <edge id="e494" source="n307" target="n166">
         <data key="e_relation">dependency</data>
         <data key="e_label">\\lnot \\land \\oplus \\lor \\Rightarrow \\Leftrightarrow</data>
     </edge>
-    <edge id="e494" source="n309" target="n308">
+    <edge id="e495" source="n310" target="n309">
         <data key="e_relation">dependency</data>
         <data key="e_label">pretty on</data>
     </edge>
-    <edge id="e495" source="n311" target="n310">
+    <edge id="e496" source="n312" target="n311">
         <data key="e_relation">dependency</data>
         <data key="e_label">draws</data>
     </edge>
-    <edge id="e496" source="n315" target="n314">
+    <edge id="e497" source="n316" target="n315">
         <data key="e_relation">dependency</data>
         <data key="e_label">named()</data>
     </edge>
-    <edge id="e497" source="n316" target="n307">
+    <edge id="e498" source="n317" target="n308">
         <data key="e_relation">association</data>
         <data key="e_label">creates and drives</data>
     </edge>
-    <edge id="e498" source="n307" target="n297">
+    <edge id="e499" source="n308" target="n298">
         <data key="e_relation">association</data>
         <data key="e_label">parses every input line</data>
     </edge>
-    <edge id="e499" source="n307" target="n19">
+    <edge id="e500" source="n308" target="n19">
         <data key="e_relation">association</data>
         <data key="e_label">builds per command</data>
     </edge>
-    <edge id="e500" source="n307" target="n72">
+    <edge id="e501" source="n308" target="n72">
         <data key="e_relation">dependency</data>
         <data key="e_label">derive command</data>
     </edge>
-    <edge id="e501" source="n307" target="n74">
+    <edge id="e502" source="n308" target="n74">
         <data key="e_relation">dependency</data>
         <data key="e_label">simplify command</data>
     </edge>
-    <edge id="e502" source="n307" target="n75">
+    <edge id="e503" source="n308" target="n75">
         <data key="e_relation">dependency</data>
         <data key="e_label">expand command</data>
     </edge>
-    <edge id="e503" source="n307" target="n77">
+    <edge id="e504" source="n308" target="n77">
         <data key="e_relation">dependency</data>
         <data key="e_label">resolves definitions</data>
     </edge>
-    <edge id="e504" source="n307" target="n173">
+    <edge id="e505" source="n308" target="n173">
         <data key="e_relation">dependency</data>
         <data key="e_label">simplify post-pass</data>
     </edge>
-    <edge id="e505" source="n307" target="n175">
+    <edge id="e506" source="n308" target="n175">
         <data key="e_relation">dependency</data>
         <data key="e_label">truth command</data>
     </edge>
-    <edge id="e506" source="n307" target="n309">
+    <edge id="e507" source="n308" target="n310">
         <data key="e_relation">dependency</data>
         <data key="e_label">every answer and echo (F_0356)</data>
     </edge>
-    <edge id="e507" source="n307" target="n310">
+    <edge id="e508" source="n308" target="n311">
         <data key="e_relation">dependency</data>
         <data key="e_label">figurePlot reads drawing lines</data>
     </edge>
-    <edge id="e508" source="n307" target="n311">
+    <edge id="e509" source="n308" target="n312">
         <data key="e_relation">dependency</data>
         <data key="e_label">figure()</data>
     </edge>
-    <edge id="e509" source="n313" target="n297">
+    <edge id="e510" source="n314" target="n298">
         <data key="e_relation">dependency</data>
         <data key="e_label">ReservedWords whitelist</data>
     </edge>
-    <edge id="e510" source="n307" target="n306">
+    <edge id="e511" source="n308" target="n307">
         <data key="e_relation">dependency</data>
         <data key="e_label">latex on -&gt; lastLatex (a SECOND channel;\nthe printed text is unchanged)</data>
     </edge>
-    <edge id="e511" source="n319" target="n317">
+    <edge id="e512" source="n320" target="n318">
         <data key="e_relation">dependency</data>
         <data key="e_label">tool specifications</data>
     </edge>
-    <edge id="e512" source="n317" target="n318">
+    <edge id="e513" source="n318" target="n319">
         <data key="e_relation">dependency</data>
         <data key="e_label">runs each line</data>
     </edge>
-    <edge id="e513" source="n317" target="n320">
+    <edge id="e514" source="n318" target="n321">
         <data key="e_relation">dependency</data>
         <data key="e_label">scala_value</data>
     </edge>
-    <edge id="e514" source="n318" target="n307">
+    <edge id="e515" source="n319" target="n308">
         <data key="e_relation">association</data>
         <data key="e_label">one per connection</data>
     </edge>
-    <edge id="e515" source="n317" target="n306">
+    <edge id="e516" source="n318" target="n307">
         <data key="e_relation">dependency</data>
         <data key="e_label">latex (F_0410)</data>
     </edge>
-    <edge id="e516" source="n250" target="n274">
+    <edge id="e517" source="n250" target="n275">
         <data key="e_relation">dependency</data>
         <data key="e_label">the surrogate (F_0331)</data>
     </edge>
-    <edge id="e517" source="n250" target="n295">
+    <edge id="e518" source="n250" target="n296">
         <data key="e_relation">dependency</data>
         <data key="e_label">SplitMix64 seeds</data>
     </edge>

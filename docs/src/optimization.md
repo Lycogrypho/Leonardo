@@ -557,6 +557,31 @@ only stops once every point in it has been evaluated. `noise`, `ObjectiveNoise.D
 rather than the lowest value observed, which noise makes too optimistic. `BayesianMinimum` and
 `UncertifiedMinimum` share the trait `UncertifiedOptimum` (the point, its value and the evaluation count).
 
+## Learning a fuzzy controller from data: ANFIS (uncertified)
+
+`anfis(inputs, output, antecedents, xs, ys, settings, env)`, for programs only, fits a first-order Sugeno
+[fuzzy controller](logic.md) to samples by [ANFIS](https://en.wikipedia.org/wiki/Adaptive_neuro_fuzzy_inference_system)'s
+hybrid rule:
+
+- **Model:** the rules are the antecedents given, each `variable is term` or a conjunction of them, and every
+  term is a Gaussian.
+- **Each epoch:**
+  - solves the rules' linear consequents by least squares, with QR and never the normal equations;
+  - moves the Gaussians' means and spreads one normalised gradient step of the squared error. A mean moves in
+    widths of its universe and a spread in log units, so a spread stays positive and the same settings behave
+    the same in any units.
+- **Step length:** a step that does not lower the training error is halved, and one that does is tried 10 %
+  longer next time.
+- **Held-out samples:** the last `validation` fraction of the samples is held out, and the epoch with the
+  least error on it is kept.
+
+The answer is an `AnfisFit`: the controller (under the product t-norm), its root-mean-square error on the
+training and the held-out samples, the epochs made, the one kept, and why it stopped (`EpochsDone`,
+`Converged` or `BudgetSpent`). It is uncertified by its type, since the error is not convex in the premises.
+
+A fit is held to `Limit.MaxAnfisWork`, about 3 s of work in a browser. When another epoch would pass it, the
+fit keeps the best parameters so far. A fit whose first evaluation alone would pass it declines.
+
 The process is available on its own, in `statistics`: `gpFit(x, y, kernel, hyper, env)` conditions a
 process with the squared-exponential or a Matérn (3/2, 5/2) kernel on data and predicts a mean and a
 variance anywhere, by one Cholesky factorisation, never an inverse. Its variances are relative to the
