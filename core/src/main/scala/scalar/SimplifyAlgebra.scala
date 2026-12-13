@@ -17,13 +17,27 @@ import core.*
 /** A product as a coefficient and the powers of its bases, a base appearing once (first-seen
  *  order), exponents numeric. */
 private final case class AlgTerm(coef: _Value, factors: List[(_Expression, _Value)]):
-  /** The factors as a multiset, the grouping key: order does not matter, exponents by value. */
-  def key: Set[(_Expression, Double)] = factors.map((b, k) => (b, asDouble(k))).toSet
-  def exponentOf(b: _Expression): Double = factors.find(_._1 == b).fold(0.0)(f => asDouble(f._2))
+  /** The factors as a multiset, the grouping key: order does not matter, exponents by exact value (F_0457). */
+  def key: Set[(_Expression, _Value)] = factors.map((b, k) => (b, exponentKey(k))).toSet
+  /** The exponent of `b`, `None` when the term does not carry it. */
+  def exponentOf(b: _Expression): Option[_Value] = factors.find(_._1 == b).map(_._2)
 
 private def asDouble(v: _Value): Double = v match
   case _Number(d) => d
   case _          => Double.NaN
+
+/** An exponent as an exact rational (F_0457): a rational is itself, a `Double` its binary value; a surd, or a
+ *  value with no rational reading, `None`.  Exponents are compared and subtracted through this, never through
+ *  their `Double`: `2 + 2/10^20` reads `2.0`, so `x^2 == x^(2 + 2/10^20)` answered `true`. */
+private def exponentValue(k: _Value): Option[_Rational] = k match
+  case r: _Rational => Some(r)
+  case _: _Surd     => None
+  case other        => _Rational.fromDouble(asDouble(other))
+
+/** An exponent's grouping key: its exact value, a surd as itself (value equality), anything else unchanged. */
+private def exponentKey(k: _Value): _Value = k match
+  case _: _Surd => k
+  case _        => exponentValue(k).getOrElse(k)
 
 private def addV(a: _Value, b: _Value): _Value = Sum(a, b).eval(EmptyEnv).getOrElse(a)
 private def mulV(a: _Value, b: _Value): _Value = Product(a, b).eval(EmptyEnv).getOrElse(a)
@@ -39,7 +53,7 @@ private def algTerm(x: _Expression)(using t: Tier): AlgTerm =
                 else Ratio(t.n(1), v).eval(EmptyEnv).getOrElse(v.asInstanceOf[_Value])))
     // `(b^a)^k` is `b^(a*k)` for an integer `k` (F_0456: the spherical `laplacian(1/r)` left `r^3*(r^2)^-2` beside
     // `r^-1`, the terms never meeting)
-    case Power(Power(b, a: _Value), k: _Value) if asDouble(a).isFinite && wholeNumber(asDouble(k)) =>
+    case Power(Power(b, a: _Value), k: _Value) if asDouble(a).isFinite && wholeExponent(k) =>
       raw(Power(b, mulV(a, k)), sign)
     case Power(b, k: _Value) if asDouble(k).isFinite && !b.isInstanceOf[_Number] =>
       List(Right((b, if sign > 0 then k else mulV(t.n(-1).asInstanceOf[_Value], k))))
@@ -80,15 +94,15 @@ private def collected(terms: List[AlgTerm])(using t: Tier): Option[List[AlgTerm]
         val rest = Sum(k, t.n(-2)).eval(EmptyEnv).getOrElse(k)
         if isZeroLiteral(rest) then Nil else List((f, rest))
     }
-  def keyOf(fs: List[(_Expression, _Value)]): Set[(_Expression, Double)] = fs.map((b, k) => (b, asDouble(k))).toSet
+  def keyOf(fs: List[(_Expression, _Value)]): Set[(_Expression, _Value)] = fs.map((b, k) => (b, exponentKey(k))).toSet
   @annotation.tailrec
   def pythagoras(ts: List[AlgTerm], changed: Boolean): (List[AlgTerm], Boolean) =
     val pair = (for
       (c, i) <- ts.zipWithIndex.iterator
-      (cosArg, two) <- c.factors.iterator.collect { case (Cos(u), k) if wholeAtLeastTwo(asDouble(k)) => (u, k) }
+      (cosArg, two) <- c.factors.iterator.collect { case (Cos(u), k) if wholeAtLeastTwo(k) => (u, k) }
       rest = lowered(c, Cos(cosArg))
       (s, j) <- ts.zipWithIndex.iterator
-      if j != i && s.coef == c.coef && wholeAtLeastTwo(s.exponentOf(Sin(cosArg)))
+      if j != i && s.coef == c.coef && s.exponentOf(Sin(cosArg)).exists(wholeAtLeastTwo)
       if keyOf(lowered(s, Sin(cosArg))) == keyOf(rest)
     yield (i, j, AlgTerm(c.coef, rest))).nextOption()
     pair match
@@ -97,11 +111,20 @@ private def collected(terms: List[AlgTerm])(using t: Tier): Option[List[AlgTerm]
   val (out, pyth) = pythagoras(grouped, false)
   Option.when(pyth || out.size != terms.size)(out)
 
-/** A finite whole number (F_0456). */
-private def wholeNumber(d: Double): Boolean = d.isFinite && d == math.rint(d)
+/** Whether the exponent `k` is a whole number (F_0456), decided on the exact value first (F_0457): a rational whose
+ *  `Double` is whole need not be (`1 + 1/10^20` reads `1.0`, and `(x^2)^k` is real at `x = -1` where `x^(2k)` is
+ *  not), and a surd never is.  Only a `Double` is read as its `Double`.  Shared with `expand`'s whole power.
+ *  @param k the exponent
+ *  @return true when `k` is a number that is a whole number exactly */
+private[scalar] def wholeExponent(k: _Expression): Boolean = k match
+  case r: _Rational => r.den == 1
+  case _: _Surd     => false
+  case _Number(d)   => Whole.isWhole(d)
+  case _            => false
 
-/** A whole exponent of at least two: `cosᵃ = cos²·cosᵃ⁻²` for every real `cos` (F_0435). */
-private def wholeAtLeastTwo(d: Double): Boolean = d >= 2.0 && d == math.rint(d)
+/** A whole exponent of at least two: `cosᵃ = cos²·cosᵃ⁻²` for every real `cos` (F_0435), whole decided exactly
+ *  (F_0457). */
+private def wholeAtLeastTwo(k: _Value): Boolean = wholeExponent(k) && asDouble(k) >= 2.0
 
 private def sumOf(ts: List[AlgTerm])(using t: Tier): _Expression =
   ts.map(algExpr).reduceLeftOption[_Expression](Sum(_, _)).getOrElse(t.n(0))
@@ -114,17 +137,21 @@ private def flatSum(e: _Expression): List[_Expression] = e match
 private def cancelled(n: _Expression, d: _Expression)(using t: Tier): Option[_Expression] =
   def attempt(num: List[AlgTerm]): Option[_Expression] =
     val den = algTerm(d)
+    // the smallest exponent of each factor of `d` across `d` and every term (absent is 0), exactly (F_0457: read
+    // through `Double`, cancelling `x^(1/3)` left `x^1.85E-17`); a factor with an exponent of no rational reading
+    // is not cut
     val cuts = den.factors.flatMap { (b, k) =>
-      val m = (asDouble(k) +: num.map(_.exponentOf(b))).min
-      Option.when(m > 0 && m.isFinite)((b, m))
+      val all = (Some(k) +: num.map(_.exponentOf(b))).map(_.fold(Option(_Rational.Zero))(exponentValue))
+      Option.when(all.forall(_.isDefined))(all.flatten.reduceLeft((x, y) => if x.compare(y) <= 0 then x else y))
+        .filter(_.signum > 0).map(m => (b, m))
     }
     Option.when(cuts.nonEmpty) {
       def less(x: AlgTerm): AlgTerm = x.copy(factors = x.factors.map { (b, k) =>
         cuts.find(_._1 == b).fold((b, k)) { (_, m) =>
-          val mv: _Value = if t.exact then _Rational.fromDouble(m).getOrElse(_Number(m)) else _Number(m)
+          val mv: _Value = if t.exact then m else _Number(m.toDouble)
           (b, addV(k, mulV(t.n(-1), mv)))
         }
-      }.filterNot((_, k) => asDouble(k) == 0.0))
+      }.filterNot((_, k) => isZeroLiteral(k)))
       val num2 = sumOf(num.map(less))
       val den2 = less(den)
       if den2.factors.isEmpty && isOneLiteral(den2.coef) then num2 else Ratio(num2, algExpr(den2))

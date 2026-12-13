@@ -65,6 +65,12 @@ held-out fraction kept.  The answer, an `AnfisFit`, is uncertified by its type. 
 jumps, staircase integrals and LaTeX follow.  The mode words are read only in that slot and are not reserved.
 New in the library: `RoundMode`, `RoundBy`, `RoundTo`, and `Requirement.NotNonZeroInteger`.
 
+**Fixed: an exact exponent read as its decimal.**  Under `exact on`, `expand`, `simplify`, a `derive` answer and
+`==` compared exponents by their `Double`, so a power a hair from a whole number was taken for it:
+`expand(x^(2 + 2/10^20))` answered `x^2`, `x^2 == x^(2 + 2/10^20)` answered `true`, `(x^2)^(1 + 1/10^20)` merged
+into one power (which is complex at negative `x` where the original is real), and cancelling `x^(1/3)` left
+`x^1.85E-17` in each term.  Exponents are now compared, merged and cancelled exactly.
+
 ## 3.9.1 — 2026-12-10
 
 A patch release, binary-compatible with 3.9.0: LaTeX for matrix operations, relations and connectives, more exact
