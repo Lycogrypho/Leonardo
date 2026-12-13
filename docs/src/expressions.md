@@ -209,6 +209,16 @@ A zero divisor, an infinite operand or a complex one stays unevaluated.
 lesson.show("floor(-2.5)", "round(2.5)", "round(-2.5)", "mod(-7, 3)", "mod(7, -3)")
 ```
 
+A last argument names another [rounding mode](https://en.wikipedia.org/wiki/Rounding): a tie goes
+`away` from zero (the default), to the `even` neighbour, `up` towards +∞ or `down` towards −∞, and
+`zero` truncates towards zero. `round(x, n)` rounds to `n` decimals (a negative `n` to tens,
+hundreds, …), and a mode may follow it. A `Double` is rounded as the binary number it holds, so
+`round(2.675, 2)` is `2.67`: the `Double` written `2.675` lies just below the tie.
+
+```scala mdoc:passthrough
+lesson.show("round(2.5, even)", "round(-2.5, up)", "round(-2.7, zero)", "round(3.14159, 2)", "round(0.125, 2, even)")
+```
+
 `abs(x)` is the [absolute value](https://en.wikipedia.org/wiki/Absolute_value), and the modulus
 of a complex number. `maximum(a, b, …)` and `minimum(…)` take the larger or smaller of their
 arguments, element by element on matrices; `max(v)` and `min(v)` reduce one array to its extreme

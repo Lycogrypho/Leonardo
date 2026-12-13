@@ -1135,6 +1135,8 @@ final class Session:
       // F_0417: a fuzzy system that does not build, or a step it declines, says why.
       case (f: logic._EvalFis, Left(_))     => f.detailed(env).left.toOption.map(w => s"evalfis declined: $w")
       case (f: logic._FuzzySystem, Left(_)) => f.detailed(env).left.toOption.map(w => s"fis declined: $w")
+      // F_0448: a rounding to decimals of a number that stays unevaluated says why.
+      case (r: scalar.RoundTo, Left(_)) => r.declined(env).map(w => s"round declined: $w")
       // F_0011: a linear program says why it declined, or its optimal value and what binds.
       case (l: _LP, Left(_: _LP)) => l.detailed(env).left.toOption.map(w => s"lp declined: ${describeLp(w)}")
       case (l: _LP, _) =>

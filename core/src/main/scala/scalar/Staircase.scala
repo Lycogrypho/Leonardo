@@ -40,7 +40,8 @@ private[leonardo] object Staircase:
    *  @param hi  the upper limit, evaluated
    *  @param env bindings, precision and the budgets
    *  @return the integral, or `None` */
-  def integral(e: _Expression, v: _Variable, lo: _Value, hi: _Value, env: Environment): Option[_Value] =
+  def integral(e0: _Expression, v: _Variable, lo: _Value, hi: _Value, env: Environment): Option[_Value] =
+    val e     = lowerDecimals(e0)
     val found = nodes(e, v)
     val (a, b) = (num(lo), num(hi))
     val order  = compareBounds(lo, hi)
@@ -68,12 +69,19 @@ private[leonardo] object Staircase:
     val exact = if _Surd.isExact(lo) && _Surd.isExact(hi) then _Surd.compareExact(lo, hi) else None
     exact.getOrElse { val (a, b) = (num(lo), num(hi)); if a < b then -1 else if a > b then 1 else 0 }
 
+  /** `e` with every rounding to decimals written as the integer rounding of `x·10ᵈ`, scaled back (F_0448),
+   *  so its jumps are a [[RoundBy]]'s or a [[Round]]'s. */
+  private def lowerDecimals(e: _Expression): _Expression = e match
+    case r: RoundTo => lowerDecimals(r.lowered)
+    case _          => e.rebuild(e.children.map(lowerDecimals))
+
   /** The integer-part nodes of `e` depending on `v`. */
   private def nodes(e: _Expression, v: _Variable): List[_Expression] =
     val here = e match
       case Floor(g) if dependsOn(g, v)  => List(e)
       case Ceil(g) if dependsOn(g, v)   => List(e)
       case Round(g) if dependsOn(g, v)  => List(e)
+      case RoundBy(g, _) if dependsOn(g, v) => List(e)
       case Mod(_, _) if dependsOn(e, v) => List(e)
       case _                            => Nil
     here ++ e.children.flatMap(nodes(_, v))
@@ -94,6 +102,8 @@ private[leonardo] object Staircase:
       case Floor(g) => linear(g).map((s, i) => Part(node, s, i, false, own(Floor.apply)))
       case Ceil(g)  => linear(g).map((s, i) => Part(node, s, i, false, own(Ceil.apply)))
       case Round(g) => linear(g).map((s, i) => Part(node, s, i, true, own(Round.apply)))
+      // F_0448: truncation's grid is the integers; zero is no jump of it, but a cut there is harmless
+      case RoundBy(g, m) => linear(g).map((s, i) => Part(node, s, i, m.nearest, own(RoundBy(_, m))))
       case Mod(p, q) if !dependsOn(q, v) =>
         linear(Ratio(p, q)).map((s, i) => Part(node, s, i, false,
           g => Floor(g).eval(env).toOption.map(c => Sum(p, Product(_Rational.literalLike(-1, c), Product(q, c))))))
@@ -107,7 +117,8 @@ private[leonardo] object Staircase:
    *  @param hi  the upper limit, evaluated
    *  @param env bindings and the budgets
    *  @return the reason, as text */
-  def declineReason(e: _Expression, v: _Variable, lo: _Value, hi: _Value, env: Environment): Option[String] =
+  def declineReason(e0: _Expression, v: _Variable, lo: _Value, hi: _Value, env: Environment): Option[String] =
+    val e     = lowerDecimals(e0)
     val found = nodes(e, v)
     val (a, b) = (num(lo), num(hi))
     val order  = compareBounds(lo, hi)

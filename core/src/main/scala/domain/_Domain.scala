@@ -154,4 +154,4 @@ private def renderConstraint(c: Constraint, exact: Boolean): Option[_Expression]
     case Never        => Some(_Bool(false))
     // Infinite exclusion sets: the language has no quantifier, and a truncated list would
     // read as exhaustive.
-    case NotOddMultipleOfHalfPi | NotNonPositiveInteger | NotInteger | NotHalfInteger => None
+    case NotOddMultipleOfHalfPi | NotNonPositiveInteger | NotInteger | NotHalfInteger | NotNonZeroInteger => None

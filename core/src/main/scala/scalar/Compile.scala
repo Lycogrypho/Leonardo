@@ -178,6 +178,10 @@ private def kernel(e: _Expression, leaves: Map[String, Kernel], env: Environment
   case Floor(a)      => unary(a, leaves, env)(Rounding.floorD)
   case Ceil(a)       => unary(a, leaves, env)(Rounding.ceilD)
   case Round(a)      => unary(a, leaves, env)(Rounding.roundD)
+  // F_0448: the modes, and the decimals (a number of decimals that is not whole is NaN, as eval declines it)
+  case RoundBy(a, m) => unary(a, leaves, env)(Rounding.roundD(_, m))
+  case RoundTo(a, d, m) =>
+    binary(a, d, leaves, env)((x, n) => if Whole.isWhole(n) then Rounding.roundToD(x, n, m).getOrElse(Double.NaN) else Double.NaN)
   case Mod(a, b)     => binary(a, b, leaves, env)((p, q) => Rounding.modD(p, q).getOrElse(Double.NaN))
   // F_0056: the scalar order functions; NaN stands for "undefined here", as for Ln.
   case _Join(k, args) =>

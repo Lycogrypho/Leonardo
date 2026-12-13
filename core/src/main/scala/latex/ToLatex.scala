@@ -267,6 +267,11 @@ object ToLatex:
     case Floor(e)  => (s"\\left\\lfloor ${at(e, Grouped)}\\right\\rfloor", Atomic)
     case Ceil(e)   => (s"\\left\\lceil ${at(e, Grouped)}\\right\\rceil", Atomic)
     case Mod(a, b) => (s"${at(a, AtProduct)} \\bmod ${at(b, AtProduct)}", AtProduct)
+    // F_0448: round's name with the mode as a subscript (none for the default), the decimals a second argument
+    case RoundBy(e, m) => (s"\\mathrm{round}_{\\mathrm{${m.word}}}\\left(${at(e, Grouped)}\\right)", Atomic)
+    case RoundTo(e, d, m) =>
+      val sub = if m == RoundMode.Away then "" else s"_{\\mathrm{${m.word}}}"
+      (s"\\mathrm{round}$sub\\left(${at(e, Grouped)}, ${at(d, Grouped)}\\right)", Atomic)
 
     // A norm is its own delimiter in the same way (F_0039), its order a subscript: a whole order
     // as an integer and `inf` as \infty, since `_{1.0}` and `_{Infinity}` are no one's notation.

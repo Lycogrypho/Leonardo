@@ -363,6 +363,17 @@ object Parser extends JavaTokenParsers:
    *  @param n the integer value
    *  @return a `_Rational` in exact mode, a `_Number` otherwise
    */
+  /** A rounding mode (F_0448): a slot word, matched only in `round`'s last slot and not reserved (the
+   *  `svd(A, full)` precedent), and only when the call closes after it, so `round(x, upper)` reads a
+   *  variable `upper` as the number of decimals. */
+  private def roundMode: Parser[RoundMode] =
+    RoundMode.values.toList.map(m => literal(m.word) ^^^ m).reduce(_ | _) <~ guard(")")
+
+  /** What follows `round(x, `: a mode, or a number of decimals with an optional mode. */
+  private def roundTail: Parser[(Option[_Expression], RoundMode)] =
+    roundMode ^^ (m => (Option.empty[_Expression], m)) |
+    guardedExpr ~ opt("," ~> roundMode) ^^ { case n ~ m => (Some(n), m.getOrElse(RoundMode.Away)) }
+
   private def literalInt(n: Int): _Value =
     exactPrecision.get() match
       case Some(_) => _Rational(n)
@@ -861,7 +872,14 @@ object Parser extends JavaTokenParsers:
     // F_0324: the integer parts, and the remainder with the divisor's sign.
     "floor("   ~> guardedExpr <~ ")"                                     ^^ Floor.apply                   |
     "ceil("    ~> guardedExpr <~ ")"                                     ^^ Ceil.apply                    |
-    "round("   ~> guardedExpr <~ ")"                                     ^^ Round.apply                   |
+    // F_0448: `round(x, mode)`, `round(x, n)` and `round(x, n, mode)`.  One production, so a nested
+    // `round` is parsed once; `round(x, away)` is `round(x)`, the default mode.
+    "round("   ~> guardedExpr ~ opt("," ~> roundTail) <~ ")" ^^ {
+      case x ~ None                         => Round(x)
+      case x ~ Some((None, RoundMode.Away)) => Round(x)
+      case x ~ Some((None, m))              => RoundBy(x, m)
+      case x ~ Some((Some(n), m))           => RoundTo(x, n, m)
+    }                                                                                                       |
     "mod("     ~> guardedExpr ~ ("," ~> guardedExpr) <~ ")"              ^^ { case a ~ b => Mod(a, b) }   |
     // F_0170: a decimal made exact, when asked for; the digits are optional.
     "rationalize(" ~> guardedExpr ~ opt("," ~> guardedExpr) <~ ")" ^^ { case e ~ d => _Rationalize(e, d) } |

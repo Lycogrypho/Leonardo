@@ -58,6 +58,13 @@ least squares for the consequents, a gradient step for the Gaussian premises, th
 held-out fraction kept.  The answer, an `AnfisFit`, is uncertified by its type.  A new budget,
 `Limit.MaxAnfisWork`, holds a fit.
 
+**Rounding modes and decimals.**  `round(x, mode)` breaks a tie `away` from zero (still the default), to the
+`even` neighbour, `up` or `down`, or truncates towards `zero`; `round(x, n)` rounds to `n` decimals, a negative
+`n` to tens and hundreds, and a mode may follow (`round(0.125, 2, even)` is `0.12`).  Exact on exact input; a
+`Double` is rounded as the binary number it holds, so `round(2.675, 2)` is `2.67`.  Derivatives, limits at the
+jumps, staircase integrals and LaTeX follow.  The mode words are read only in that slot and are not reserved.
+New in the library: `RoundMode`, `RoundBy`, `RoundTo`, and `Requirement.NotNonZeroInteger`.
+
 ## 3.9.1 — 2026-12-10
 
 A patch release, binary-compatible with 3.9.0: LaTeX for matrix operations, relations and connectives, more exact

@@ -57,6 +57,9 @@ enum Requirement:
    *  is what makes the Asin convention expressible over the complex plane.
    */
   case Never
+  /** `g` is not a non-zero integer -- where `round(g, zero)`, truncation, jumps (F_0448): it is `0`
+   *  on all of `(−1, 1)`.  Last, so the earlier cases keep their ordinals.  Infinitely many exclusions. */
+  case NotNonZeroInteger
 
 /** Which number system the question is being asked in. */
 enum DomainKind:
@@ -219,6 +222,7 @@ private def satisfies(req: Requirement, d: Double): Boolean =
       !(d <= 0 && math.abs(d - math.round(d)) < 1e-9)
     case NotInteger     => d != math.floor(d)
     case NotHalfInteger => { val t = 2.0 * d; !(t == math.floor(t) && math.floor(t) % 2.0 != 0.0) }
+    case NotNonZeroInteger => d == 0.0 || d != math.floor(d)
 
 /** A human-readable form of a requirement, for diagnostics. */
 private[leonardo] def describe(req: Requirement): String =
@@ -232,6 +236,7 @@ private[leonardo] def describe(req: Requirement): String =
     case NotNonPositiveInteger   => "must not be zero or a negative integer"
     case NotInteger              => "must not be an integer"
     case NotHalfInteger          => "must not be half an odd integer"
+    case NotNonZeroInteger       => "must not be a non-zero integer"
     case Never                   => "is not computable here"
 
 /** Every kink in `e`, as the expression that is zero there (F_0056): a step's argument; for a
@@ -258,9 +263,16 @@ private def jumpConstraints(e: _Expression, v: _Variable): Vector[Constraint] =
     case Floor(g)  => Vector(Constraint(g, Requirement.NotInteger))
     case Ceil(g)   => Vector(Constraint(g, Requirement.NotInteger))
     case Round(g)  => Vector(Constraint(g, Requirement.NotHalfInteger))
+    // F_0448: a nearest mode at the half-integers, truncation at the non-zero integers; the decimals scaled
+    case RoundBy(g, m) => Vector(Constraint(g, roundJumps(m)))
+    case r: RoundTo    => Vector(Constraint(r.scaled, roundJumps(r.mode)))
     case Mod(a, b) => Vector(Constraint(Ratio(a, b), Requirement.NotInteger))
     case _         => Vector.empty
   here.filter(c => dependsOn(c.arg, v)) ++ e.children.toVector.flatMap(jumpConstraints(_, v))
+
+/** Where a rounding in `mode` jumps (F_0448). */
+private def roundJumps(mode: RoundMode): Requirement =
+  if mode.nearest then Requirement.NotHalfInteger else Requirement.NotNonZeroInteger
 
 /** Walks the tree and unions the requirements each node places on its arguments. */
 private def collectConstraints(e: _Expression, kind: DomainKind): Vector[Constraint] =
@@ -391,7 +403,8 @@ private def plainIntervalsFor(c: Constraint, v: _Variable,
   import Requirement.*
   c.req match
     case Never                                     => Some(Vector.empty)
-    case NotOddMultipleOfHalfPi | NotNonPositiveInteger | NotInteger | NotHalfInteger => None   // infinite exclusion set
+    case NotOddMultipleOfHalfPi | NotNonPositiveInteger | NotInteger | NotHalfInteger | NotNonZeroInteger =>
+      None   // infinite exclusion set
     case Positive    => signIntervals(c.arg, v, env, _ > 0)
     case NonNegative => signIntervals(c.arg, v, env, _ >= 0)
     case NonZero     => signIntervals(c.arg, v, env, _ != 0)

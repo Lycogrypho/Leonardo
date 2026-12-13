@@ -149,6 +149,10 @@ The [floor and ceiling](https://en.wikipedia.org/wiki/Floor_and_ceiling_function
 | `ceil(-2.5)` | `-2.0` | |
 | `round(2.5)` | `3.0` | A tie goes away from zero |
 | `round(-2.5)` | `-3.0` | |
+| `round(2.5, even)` | `2.0` | A tie mode: `away` (the default), `even`, `up` or `down` |
+| `round(-2.7, zero)` | `-2.0` | Truncation towards zero |
+| `round(3.14159, 2)` | `3.14` | To decimals; a mode may follow, `round(x, 2, even)` |
+| `round(2.675, 2)` | `2.67` | The `Double` written `2.675` lies below the tie |
 | `mod(-7, 3)` | `2.0` | The sign of the divisor |
 | `mod(7, -3)` | `-2.0` | |
 | `mod(7, 0)` | `mod(7.0, 0.0)` | A zero divisor stays as written |
@@ -163,6 +167,8 @@ The [floor and ceiling](https://en.wikipedia.org/wiki/Floor_and_ceiling_function
 | `abs(x)` | [Absolute value](https://en.wikipedia.org/wiki/Absolute_value); on a complex value, the modulus (`abs(3 + 4i)` is `5.0`); exact on exact input |
 | `floor(x)` / `ceil(x)` | The greatest integer not above `x` / the least not below it. **Exact on exact input** (`floor(7/2)` is `3` in exact mode; a surd is decided by integer arithmetic, `floor((10^80 - 1)^(1/2))` is `10^40 - 1`); **a value that is an integer only as a working-precision reading is that integer** (`floor((3^(1/3))^3)` is `3`, `floor(log(10^15))` is `15`: read again at twice the precision, a reading converges to the integer), while a true exact value beside one keeps its side (`floor(3 - 1/10^40)` is `2`); the same for `round` at its half-integer jumps and for `step`; **outside exact mode a `Double` beside a jump is read as it is**, as in every language (`floor(125^(1/3))` is `4.0`, the cube root being `4.999999999999999`), except a logarithm of an exact power, which is its exponent (`floor(log(1000))` is `3.0`); element-wise on a matrix; a complex or interval argument stays as written. `derive` is `0` between the jumps and `differentiable` excludes them — infinitely many, so the answer stays symbolic, like `tan`'s |
 | `round(x)` | The nearest integer, **a tie going away from zero**: `round(2.5)` is `3`, `round(-2.5)` is `-3` (Python and numpy go half to even; MATLAB and Excel agree with this) |
+| `round(x, mode)` | The integer `x` rounds to in `mode`: a tie goes `away` from zero (the default), to the `even` neighbour, `up` towards +∞ or `down` towards −∞; **`zero` truncates** towards zero (`round(-2.7, zero)` is `-2`). The words are read only in this slot and are not reserved. Exact on exact input, as `round` |
+| `round(x, n)` / `round(x, n, mode)` | `x` rounded to `n` decimals, `round(x·10ⁿ, mode)/10ⁿ`; a negative `n` rounds to tens, hundreds, …. Exact on exact input (`round(1/3, 3)` is `333/1000`); a `Double` answers the `Double` nearest the correctly rounded value of the binary number it holds, never forming `x·10ⁿ` (`round(1e300, 10)` is `1e300`). A number of decimals that is not whole stays as written, with a note |
 | `mod(a, b)` | `a - b*floor(a/b)`, the remainder **with the sign of the divisor** (Python's convention). On `Double`s it is the exact remainder of the two values, not that formula, which loses every digit once `a/b` passes 2⁵³; exact on exact input, and `0` when `a/b` is an integer only as a working-precision reading (`mod((3^(1/3))^3, 3)`); in `Double`, `mod(1, 0.1)` is `0.1`, since `0.1` is a little more than one tenth and fits nine times; `b = 0`, an infinite operand or a matrix stays as written |
 | `exp(x)` | eˣ, the [exponential function](https://en.wikipedia.org/wiki/Exponential_function) |
 | `ln(x)` | [Natural logarithm](https://en.wikipedia.org/wiki/Natural_logarithm); `ln(-1)` is the principal complex value `iπ`, `ln(0)` stays as written |

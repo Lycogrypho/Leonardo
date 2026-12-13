@@ -447,10 +447,18 @@ package "scalar" {
         mod(a, b) = a - b*floor(a/b), the divisor's sign
         Double: exact remainder (x % y), not the formula
     }
+    class "RoundBy / RoundTo" <<case>> [[expressions.html]] {
+        __ F_0448 __
+        round(x, mode) ; round(x, n[, mode]) to n decimals
+        RoundMode: away / even / up / down ties, zero truncates
+        Double decimals: the exact binary value, rounded once
+        analyses read RoundTo lowered: round(x*10^n)/10^n
+    }
     class "Rounding" <<utility>> [[expressions.html]] {
         ~ floorD / ceilD / roundD / modD
         ~ floorOf / ceilOf / roundOf (rationals)
         ~ floorS / ceilS / roundS (surds, exact)
+        ~ roundD / roundOf / roundS by mode; roundToD (F_0448)
     }
     class "Staircase" <<utility>> [[calculus.html]] {
         __ F_0340 __
@@ -515,6 +523,8 @@ package "scalar" {
     "Floor / Ceil / Round"   --|> "_Function"
     "Mod"                    --|> "_Function"
     "Floor / Ceil / Round"   ..> "Rounding"   : kernels
+    "RoundBy / RoundTo"      --|> "_Function"
+    "RoundBy / RoundTo"      ..> "Rounding"   : kernels by mode
     "Mod"                    ..> "Rounding"   : modD, or the definition when exact
     "GammaP / GammaQ"        --|> "_Function"
     "Si / Ci / Ei / Li"      --|> "_Function"

@@ -110,7 +110,9 @@ private[scalar] final class LimitAlgebra(v: _Variable, env: Environment, exact: 
       case Fin(c, s) => Some(Fin(fold(Tanh(c)), s))
     }
     // F_0332: the integer parts jump, so the side the argument comes from decides.
-    case f @ (_: Floor | _: Ceil | _: Round) =>
+    // F_0448: the decimals are the integer rounding of `e·10ᵈ`, scaled back
+    case r: RoundTo => lim(r.lowered, pt, depth)
+    case f @ (_: Floor | _: Ceil | _: Round | _: RoundBy) =>
       val u = f.children.head
       // the size of the terms that form the argument at the point, for the rounding of its limit (F_0342)
       lazy val magnitude = pt match
@@ -181,6 +183,14 @@ private[scalar] final class LimitAlgebra(v: _Variable, env: Environment, exact: 
           case (_: Ceil, Some(-1))  => at(j)
           case (_: Round, Some(1))  => at(Sum(j, half))
           case (_: Round, Some(-1)) => at(Sum(j, Product(lit(-1), half)))
+          // F_0448: every nearest mode has round's sides, only the value at the tie differs; truncation
+          // jumps at a non-zero integer as floor does above zero and as ceil does below it
+          case (RoundBy(_, m), Some(1)) if m.nearest  => at(Sum(j, half))
+          case (RoundBy(_, m), Some(-1)) if m.nearest => at(Sum(j, Product(lit(-1), half)))
+          case (RoundBy(_, _), Some(side)) => numeric(j).flatMap { jd =>
+            if jd > 0 then (if side == 1 then at(j) else at(Sum(j, lit(-1))))
+            else if side == 1 then at(Sum(j, lit(1))) else at(j)
+          }
           case _                    => None
         case _ => at(f.rebuild(List(c)))
     }
@@ -199,7 +209,14 @@ private[scalar] final class LimitAlgebra(v: _Variable, env: Environment, exact: 
    *  the jump answered `0` for `limit(floor(x), x, 1 + 3^(1/3)/10^20, -)`. */
   private def jumpAt(f: _Function, c: _Expression, d: Double, magnitude: => Option[Double],
                      refined: => Option[_Value]): Option[_Expression] =
-    val round = f.isInstanceOf[Round]
+    // the half-integer grid: round and the nearest modes; truncation's grid is the integers but zero (F_0448)
+    val round = f match
+      case _: Round      => true
+      case RoundBy(_, m) => m.nearest
+      case _             => false
+    val truncation = f match
+      case RoundBy(_, m) => !m.nearest
+      case _             => false
     /** The jump within four ulps of `d` at the terms' size, as `k` (twice the jump for `round`). */
     def nearJump: Option[Double] =
       val t     = if round then 2 * d else d
@@ -207,7 +224,7 @@ private[scalar] final class LimitAlgebra(v: _Variable, env: Environment, exact: 
       val scale = math.max(math.abs(t), magnitude.getOrElse(0.0) * (if round then 2 else 1))
       val near  = math.abs(t - k) <= 4 * math.ulp(scale)
       Option.when(near && (!round || math.abs(k % 2) == 1))(k)
-    c match
+    val found = c match
       case cv: _Value if _Surd.isExact(cv) =>
         val t     = if round then fold(Product(_Rational(2), c)) else c
         val whole = isZeroLiteral(fold(Sum(t, Product(_Rational(-1), Floor(t)))))
@@ -226,6 +243,8 @@ private[scalar] final class LimitAlgebra(v: _Variable, env: Environment, exact: 
             case _                        => false
         }
       case _ => nearJump.map(k => _Number(if round then k / 2 else k))
+    // truncation is `0` on all of (−1, 1): zero is no jump of it
+    if truncation then found.filterNot(j => numeric(j).contains(0.0)) else found
 
   /** `sin c` or `cos c`; a zero (to the function's range) is read with its side from the derivative. */
   private def trig(l: LVal, cosine: Boolean): Option[LVal] = l match

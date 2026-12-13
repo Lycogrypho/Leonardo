@@ -195,7 +195,7 @@ private def deriveImpl(e: _Expression, v: _Variable)(using t: Tier): _Expression
   // F_0324: a staircase is flat between its jumps.  The jumps themselves are not differentiable
   // points, and `differentiable` excludes them (they are infinitely many, so the answer stays
   // symbolic, like `tan`'s poles).
-  case _: Floor | _: Ceil | _: Round => t.n(0)
+  case _: Floor | _: Ceil | _: Round | _: RoundBy | _: RoundTo => t.n(0)
   // mod(a, b) = a - b*floor(a/b): its slope is a' - b'*floor(a/b), by the definition.
   case Mod(a, b)            => deriveIn(Sum(a, dmul(t.n(-1), Product(b, Floor(Ratio(a, b))))), v)
   // F_0056: the join through the step, the FIRST argument favoured at a tie — a stated

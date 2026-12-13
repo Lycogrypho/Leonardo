@@ -94,8 +94,8 @@ private def exactJumpLimit(e: _Expression, v: _Variable, point: _Expression, dir
 
 /** Whether `e` holds an integer part, whose jumps the sampling tiers cannot see reliably. */
 private def holdsIntegerPart(x: _Expression): Boolean = x match
-  case _: Floor | _: Ceil | _: Round | _: Mod => true
-  case _                                     => x.children.exists(holdsIntegerPart)
+  case _: Floor | _: Ceil | _: Round | _: RoundBy | _: RoundTo | _: Mod => true
+  case _                                                                => x.children.exists(holdsIntegerPart)
 
 /** The limit at a `Double` point of an expression holding an integer part, from the limit algebra before the
  *  sampling tiers (F_0390), as [[exactJumpLimit]] does in the exact tier.  Samples see a jump only where the
