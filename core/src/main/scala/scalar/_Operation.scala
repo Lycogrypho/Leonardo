@@ -299,16 +299,16 @@ case class Power(base: _Expression, exp: _Expression) extends _Operation:
       // An exact exponent arrives here too: the widening `_Number` reads a `_Rational`, so in
       // exact mode `A^2` keeps matrix power (a separate `_Rational` arm after this one was
       // unreachable, F_0213).  Exact matrix ENTRIES ride the symbolic `_Matrix`.
-      case (Right(m: _MatrixValue), Right(_Number(e))) =>
+      case (Right(m: _MatrixValue), Right(RuleValue(e))) =>   // whole at the working precision (F_0464)
         matrixPower(m, e).getOrElse(Left(this))
       // A matrix with exact entries stays a symbolic `_Matrix` rather than collapsing, so it
       // arrives here as a `Left`.  Every cell exact and the matrix square: the power is taken over
       // an exact field (F_0227, F_0231), held to `MaxExactPowerBits` and `MaxExactReductionWork`
       // and declined past them (F_0249), and the node rebuilt with the exact cells.
       // A mixed literal is inexact and is read as dense -- demoting beats losing `A^n`.
-      case (Left(m: _MatrixShaped), Right(_Number(e))) if exactSquare(m) =>
+      case (Left(m: _MatrixShaped), Right(RuleValue(e))) if exactSquare(m) =>
         exactMatrixPower(m, e, env).getOrElse(Left(this))
-      case (Left(m: _MatrixShaped), Right(_Number(e))) =>
+      case (Left(m: _MatrixShaped), Right(RuleValue(e))) =>
         denseFromShaped(m) match
           case Some(mv) => matrixPower(mv, e).getOrElse(Left(this))
           // F_0409: a cell that is no number -- a free name, a symbolic constant under `exact on`.

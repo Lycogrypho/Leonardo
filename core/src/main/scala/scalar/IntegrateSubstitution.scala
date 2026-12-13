@@ -209,7 +209,7 @@ private def integrateByTrigSub(e: _Expression, v: _Variable)(using t: Tier): Opt
   val radicals = scala.collection.mutable.ListBuffer[_Expression]()
   def walk(x: _Expression): Unit =
     x match
-      case pw @ Power(base, _Number(ex)) if isHalfInteger(ex) && dependsOn(base, v) => radicals += pw
+      case pw @ Power(base, k @ _Number(ex)) if isHalfInteger(ex) && wholeTimes(k, 2) && dependsOn(base, v) => radicals += pw
       case _                                                                        =>
     x.children.foreach(walk)
   walk(e)
@@ -333,7 +333,7 @@ private def ratNormalize(e: _Expression, t: _Variable): Option[(Vector[Double], 
       for (na, da) <- ratNormalize(a, t); (nb, db) <- ratNormalize(b, t)
           if polyDegree(nb) >= 0
           r <- capped(polyMul(na, db), polyMul(da, nb)) yield r
-    case Power(b, _Number(n)) if n.toInt.toDouble == n && math.abs(n) <= MaxWeierstrassDegree =>
+    case Power(b, RuleValue(n)) if n.toInt.toDouble == n && math.abs(n) <= MaxWeierstrassDegree =>
       ratNormalize(b, t).flatMap { (nb, db) =>
         val k = math.abs(n.toInt)
         val (pn, pd) = (0 until k).foldLeft((Vector(1.0), Vector(1.0))) {

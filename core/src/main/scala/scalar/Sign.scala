@@ -62,7 +62,7 @@ private def structuralSign(e: _Expression, env: Environment): Option[Int] = e ma
   // An even power is non-negative, and strictly positive exactly when its base is non-zero.
   // A base of unknown sign gives `None` rather than "non-negative", because the caller's
   // question is whether it may be zero.
-  case Power(b, _Number(n)) if n > 0 && n == n.toInt && n.toInt % 2 == 0 =>
+  case Power(b, RuleValue(n)) if n > 0 && n == n.toInt && n.toInt % 2 == 0 =>
     sign(b, env) match
       case Some(0) => Some(0)
       case Some(_) => Some(1)
@@ -104,7 +104,7 @@ private def structuralSign(e: _Expression, env: Environment): Option[Int] = e ma
  */
 private[leonardo] def isNonNegative(e: _Expression, env: Environment): Boolean =
   sign(e, env).exists(_ >= 0) || (e match
-    case Power(_, _Number(n)) if n > 0 && n == n.toInt && n.toInt % 2 == 0 => true
+    case Power(_, RuleValue(n)) if n > 0 && n == n.toInt && n.toInt % 2 == 0 => true
     case Sum(a, b)                                                        => isNonNegative(a, env) && isNonNegative(b, env)
     case _                                                                => false)
 

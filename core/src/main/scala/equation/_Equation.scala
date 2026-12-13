@@ -77,9 +77,7 @@ private[equation] def compareSides(
  *  @return whether the two are equal at the working precision
  */
 private[leonardo] def agreeToWorkingPrecision(a: _Rational, b: _Rational, env: Environment): Boolean =
-  val difference = (a.num * b.den - b.num * a.den).abs * BigInt(10).pow(env.workingPrecision)
-  val scale      = (a.num.abs * b.den).max(b.num.abs * a.den).max(a.den * b.den)
-  difference <= scale
+  agreeAt(a, b, env.workingPrecision)
 
 /** [[agreeToWorkingPrecision]] for two exact values of which at least one is a surd (F_0231).
  *

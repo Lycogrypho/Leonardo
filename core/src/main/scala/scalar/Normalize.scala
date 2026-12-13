@@ -66,8 +66,8 @@ def collect(e: _Expression, v: _Variable): Option[Vector[_Expression]] =
     case Sum(a, b)                                => for ca <- loop(a); cb <- loop(b) yield add(ca, cb)
     case Product(a, b)                            => for ca <- loop(a); cb <- loop(b) yield mul(ca, cb)
     case Ratio(a, b) if !dependsOn(b, v)          => loop(a).map(_.map(c => Ratio(c, b)))
-    case Power(_, _Number(0.0))                   => Some(Vector(one))
-    case Power(a, _Number(n)) if n >= 1 && n == n.toInt && n <= MaxPowerExpansion =>
+    case Power(_, RuleValue(0.0))                 => Some(Vector(one))
+    case Power(a, RuleValue(n)) if n >= 1 && n == n.toInt && n <= MaxPowerExpansion =>
       loop(a).map(ca => (1 until n.toInt).foldLeft(ca)((acc, _) => mul(acc, ca)))
     case _                                        => None   // sin(v), 1/v, 2^v, v^2.5, ...
 
@@ -88,12 +88,12 @@ private def trimTrailingZeros(cs: Vector[_Expression]): Vector[_Expression] =
  *  misses it -- a singular exact system then divides by zero instead of declining.
  */
 private[leonardo] def isZeroLiteral(e: _Expression): Boolean = e match
-  case _Number(0.0) => true
+  case RuleValue(0.0) => true   // an exact value at the working precision (F_0464)
   case _            => false
 
 /** Whether `e` is a literal one in either numeric tier; the [[isZeroLiteral]] reasoning. */
 private[leonardo] def isOneLiteral(e: _Expression): Boolean = e match
-  case _Number(1.0) => true
+  case RuleValue(1.0) => true   // an exact value at the working precision (F_0464)
   case _            => false
 
 /** Rebuilds `e` as a sum of like terms collected as a polynomial in `v`.

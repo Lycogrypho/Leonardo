@@ -146,7 +146,7 @@ private def rationalCoeffsM(e: _Expression, v: _Variable, env: Environment): Opt
           r <- capped((mMul(an, bd), mMul(ad, bn)))
       yield r
 
-    case Power(b, _Number(k)) if k.toInt.toDouble == k && math.abs(k) <= MaxRationalDegree =>
+    case Power(b, RuleValue(k)) if k.toInt.toDouble == k && math.abs(k) <= MaxRationalDegree =>
       rationalCoeffsM(b, v, env).flatMap { (bn, bd) =>
         // A negative power swaps numerator and denominator, so the zero polynomial must be
         // refused BEFORE the swap puts it underneath (the Ratio reasoning).

@@ -116,7 +116,7 @@ private def lit(n: Int)(using t: Tier): _Expression = t.n(n)
 
 /** A whole exponent, read as an `Int`. */
 private def whole(k: _Expression): Option[Int] = k match
-  case _Number(d) if d == math.rint(d) && math.abs(d) <= MaxReductionPower => Some(d.toInt)
+  case RuleValue(d) if d == math.rint(d) && math.abs(d) <= MaxReductionPower => Some(d.toInt)
   case _                                                                     => None
 
 /** A term carrying negative powers as one quotient `Π positive / Π negative`, the shape the
@@ -252,12 +252,15 @@ private def squareSubstitution(x: _Expression, v: _Variable, d: Int)(using t: Ti
  *  (`x^(1/2)/(x² + x)`). */
 private def rationalising(x: _Expression, v: _Variable, d: Int)(using t: Tier): Option[_Expression] =
   val exponents = scala.collection.mutable.ListBuffer[Double]()
+  // each exponent as written too, so an exact one is tested at the working precision (F_0464)
+  val written = scala.collection.mutable.ListBuffer[_Expression]()
   def scan(e: _Expression): Unit = e match
-    case Power(b: _Variable, _Number(k)) if b.variable == v.variable => exponents += k
+    case Power(b: _Variable, w @ _Number(k)) if b.variable == v.variable => exponents += k; written += w
     case other => other.children.foreach(scan)
   scan(x)
   val fractional = exponents.filter(k => k != math.rint(k))
-  (2 to 12).find(q => fractional.nonEmpty && exponents.forall(k => math.abs(k * q - math.rint(k * q)) < 1e-12))
+  (2 to 12).find(q => fractional.nonEmpty && exponents.forall(k => math.abs(k * q - math.rint(k * q)) < 1e-12)
+      && written.forall(w => !_Surd.isExact(w) || wholeTimes(w, q)))
     .flatMap { q =>
       val u = freshVar(x.freeVars + v.variable)
       def put(e: _Expression): _Expression = e match

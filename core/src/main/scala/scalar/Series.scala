@@ -315,15 +315,15 @@ private def structuralRegularise(f: _Expression, shifted: _Expression,
 /** `Some(k)` when `d` is exactly `(v − a)^k`, for a positive integer `k`. */
 private def poleFactorPower(d: _Expression, shifted: _Expression): Option[Int] =
   simplifyFully(d) match
-    case Power(b, _Number(k)) if k.isWhole && k > 0 && sameExpression(b, shifted) => Some(k.toInt)
+    case Power(b, RuleValue(k)) if k.isWhole && k > 0 && sameExpression(b, shifted) => Some(k.toInt)
     case other if sameExpression(other, shifted)                                  => Some(1)
     case _                                                                        => None
 
 /** Structural equality up to simplification: `a - b` collapses to a literal zero. */
 private def sameExpression(a: _Expression, b: _Expression): Boolean =
   simplifyFully(Sum(a, Product(_Number(-1), b))) match
-    case _Number(0.0) => true
-    case _            => false
+    case RuleValue(0.0) => true
+    case _              => false
 
 /** Route 2: divide `(v − a)` out of the denominator `m` times by synthetic division. */
 private def rationalRegularise(f: _Expression, v: _Variable, point: _Expression,

@@ -65,6 +65,13 @@ held-out fraction kept.  The answer, an `AnfisFit`, is uncertified by its type. 
 jumps, staircase integrals and LaTeX follow.  The mode words are read only in that slot and are not reserved.
 New in the library: `RoundMode`, `RoundBy`, `RoundTo`, and `Requirement.NotNonZeroInteger`.
 
+**Fixed: an exact number read as an integer through its decimal.**  Under `exact on`, the algebra's rules
+(`simplify`, `derive`, `expand`, series, integration, a matrix power) read an exact number as `1` or whole through its
+`Double`, so `x^(1 + 1/10^20)` simplified to `x`, `integral(1/(x^2 + 1)^(1/2 + 2/10^20), x)` answered `asinh(x)` and
+`[[1, 2], [3, 4]]^(2 + 2/10^20)` the square.  They now decide at the working precision, as `==` does: a number is a
+non-zero integer when it agrees with one to the working precision (a carried `ln(8)/ln(2)` is `3`, so
+`x^(ln(8)/ln(2)) == x^3` is `true`), and zero only when it is zero.
+
 **Fixed: an exact exponent read as its decimal.**  Under `exact on`, `expand`, `simplify`, a `derive` answer and
 `==` compared exponents by their `Double`, so a power a hair from a whole number was taken for it:
 `expand(x^(2 + 2/10^20))` answered `x^2`, `x^2 == x^(2 + 2/10^20)` answered `true`, `(x^2)^(1 + 1/10^20)` merged

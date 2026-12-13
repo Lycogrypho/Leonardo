@@ -155,8 +155,8 @@ private def polyOf(e: _Expression)(using ctx: Expansion): Part = e match
         multiply(pa, pb).toRight(Product(render(pa), render(pb)))
       case (pa, pb) => Left(ordered(asExpression(pa), asExpression(pb)))
 
-  // whole decided on the exact value (F_0457): `x^(2 + 2/10^20)` read `2.0` and expanded as `x^2`
-  case Power(base, k @ _Number(n)) if n >= 1 && n <= ctx.maxPower && wholeExponent(k) =>
+  // whole decided at the working precision (F_0457, F_0464): `x^(2 + 2/10^20)` read `2.0` and expanded as `x^2`
+  case Power(base, k @ RuleValue(n)) if n >= 1 && n <= ctx.maxPower && wholeExponent(k) =>
     polyOf(base) match
       case Right(pb) if !nonCommuting(pb) =>
         if pb.size == 1 then raise(pb, n.toInt).toRight(Power(render(pb), k))

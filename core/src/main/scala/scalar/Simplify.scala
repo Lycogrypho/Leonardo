@@ -29,7 +29,7 @@ import scala.math.pow
 //
 // Keyed by the TIER too (F_0073), for F_0071's reason: one subterm simplifies to different
 // invented constants inside an exact and an inexact expression.
-private val simplifyMemo = new Memo[(_Expression, Boolean), _Expression](10000)
+private val simplifyMemo = new Memo[(_Expression, Boolean, Int), _Expression](10000)
 
 def simplify(e: _Expression): _Expression =
   simplifyIn(e)(using Tier(_Rational.containsExact(e)))
@@ -42,13 +42,17 @@ def simplify(e: _Expression): _Expression =
  *  stay `Double`, the F_0071 rule.
  */
 private def simplifyIn(e: _Expression)(using t: Tier): _Expression =
-  simplifyMemo.getOrElseUpdate((e, t.exact))(simplifyImpl(e))
+  simplifyMemo.getOrElseUpdate((e, t.exact, t.workingPrecision))(simplifyImpl(e))
 
 /** The environment constant folding runs in — empty, because `simplify` ignores bindings
- *  by design.  Its working precision is the default, which only matters for a fractional
- *  power of an exact base.
+ *  by design.  Its working precision is the one the structural rules decide at (F_0464,
+ *  [[WorkingPrecision]]), which matters for a fractional power of an exact base.
  */
-private val foldEnv = new Environment()
+private val defaultFoldEnv = new Environment()
+
+private def foldEnv: Environment =
+  if WorkingPrecision.current == defaultFoldEnv.workingPrecision then defaultFoldEnv
+  else defaultFoldEnv.withWorkingPrecision(WorkingPrecision.current)
 
 /** Folds a node whose operands are already concrete, by *evaluating* it.
  *
@@ -82,12 +86,12 @@ private def simplifyImpl(e: _Expression)(using t: Tier): _Expression = e match
 
   case Sum(a, b) =>
     (simplifyIn(a), simplifyIn(b)) match
-      case (_Number(d), y) if d == 0.0 => y
-      case (x, _Number(d)) if d == 0.0 => x
+      case (RuleValue(d), y) if d == 0.0 => y
+      case (x, RuleValue(d)) if d == 0.0 => x
       case (x @ _Number(_), y @ _Number(_)) => fold(Sum(x, y))
       case (x, y) if x == y            => simplifyIn(Product(t.n(2), x))
-      case (x, Product(_Number(d), y)) if d == -1.0 && x == y => t.n(0)
-      case (Product(_Number(d), x), y) if d == -1.0 && x == y => t.n(0)
+      case (x, Product(RuleValue(d), y)) if d == -1.0 && x == y => t.n(0)
+      case (Product(RuleValue(d), x), y) if d == -1.0 && x == y => t.n(0)
       // Constant folding in nested sums: (x + c1) + c2 → x + (c1+c2)
       // The constants are bound whole and re-folded through `fold`, rather than taken as
       // their Doubles, so merging two exact coefficients does not produce an inexact one.
@@ -99,19 +103,19 @@ private def simplifyImpl(e: _Expression)(using t: Tier): _Expression = e match
 
   case Product(a, b) =>
     (simplifyIn(a), simplifyIn(b)) match
-      case (_Number(d), _) if d == 0.0              => t.n(0)
-      case (_, _Number(d)) if d == 0.0              => t.n(0)
-      case (_Number(d), y) if d == 1.0              => y
-      case (x, _Number(d)) if d == 1.0              => x
+      case (RuleValue(d), _) if d == 0.0              => t.n(0)
+      case (_, RuleValue(d)) if d == 0.0              => t.n(0)
+      case (RuleValue(d), y) if d == 1.0              => y
+      case (x, RuleValue(d)) if d == 1.0              => x
       case (x @ _Number(_), y @ _Number(_))         => fold(Product(x, y))
       // double negation, all four shapes: -1 * (-1 * x) → x and mirrors
-      case (_Number(da), Product(_Number(db), x))
+      case (RuleValue(da), Product(RuleValue(db), x))
         if da == -1.0 && db == -1.0                 => x
-      case (_Number(da), Product(x, _Number(db)))
+      case (RuleValue(da), Product(x, RuleValue(db)))
         if da == -1.0 && db == -1.0                 => x
-      case (Product(_Number(da), x), _Number(db))
+      case (Product(RuleValue(da), x), RuleValue(db))
         if da == -1.0 && db == -1.0                 => x
-      case (Product(x, _Number(da)), _Number(db))
+      case (Product(x, RuleValue(da)), RuleValue(db))
         if da == -1.0 && db == -1.0                 => x
       // Constant folding in nested products: (c1 * x) * c2 → (c1·c2) * x and mirrors
       case (Product(c1 @ _Number(_), x), c2 @ _Number(_)) => simplifyIn(Product(fold(Product(c1, c2)), x))
@@ -124,24 +128,24 @@ private def simplifyImpl(e: _Expression)(using t: Tier): _Expression = e match
   case Ratio(a, b) =>
     (simplifyIn(a), simplifyIn(b)) match
       // By value: an exact zero denominator passed the old `y != _Number(0)`, and 0/0 became 0.
-      case (_Number(d), y) if d == 0.0 && !isZeroLiteral(y) => t.n(0)
-      case (x, _Number(d)) if d == 1.0  => x
+      case (RuleValue(d), y) if d == 0.0 && !isZeroLiteral(y) => t.n(0)
+      case (x, RuleValue(d)) if d == 1.0  => x
       // Reuses the matched -1 rather than building a fresh one, so an exact -1 stays exact.
-      case (x, c @ _Number(d)) if d == -1.0 => simplifyIn(Product(c, x))
+      case (x, c @ RuleValue(d)) if d == -1.0 => simplifyIn(Product(c, x))
       case (x @ _Number(_), y @ _Number(_)) => fold(Ratio(x, y))
       case (x, y) if x == y && !isZeroLiteral(x) => t.n(1)
       // Reciprocal/quotient normalisation into the reciprocal functions, so the
       // library has exactly one spelling of each: 1/cos → sec, cos/sin → cot, and so on.
-      case (_Number(d), Cos(u))  if d == 1.0 => Sec(u)
-      case (_Number(d), Sin(u))  if d == 1.0 => Csc(u)
-      case (_Number(d), Tg(u))   if d == 1.0 => Cot(u)
-      case (_Number(d), Cosh(u)) if d == 1.0 => Sech(u)
-      case (_Number(d), Sinh(u)) if d == 1.0 => Csch(u)
-      case (_Number(d), Tanh(u)) if d == 1.0 => Coth(u)
-      case (_Number(d), Power(Cos(u), n))  if d == 1.0 => Power(Sec(u), n)
-      case (_Number(d), Power(Sin(u), n))  if d == 1.0 => Power(Csc(u), n)
-      case (_Number(d), Power(Cosh(u), n)) if d == 1.0 => Power(Sech(u), n)
-      case (_Number(d), Power(Sinh(u), n)) if d == 1.0 => Power(Csch(u), n)
+      case (RuleValue(d), Cos(u))  if d == 1.0 => Sec(u)
+      case (RuleValue(d), Sin(u))  if d == 1.0 => Csc(u)
+      case (RuleValue(d), Tg(u))   if d == 1.0 => Cot(u)
+      case (RuleValue(d), Cosh(u)) if d == 1.0 => Sech(u)
+      case (RuleValue(d), Sinh(u)) if d == 1.0 => Csch(u)
+      case (RuleValue(d), Tanh(u)) if d == 1.0 => Coth(u)
+      case (RuleValue(d), Power(Cos(u), n))  if d == 1.0 => Power(Sec(u), n)
+      case (RuleValue(d), Power(Sin(u), n))  if d == 1.0 => Power(Csc(u), n)
+      case (RuleValue(d), Power(Cosh(u), n)) if d == 1.0 => Power(Sech(u), n)
+      case (RuleValue(d), Power(Sinh(u), n)) if d == 1.0 => Power(Csch(u), n)
       case (Cos(u), Sin(w))   if u == w => Cot(u)
       case (Cosh(u), Sinh(w)) if u == w => Coth(u)
       case (x, y)                      => Ratio(x, y)
@@ -151,21 +155,21 @@ private def simplifyImpl(e: _Expression)(using t: Tier): _Expression = e match
       // x^0 = 1, including 0^0 = 1 — the common CAS/IEEE convention, and consistent with
       // Power.eval (Java pow(0, 0) = 1.0). Both places must agree so simplify then eval
       // (and vice versa) never disagree on 0^0.
-      case (x, _Number(d)) if d == 0.0 && !matrixValued(x) => t.n(1)
-      case (x, _Number(d)) if d == 1.0 => x
-      case (_Number(d), _) if d == 1.0 => t.n(1)
+      case (x, RuleValue(d)) if d == 0.0 && !matrixValued(x) => t.n(1)
+      case (x, RuleValue(d)) if d == 1.0 => x
+      case (RuleValue(d), _) if d == 1.0 => t.n(1)
       case (x @ _Number(_), y @ _Number(_)) => fold(Power(x, y))
       case (x, y)                      => Power(x, y)
 
   case Exp(a) =>
     simplifyIn(a) match
-      case _Number(d) if d == 0.0 => t.n(1)
+      case RuleValue(d) if d == 0.0 => t.n(1)
       case Ln(x)                  => x             // exp(ln(x)) = x
       case x                      => Exp(x)
 
   case Ln(a) =>
     simplifyIn(a) match
-      case _Number(d) if d == 1.0 => t.n(0)
+      case RuleValue(d) if d == 1.0 => t.n(0)
       case Exp(x)                 => x             // ln(exp(x)) = x
       case _Constant(ConstantKind.E, _) => t.n(1)    // ln(e) = 1 (F_0289)
       case Power(_Constant(ConstantKind.E, _), x) => x
@@ -173,49 +177,49 @@ private def simplifyImpl(e: _Expression)(using t: Tier): _Expression = e match
 
   case LogBase(a, b) =>
     (simplifyIn(a), simplifyIn(b)) match
-      case (_Number(d), _) if d == 1.0 => t.n(0)   // log_b(1) = 0
+      case (RuleValue(d), _) if d == 1.0 => t.n(0)   // log_b(1) = 0
       case (x, y) if x == y            => t.n(1)   // log_b(b) = 1
       case (x, y)                      => LogBase(x, y)
 
   case Sin(a) =>
     simplifyIn(a) match
-      case _Number(d) if d == 0.0 => t.n(0)
+      case RuleValue(d) if d == 0.0 => t.n(0)
       case x if piTwelfths(x).flatMap(sinAtTwelfths).isDefined =>
         inTier(piTwelfths(x).flatMap(sinAtTwelfths))   // sin(kπ/6), sin(kπ/4) (F_0289)
       case x                      => Sin(x)
 
   case Cos(a) =>
     simplifyIn(a) match
-      case _Number(d) if d == 0.0 => t.n(1)
+      case RuleValue(d) if d == 0.0 => t.n(1)
       case x if piTwelfths(x).flatMap(u => sinAtTwelfths(u + 6)).isDefined =>
         inTier(piTwelfths(x).flatMap(u => sinAtTwelfths(u + 6)))
       case x                      => Cos(x)
 
   case Tg(a) =>
     simplifyIn(a) match
-      case _Number(d) if d == 0.0 => t.n(0)
+      case RuleValue(d) if d == 0.0 => t.n(0)
       case x if piTwelfths(x).flatMap(tanAtTwelfths).isDefined =>
         inTier(piTwelfths(x).flatMap(tanAtTwelfths))
       case x                      => Tg(x)
 
   case Asin(a) =>
     simplifyIn(a) match
-      case _Number(d) if d == 0.0  => t.n(0)
-      case _Number(d) if d == 1.0  => _Number(math.Pi / 2)
-      case _Number(d) if d == -1.0 => _Number(-math.Pi / 2)
+      case RuleValue(d) if d == 0.0  => t.n(0)
+      case RuleValue(d) if d == 1.0  => _Number(math.Pi / 2)
+      case RuleValue(d) if d == -1.0 => _Number(-math.Pi / 2)
       case x                       => Asin(x)
 
   case Acos(a) =>
     simplifyIn(a) match
-      case _Number(d) if d == 1.0  => t.n(0)
-      case _Number(d) if d == 0.0  => _Number(math.Pi / 2)
-      case _Number(d) if d == -1.0 => _Number(math.Pi)
+      case RuleValue(d) if d == 1.0  => t.n(0)
+      case RuleValue(d) if d == 0.0  => _Number(math.Pi / 2)
+      case RuleValue(d) if d == -1.0 => _Number(math.Pi)
       case x                       => Acos(x)
 
   case Atan(a) =>
     simplifyIn(a) match
-      case _Number(d) if d == 0.0 => t.n(0)
-      case _Number(d) if d == 1.0 => _Number(math.Pi / 4)
+      case RuleValue(d) if d == 0.0 => t.n(0)
+      case RuleValue(d) if d == 1.0 => _Number(math.Pi / 4)
       case x                      => Atan(x)
 
   // hyperbolic and reciprocal-trigonometric functions: inverse-function pairs
@@ -223,36 +227,36 @@ private def simplifyImpl(e: _Expression)(using t: Tier): _Expression = e match
   // and known values at zero.
   case Sinh(a) =>
     simplifyIn(a) match
-      case _Number(d) if d == 0.0 => t.n(0)
+      case RuleValue(d) if d == 0.0 => t.n(0)
       case Asinh(x)               => x
       case x                      => Sinh(x)
 
   case Cosh(a) =>
     simplifyIn(a) match
-      case _Number(d) if d == 0.0 => t.n(1)
+      case RuleValue(d) if d == 0.0 => t.n(1)
       case Acosh(x)               => x             // cosh(acosh(x)) = x on acosh's domain x ≥ 1
       case x                      => Cosh(x)
 
   case Tanh(a) =>
     simplifyIn(a) match
-      case _Number(d) if d == 0.0 => t.n(0)
+      case RuleValue(d) if d == 0.0 => t.n(0)
       case Atanh(x)               => x
       case x                      => Tanh(x)
 
   case Asinh(a) =>
     simplifyIn(a) match
-      case _Number(d) if d == 0.0 => t.n(0)
+      case RuleValue(d) if d == 0.0 => t.n(0)
       case Sinh(x)                => x
       case x                      => Asinh(x)
 
   case Acosh(a) =>
     simplifyIn(a) match
-      case _Number(d) if d == 1.0 => t.n(0)
+      case RuleValue(d) if d == 1.0 => t.n(0)
       case x                      => Acosh(x)
 
   case Atanh(a) =>
     simplifyIn(a) match
-      case _Number(d) if d == 0.0 => t.n(0)
+      case RuleValue(d) if d == 0.0 => t.n(0)
       case Tanh(x)                => x
       case x                      => Atanh(x)
 
@@ -260,20 +264,20 @@ private def simplifyImpl(e: _Expression)(using t: Tier): _Expression = e match
   // (csc/cot/csch/coth) have a pole at 0, so they stay symbolic there.
   case Sec(a) =>
     simplifyIn(a) match
-      case _Number(d) if d == 0.0 => t.n(1)
+      case RuleValue(d) if d == 0.0 => t.n(1)
       case x                      => Sec(x)
   case Csc(a)  => Csc(simplifyIn(a))
   case Cot(a)  => Cot(simplifyIn(a))
   case Sech(a) =>
     simplifyIn(a) match
-      case _Number(d) if d == 0.0 => t.n(1)
+      case RuleValue(d) if d == 0.0 => t.n(1)
       case x                      => Sech(x)
   case Csch(a) => Csch(simplifyIn(a))
   case Coth(a) => Coth(simplifyIn(a))
 
   case _Heaviside(a) =>
     simplifyIn(a) match
-      case _Number(d) => t.n(if d >= 0 then 1 else 0)
+      case RuleValue(d) => t.n(if d >= 0 then 1 else 0)
       case sa         => _Heaviside(sa)
   case _Derivative(f, v)          => _Derivative(simplifyIn(f), v)
   case _Integral(f, v)            => _Integral(simplifyIn(f), v)

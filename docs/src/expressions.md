@@ -185,6 +185,14 @@ an integer keeps its side:
 lesson.show("floor((3^(1/3))^3)", "floor(3 - 1/10^40)", "exact off")
 ```
 
+The algebra's own rules ask the same question of a number inside an expression (whether an exponent is whole, a
+factor `1`) and answer it **at the working precision**: an exact value that agrees with a non-zero integer to the
+working precision is that integer, so `x^(ln(8)/ln(2))` is `x^3` to `simplify`, `expand` and `==`, while
+`x^(2 + 2/10^20)` is no square at 30 digits and stays a power. A rule cannot read the value again, so a true exact
+value closer to an integer than the working precision counts as the integer there; raise `exact precision` to tell
+them apart. **Zero is exact**: `1/10^40` is never `0` to a rule, since agreeing with zero would be a threshold on the
+size of a number rather than on its precision.
+
 Outside exact mode no rational is ever built, so the `Double` path is unchanged. **The way back
 from a decimal is `rationalize(x[, digits])`**, asked for and never automatic: each decimal
 becomes the simplest fraction within the requested digits, and under `exact on` the REPL offers

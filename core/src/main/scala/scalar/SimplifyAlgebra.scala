@@ -28,16 +28,16 @@ private def asDouble(v: _Value): Double = v match
 
 /** An exponent as an exact rational (F_0457): a rational is itself, a `Double` its binary value; a surd, or a
  *  value with no rational reading, `None`.  Exponents are compared and subtracted through this, never through
- *  their `Double`: `2 + 2/10^20` reads `2.0`, so `x^2 == x^(2 + 2/10^20)` answered `true`. */
+ *  their `Double`: `2 + 2/10^20` reads `2.0`, so `x^2 == x^(2 + 2/10^20)` answered `true`.  An exact exponent that
+ *  is an integer at the working precision is that integer (F_0464): a carried `ln(8)/ln(2)` is `3`. */
 private def exponentValue(k: _Value): Option[_Rational] = k match
-  case r: _Rational => Some(r)
-  case _: _Surd     => None
+  case r: _Rational => Some(integerReading(r).fold(r)(_Rational(_)))
+  case s: _Surd     => integerReading(s).map(_Rational(_))
   case other        => _Rational.fromDouble(asDouble(other))
 
-/** An exponent's grouping key: its exact value, a surd as itself (value equality), anything else unchanged. */
-private def exponentKey(k: _Value): _Value = k match
-  case _: _Surd => k
-  case _        => exponentValue(k).getOrElse(k)
+/** An exponent's grouping key: its exact value, a surd that is no integer as itself (value equality), anything else
+ *  unchanged. */
+private def exponentKey(k: _Value): _Value = exponentValue(k).getOrElse(k)
 
 private def addV(a: _Value, b: _Value): _Value = Sum(a, b).eval(EmptyEnv).getOrElse(a)
 private def mulV(a: _Value, b: _Value): _Value = Product(a, b).eval(EmptyEnv).getOrElse(a)
@@ -113,14 +113,11 @@ private def collected(terms: List[AlgTerm])(using t: Tier): Option[List[AlgTerm]
 
 /** Whether the exponent `k` is a whole number (F_0456), decided on the exact value first (F_0457): a rational whose
  *  `Double` is whole need not be (`1 + 1/10^20` reads `1.0`, and `(x^2)^k` is real at `x = -1` where `x^(2k)` is
- *  not), and a surd never is.  Only a `Double` is read as its `Double`.  Shared with `expand`'s whole power.
+ *  not).  An exact exponent is whole when it is an integer at the working precision (F_0464, [[integerReading]]);
+ *  only a `Double` is read as its `Double`.  Shared with `expand`'s whole power.
  *  @param k the exponent
- *  @return true when `k` is a number that is a whole number exactly */
-private[scalar] def wholeExponent(k: _Expression): Boolean = k match
-  case r: _Rational => r.den == 1
-  case _: _Surd     => false
-  case _Number(d)   => Whole.isWhole(d)
-  case _            => false
+ *  @return true when `k` is a number that is whole */
+private[scalar] def wholeExponent(k: _Expression): Boolean = integerReading(k).isDefined
 
 /** A whole exponent of at least two: `cosᵃ = cos²·cosᵃ⁻²` for every real `cos` (F_0435), whole decided exactly
  *  (F_0457). */

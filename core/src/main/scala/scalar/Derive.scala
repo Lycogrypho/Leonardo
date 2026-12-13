@@ -28,6 +28,8 @@ import core.*
  *  `Environment` that `derive` does not have.
  */
 private[scalar] final class Tier(val exact: Boolean):
+  /** The working precision this tier's rules decide `0`, `1` and wholeness at (F_0464), read when it is built. */
+  val workingPrecision: Int = WorkingPrecision.current
   /** The integer `k` in this tier. */
   def n(k: Int): _Value = if exact then _Rational(k) else _Number(k)
   /** One half, the exponent of a square root. */
@@ -40,27 +42,27 @@ private[scalar] final class Tier(val exact: Boolean):
  *  WIDENING pattern and matches an exact zero too, which a hard-coded `_Number(0)` would demote.
  */
 private def dmul(a: _Expression, b: _Expression)(using t: Tier): _Expression = (a, b) match
-  case (_Number(0.0), _) | (_, _Number(0.0)) => t.n(0)
-  case (_Number(1.0), x)                      => x
-  case (x,            _Number(1.0))           => x
-  case _                                      => Product(a, b)
+  case (RuleValue(0.0), _) | (_, RuleValue(0.0)) => t.n(0)
+  case (RuleValue(1.0), x)                        => x
+  case (x,              RuleValue(1.0))           => x
+  case _                                          => Product(a, b)
 
 private def dadd(a: _Expression, b: _Expression): _Expression = (a, b) match
-  case (_Number(0.0), x) => x
-  case (x, _Number(0.0)) => x
-  case _                 => Sum(a, b)
+  case (RuleValue(0.0), x) => x
+  case (x, RuleValue(0.0)) => x
+  case _                   => Sum(a, b)
 
 /** Avoids `Power(a, 0) = 1` and `Power(a, 1) = a` blowing up when `a` is `0`. */
 private def dpow(a: _Expression, b: _Expression)(using t: Tier): _Expression = b match
-  case _Number(0.0) => t.n(1)
-  case _Number(1.0) => a
-  case _            => Power(a, b)
+  case RuleValue(0.0) => t.n(1)
+  case RuleValue(1.0) => a
+  case _              => Power(a, b)
 
 
 /** Keyed by the tier too: the same subterm differentiates to different constants inside an
  *  exact and an inexact expression, and a cache keyed on `(e, v)` alone would hand one the
  *  other's answer. */
-private val deriveMemo = new Memo[(_Expression, String, Boolean), _Expression](10000)
+private val deriveMemo = new Memo[(_Expression, String, Boolean, Int), _Expression](10000)
 
 /** Returns the symbolic derivative of `e` with respect to `v`.
  *
@@ -81,7 +83,7 @@ private[leonardo] def deriveInTier(e: _Expression, v: _Variable, exact: Boolean)
 
 /** [[derive]] within a tier already decided by the outermost call. */
 private def deriveIn(e: _Expression, v: _Variable)(using t: Tier): _Expression =
-  deriveMemo.getOrElseUpdate((e, v.variable, t.exact))(deriveImpl(e, v))
+  deriveMemo.getOrElseUpdate((e, v.variable, t.exact, t.workingPrecision))(deriveImpl(e, v))
 
 /** The scalar-valued families whose constancy in `v` makes their derivative `0` (F_0204): the
  *  functions, the step, the sequences and the finite reductions — none over a matrix operand,
@@ -140,7 +142,7 @@ private def deriveImpl(e: _Expression, v: _Variable)(using t: Tier): _Expression
   // log(0) in the derivative tree. When the exponent is v-independent, 0^b is a
   // constant → derivative is 0. When the exponent depends on v the derivative is
   // mathematically undefined (sign of b unknown); stay symbolic rather than emit log(0).
-  case Power(_Number(0.0), b) =>
+  case Power(RuleValue(0.0), b) =>
     if !dependsOn(b, v) then t.n(0) else _Derivative(e, v)
   // e^u is exp(u) (F_0289): the general rule would leave a factor ln(e).
   case Power(c @ _Constant(ConstantKind.E, _), b) => dmul(Power(c, b), deriveIn(b, v))

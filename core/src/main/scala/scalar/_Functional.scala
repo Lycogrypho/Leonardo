@@ -44,6 +44,9 @@ case class _Derivative(e: _Expression, v: _Variable) extends _Functional:
   override def rebuild(c: List[_Expression]): _Expression = _Derivative(c.head, v)
 
   override def eval(env: Environment): Either[_Expression, _Value] =
+    WorkingPrecision.within(env.workingPrecision)(evalWithin(env))   // F_0464
+
+  private def evalWithin(env: Environment): Either[_Expression, _Value] =
     // The tier comes from the body AND the bound values of its free names (F_0171, V3): `a/t`
     // holds no number, but with `a := 1/3` its derivative must be exact.
     // The answer with like terms collected and common factors cancelled (F_0292, the owner's
@@ -71,6 +74,9 @@ case class _Integral(e: _Expression, v: _Variable) extends _Functional:
   override def rebuild(c: List[_Expression]): _Expression = _Integral(c.head, v)
 
   override def eval(env: Environment): Either[_Expression, _Value] =
+    WorkingPrecision.within(env.workingPrecision)(evalWithin(env))   // F_0464
+
+  private def evalWithin(env: Environment): Either[_Expression, _Value] =
     // The tier by V3 (F_0171), as `_Derivative` takes it: the integrand and the bound values of
     // its free names.
     // The answer tidied by the F_0292 pass, as `_Derivative`'s is (F_0412): the substitution tiers
@@ -101,6 +107,9 @@ case class _DefIntegral(e: _Expression, v: _Variable, low_limit: _Expression, up
   override def rebuild(c: List[_Expression]): _Expression = _DefIntegral(c.head, v, c(1), c(2))
 
   override def eval(env: Environment): Either[_Expression, _Value] =
+    WorkingPrecision.within(env.workingPrecision)(evalWithin(env))   // F_0464
+
+  private def evalWithin(env: Environment): Either[_Expression, _Value] =
     (low_limit.eval(env), up_limit.eval(env)) match
       // An infinite limit (F_0288): the antiderivative's limits, or nothing — no numeric half-line.
       case (Right(lo @ _Number(a)), Right(hi @ _Number(b))) if !a.isNaN && !b.isNaN && (a.isInfinite || b.isInfinite) =>
@@ -485,6 +494,9 @@ case class _Limit(e: _Expression, v: _Variable, point: _Expression, dir: LimitDi
   override def children: List[_Expression] = List(e, point)
   override def rebuild(c: List[_Expression]): _Expression = _Limit(c.head, v, c(1), dir)
   override def eval(env: Environment): Either[_Expression, _Value] =
+    WorkingPrecision.within(env.workingPrecision)(evalWithin(env))   // F_0464
+
+  private def evalWithin(env: Environment): Either[_Expression, _Value] =
     // A sum over the limit variable in closed form first (F_0291): sampled, `sum(f, k, 1, n)` at a
     // large or fractional `n` is refused, while its closed form is a rational function of `n`.
     val body   = closeSums(e, v)
@@ -522,6 +534,9 @@ case class _Taylor(e: _Expression, v: _Variable, point: _Expression, n: _Express
   override def rebuild(c: List[_Expression]): _Expression = _Taylor(c.head, v, c(1), c(2))
 
   override def eval(env: Environment): Either[_Expression, _Value] =
+    WorkingPrecision.within(env.workingPrecision)(evalWithin(env))   // F_0464
+
+  private def evalWithin(env: Environment): Either[_Expression, _Value] =
     detailed(env).fold(_ => Left(this), _.eval(env))
 
   /** The series, or why there is none — what the REPL's note reads (F_0077, F_0052 Decision A).
@@ -564,6 +579,9 @@ case class _FourierSeries(e: _Expression, v: _Variable, period: _Expression, n: 
   override def rebuild(c: List[_Expression]): _Expression = _FourierSeries(c.head, v, c(1), c(2))
 
   override def eval(env: Environment): Either[_Expression, _Value] =
+    WorkingPrecision.within(env.workingPrecision)(evalWithin(env))   // F_0464
+
+  private def evalWithin(env: Environment): Either[_Expression, _Value] =
     (period.eval(env), n.eval(env)) match
       case (Right(_Number(t)), Right(_Number(d))) if d.isWhole && d >= 0 && d <= env.limits(Limit.MaxFourierOrder) =>
         fourierSeries(e, v, t, d.toInt, env) match
@@ -597,6 +615,9 @@ case class _Pade(e: _Expression, v: _Variable, m: _Expression, n: _Expression)
   override def rebuild(c: List[_Expression]): _Expression = _Pade(c.head, v, c(1), c(2))
 
   override def eval(env: Environment): Either[_Expression, _Value] =
+    WorkingPrecision.within(env.workingPrecision)(evalWithin(env))   // F_0464
+
+  private def evalWithin(env: Environment): Either[_Expression, _Value] =
     detailed(env).fold(_ => Left(this), _.eval(env))
 
   /** The approximant, or why there is none — what the REPL's note reads (F_0077).
@@ -643,6 +664,9 @@ case class _Laurent(e: _Expression, v: _Variable, point: _Expression,
     else _Laurent(c.head, v, c(1), None, c(2))
 
   override def eval(env: Environment): Either[_Expression, _Value] =
+    WorkingPrecision.within(env.workingPrecision)(evalWithin(env))   // F_0464
+
+  private def evalWithin(env: Environment): Either[_Expression, _Value] =
     detailed(env).fold(_ => Left(this), _.eval(env))
 
   /** The series, or why there is none — what the REPL's note reads (F_0077).
