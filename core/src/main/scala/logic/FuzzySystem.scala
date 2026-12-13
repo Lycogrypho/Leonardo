@@ -32,7 +32,12 @@ final case class FisVariable(name: String, lo: _Expression, hi: _Expression, ter
  *  The inputs and outputs are tables with one row per variable, `[name, lo, hi, term, curve, ...]`, a
  *  curve being the prompt's `trimf`, `trapmf`, `gaussmf` or `sigmf` without its first argument; the rules
  *  are quoted strings in [[FuzzyRuleText]]'s language; the inference is `mamdani` (optionally followed by
- *  a defuzzification word) or `sugeno`.
+ *  a defuzzification word and the output grid's sample count, F_0463) or `sugeno`.
+ *
+ *  The printed form reads back as the same system, with two limits reachable only through the API: a line
+ *  break inside a rule prints as a space, and a rule holding `"` or a backslash, which is no rule of the
+ *  language (its words are names and numbers), prints as text that does not parse; such a system never
+ *  evaluates either.
  *
  *  The system is a carrier, not a value: it evaluates to itself with its parameters evaluated, and
  *  [[_EvalFis]] is what reads it.  The bounds and parameters are its children; the names and the rule
@@ -48,11 +53,14 @@ case class _FuzzySystem(inputs: List[FisVariable], outputs: List[FisVariable], r
 
   override def toString: String =
     val inferred = inference match
-      case FuzzyInference.Mamdani(DefuzzMethod.Centroid, _) => "mamdani"
-      case FuzzyInference.Mamdani(m, _)                     => s"mamdani, ${m.word}"
+      case FuzzyInference.Mamdani(DefuzzMethod.Centroid, DefaultDefuzzSamples) => "mamdani"
+      case FuzzyInference.Mamdani(m, DefaultDefuzzSamples)                     => s"mamdani, ${m.word}"
+      case FuzzyInference.Mamdani(m, n)                                        => s"mamdani, ${m.word}, $n"
       case FuzzyInference.Sugeno                            => "sugeno"
     def table(vs: List[FisVariable]) = vs.mkString("[", ", ", "]")
-    s"fis(${table(inputs)}, ${table(outputs)}, ${rules.map(r => s"\"$r\"").mkString("[", ", ", "]")}, $inferred)"
+    // a line break inside a rule prints as a space, so the printed form stays on one line (F_0463)
+    val quoted = rules.map(r => "\"" + r.replaceAll("[\r\n]+", " ") + "\"")
+    s"fis(${table(inputs)}, ${table(outputs)}, ${quoted.mkString("[", ", ", "]")}, $inferred)"
 
   override def children: List[_Expression] =
     (inputs ++ outputs).flatMap(v => v.lo :: v.hi :: v.terms.flatMap(_.params))

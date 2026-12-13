@@ -65,6 +65,13 @@ held-out fraction kept.  The answer, an `AnfisFit`, is uncertified by its type. 
 jumps, staircase integrals and LaTeX follow.  The mode words are read only in that slot and are not reserved.
 New in the library: `RoundMode`, `RoundBy`, `RoundTo`, and `Requirement.NotNonZeroInteger`.
 
+**Fixed: fuzzy systems.**  A rule nested thousands of brackets or `not`s deep is a parse error instead of a stack
+overflow that ended the session; an interval type-2 controller charges its nesting check to the fuzzy budget before
+running it, so a very fine output grid is refused at once; a Sugeno rule whose conclusion is not finite at the input
+(`y = 1e308*x`) is declined instead of answering `inf` or `NaN`.  `fis(...)` takes the output grid's size after the
+defuzzification word (`mamdani, centroid, 401`), so every system prints as text that reads back as itself, and a
+rule must be written on one line.
+
 **Fixed: an exact number read as an integer through its decimal.**  Under `exact on`, the algebra's rules
 (`simplify`, `derive`, `expand`, series, integration, a matrix power) read an exact number as `1` or whole through its
 `Double`, so `x^(1 + 1/10^20)` simplified to `x`, `integral(1/(x^2 + 1)^(1/2 + 2/10^20), x)` answered `asinh(x)` and

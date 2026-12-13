@@ -1210,12 +1210,19 @@ object Parser extends JavaTokenParsers:
   /** The quoted rules of a `fis(...)`: the one slot a string is read in (F_0417), with no quote or
    *  backslash inside, so the printed form needs no escapes. */
   private lazy val fisRules: Parser[List[String]] =
-    "[" ~> rep1sep("\"[^\"\\\\]*\"".r ^^ (s => s.substring(1, s.length - 1)), ",") <~ "]"
+    "[" ~> rep1sep("\"[^\"\\\\]*\"".r ^^ (s => s.substring(1, s.length - 1)) ^? (
+      { case s if !s.exists(c => c == '\n' || c == '\r') => s }, _ => "a fis rule is written on one line"), ",") <~ "]"
 
-  /** `mamdani` with an optional defuzzification word, or `sugeno`: slot words, not reserved. */
+  /** `mamdani` with an optional defuzzification word and an optional grid size (F_0463), or `sugeno`: slot words,
+   *  not reserved. */
   private lazy val fisInference: Parser[FuzzyInference] =
-    (slotWord("mamdani") ~> opt("," ~> defuzzMethod) ^^ (m => FuzzyInference.Mamdani(m.getOrElse(DefuzzMethod.Centroid)))) |
+    (slotWord("mamdani") ~> opt("," ~> defuzzMethod) ~ opt("," ~> fisSamples) ^^ { case m ~ n =>
+      FuzzyInference.Mamdani(m.getOrElse(DefuzzMethod.Centroid), n.getOrElse(DefaultDefuzzSamples)) }) |
       (slotWord("sugeno") ^^^ FuzzyInference.Sugeno)
+
+  /** A Mamdani `fis(...)`'s output grid size, written as digits (F_0463); `fuzzyController` checks it. */
+  private lazy val fisSamples: Parser[Int] =
+    "[0-9]+(?![0-9a-zA-Z_.])".r ^? ({ case s if s.toIntOption.isDefined => s.toInt }, s => s"the grid size $s is too large")
 
   /** An ordered tuple of names written as a column, or one bare name (F_0059's `linearize`). */
   private lazy val nameTuple: Parser[Vector[_Variable]] =

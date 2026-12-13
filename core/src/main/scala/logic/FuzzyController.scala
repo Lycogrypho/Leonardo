@@ -169,6 +169,14 @@ enum FuzzyFailure:
     case NoRuleFired(output)               => s"no rule for $output fired and it declares no default"
 
 
+/** A Sugeno conclusion's value at the inputs `xs` (F_0463, shared by both controllers); a Mamdani term, refused at
+ *  construction, reads `0`. */
+private[logic] def sugenoValueAt(c: Consequent, xs: Vector[Double]): Double = c match
+  case Consequent.Constant(_, v)    => v
+  case Consequent.Linear(_, cs, c0) => cs.indices.map(i => cs(i) * xs(i)).sum + c0
+  case Consequent.Term(_, _)        => 0.0
+
+
 /** The internal antecedent, its names resolved to an input index and a curve. */
 private[logic] enum Firing:
   case Leaf(input: Int, function: MembershipFunction)
@@ -270,11 +278,11 @@ final class FuzzyController private[logic] (
       outputs.indices.foldLeft[Either[FuzzyFailure, Vector[Double]]](Right(Vector.empty)) { (acc, k) =>
         acc.flatMap { done =>
           val mine = byOutput(k)
-          val answer = inference match
-            case FuzzyInference.Mamdani(method, _) => mamdani(k, mine, alphas, method)
-            case FuzzyInference.Sugeno             => sugeno(mine, alphas, xs)
-          answer.orElse(outputs(k).default)
-            .toRight(FuzzyFailure.NoRuleFired(outputs(k).variable.name)).map(done :+ _)
+          val answer: Either[FuzzyFailure, Option[Double]] = inference match
+            case FuzzyInference.Mamdani(method, _) => Right(mamdani(k, mine, alphas, method))
+            case FuzzyInference.Sugeno             => sugeno(k, mine, alphas, xs)
+          answer.flatMap(_.orElse(outputs(k).default)
+            .toRight(FuzzyFailure.NoRuleFired(outputs(k).variable.name))).map(done :+ _)
         }
       }
     }
@@ -306,18 +314,19 @@ final class FuzzyController private[logic] (
         case DefuzzMethod.Bisector     => bisectorOf(points)
     }.flatten
 
-  /** The firing-weighted average of the rules' conclusions; `None` when nothing fired. */
-  private def sugeno(mine: Array[Int], alphas: Vector[Double], xs: Vector[Double]): Option[Double] =
+  /** The firing-weighted average of the rules' conclusions; `None` when nothing fired.  A fired rule's conclusion
+   *  that is not finite at the inputs, or an average that is not, is declined as `NonFinite` (F_0463). */
+  private def sugeno(k: Int, mine: Array[Int], alphas: Vector[Double], xs: Vector[Double])
+      : Either[FuzzyFailure, Option[Double]] =
     val total = mine.map(alphas).sum
-    Option.when(total > 0.0) {
-      mine.map { r =>
-        val z = resolved(r).conclusion match
-          case Consequent.Constant(_, c)     => c
-          case Consequent.Linear(_, cs, c0)  => cs.indices.map(i => cs(i) * xs(i)).sum + c0
-          case Consequent.Term(_, _)         => 0.0     // refused at construction
-        alphas(r) * z
-      }.sum / total
-    }
+    if !(total > 0.0) then Right(None)
+    else
+      val zs = mine.filter(r => alphas(r) > 0.0).map(r => (r, sugenoValueAt(resolved(r).conclusion, xs)))
+      zs.collectFirst { case (r, z) if !z.isFinite => r } match
+        case Some(r) => Left(FuzzyFailure.NonFinite(s"the conclusion of rule $r at this input"))
+        case None =>
+          val y = zs.map((r, z) => alphas(r) * z).sum / total
+          if y.isFinite then Right(Some(y)) else Left(FuzzyFailure.NonFinite(s"the answer for ${outputs(k).variable.name}"))
 
 
 /** Builds a [[FuzzyController]] under `env`'s semantics and budgets (F_0415).

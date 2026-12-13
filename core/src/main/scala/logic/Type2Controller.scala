@@ -189,11 +189,11 @@ final class Type2Controller private[logic] (
       outputs.indices.foldLeft[Either[Type2Failure, Vector[(Double, Double)]]](Right(Vector.empty)) { (acc, k) =>
         acc.flatMap { done =>
           val fired = byOutput(k).filter(r => fs(r)._2 > 0.0)
-          val answer = if fired.isEmpty then None else inference match
-            case FuzzyInference.Mamdani(_, _) => mamdani(k, fired, fs)
-            case FuzzyInference.Sugeno        => sugeno(fired, fs, xs)
-          answer.orElse(outputs(k).default.map(d => (d, d)))
-            .toRight(Type2Failure.Structure(FuzzyFailure.NoRuleFired(outputs(k).variable.name))).map(done :+ _)
+          val answer: Either[Type2Failure, Option[(Double, Double)]] = if fired.isEmpty then Right(None) else inference match
+            case FuzzyInference.Mamdani(_, _) => Right(mamdani(k, fired, fs))
+            case FuzzyInference.Sugeno        => sugeno(k, fired, fs, xs)
+          answer.flatMap(_.orElse(outputs(k).default.map(d => (d, d)))
+            .toRight(Type2Failure.Structure(FuzzyFailure.NoRuleFired(outputs(k).variable.name)))).map(done :+ _)
         }
       }
     }
@@ -214,15 +214,17 @@ final class Type2Controller private[logic] (
       upper(i) = fired.map(r => and(tables(r)._2(i), fs(r)._2)).reduceLeft(or)
     karnikMendel(grid, lower, upper)
 
-  private def sugeno(fired: Vector[Int], fs: Vector[(Double, Double)], xs: Vector[Double]): Option[(Double, Double)] =
-    val points = fired.map { r =>
-      val z = rules(r).consequent match
-        case Consequent.Constant(_, c)    => c
-        case Consequent.Linear(_, cs, c0) => cs.indices.map(i => cs(i) * xs(i)).sum + c0
-        case Consequent.Term(_, _)        => 0.0     // refused at construction
-      (z, fs(r))
-    }.sortBy(_._1)
-    karnikMendel(points.map(_._1).toArray, points.map(_._2._1).toArray, points.map(_._2._2).toArray)
+  // a conclusion or an interval that is not finite at the inputs is declined, as a non-finite input is (F_0463)
+  private def sugeno(k: Int, fired: Vector[Int], fs: Vector[(Double, Double)], xs: Vector[Double])
+      : Either[Type2Failure, Option[(Double, Double)]] =
+    val zs = fired.map(r => (r, sugenoValueAt(rules(r).consequent, xs)))
+    zs.collectFirst { case (r, z) if !z.isFinite => r } match
+      case Some(r) => Left(Type2Failure.Structure(FuzzyFailure.NonFinite(s"the conclusion of rule $r at this input")))
+      case None =>
+        val points  = zs.map((r, z) => (z, fs(r))).sortBy(_._1)
+        val reduced = karnikMendel(points.map(_._1).toArray, points.map(_._2._1).toArray, points.map(_._2._2).toArray)
+        if reduced.forall((l, h) => l.isFinite && h.isFinite) then Right(reduced)
+        else Left(Type2Failure.Structure(FuzzyFailure.NonFinite(s"the answer for ${outputs(k).variable.name}")))
 
 
 /** Builds a [[Type2Controller]] under `env`'s semantics and budgets (F_0418).
@@ -246,7 +248,8 @@ def type2Controller(
 
 /** Builds a [[Type2Controller]] (F_0418).  Everything a type-1 controller over the upper curves would check is
  *  checked by [[fuzzyController]], whose step costs half a type-2 step's, so it is charged twice against
- *  `Limit.MaxFuzzyWork`; then the lower curves, their heights and, on each Mamdani output's grid, the nesting.
+ *  `Limit.MaxFuzzyWork` beside the nesting walk, one unit per output term per grid point (F_0463); then the lower
+ *  curves, their heights and, on each Mamdani output's grid, the nesting.
  *  An input's nesting is checked where a step reads it.
  *
  *  @param inputs    the input variables, in the order a step takes them
@@ -279,10 +282,11 @@ def type2Controller(
     }.collectFirst { case Some(f) => f }
 
   def nesting(v: Type2Variable, grid: Vector[Double]): Option[Type2Failure] =
-    v.terms.iterator.flatMap(t => grid.iterator.filter(x => t.degrees(x)._1 > t.degrees(x)._2).map(NotNested(v.name, t.name, _)))
+    v.terms.iterator.flatMap(t => grid.iterator.filter { x => val (l, u) = t.degrees(x); l > u }.map(NotNested(v.name, t.name, _)))
       .nextOption()
 
-  val typeTwo: Option[Type2Failure] = centroid
+  // run only once the budget has passed (F_0463): the nesting walks each Mamdani output's whole grid
+  def typeTwo: Option[Type2Failure] = centroid
     .orElse(inputs.iterator.map(lowerProblem).collectFirst { case Some(f) => f })
     .orElse(if !mamdani then None else outputs.iterator.map(o => lowerProblem(o.variable)).collectFirst { case Some(f) => f })
     .orElse(inference match
@@ -290,10 +294,15 @@ def type2Controller(
         outputs.iterator.map(o => nesting(o.variable, defuzzGrid(o.variable.lo, o.variable.hi, n))).collectFirst { case Some(f) => f }
       case FuzzyInference.Sugeno => None)
 
+  // the nesting check costs one unit per output term per grid point, charged before the type-1 work (F_0463)
+  val nestingWork: Long = inference match
+    case FuzzyInference.Mamdani(_, n) if n >= 2 => outputs.map(_.variable.terms.size.toLong).sum * n
+    case _                                      => 0L
+
   fuzzyController(inputs.map(upper), outputs.map(o => FuzzyOutput(upper(o.variable), o.default)), rules, inference,
-      semantics, limits.withLimit(Limit.MaxFuzzyWork, limit / 2))
+      semantics, limits.withLimit(Limit.MaxFuzzyWork, (limit - math.min(nestingWork, limit)) / 2))
     .left.map {
-      case FuzzyFailure.TooLarge(work, _) => Structure(FuzzyFailure.TooLarge(2 * work, limit))
+      case FuzzyFailure.TooLarge(work, _) => Structure(FuzzyFailure.TooLarge(2 * work + nestingWork, limit))
       case f                              => Structure(f)
     }
     .flatMap(_ => typeTwo.toLeft(()))

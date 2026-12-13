@@ -1,6 +1,7 @@
 package it.grypho.scala.leonardo
 package logic
 
+import core.MaxExpressionDepth
 import scala.util.parsing.combinator.RegexParsers
 
 
@@ -43,9 +44,25 @@ private[leonardo] object FuzzyRuleText extends RegexParsers:
   private lazy val conjunct: Parser[Antecedent] =
     rep1sep(negated, word("and")) ^^ (_.reduceLeft(Antecedent.Conjunction(_, _)))
 
+  /** How deep the rule being read is nested: `not` and `(` recurse, bounded at `core.MaxExpressionDepth` (F_0463) as
+   *  the main grammar bounds its own, by the same `ThreadLocal` mechanism.  An `Error`, not a `Failure`, so no
+   *  alternative is tried and the message reaches the user. */
+  private val depth: ThreadLocal[Int] = new ThreadLocal[Int] {
+    override def initialValue(): Int = 0
+  }
+
+  private def deeper(p: => Parser[Antecedent]): Parser[Antecedent] = Parser { in =>
+    val d = depth.get()
+    if d >= MaxExpressionDepth then Error(s"the rule is nested deeper than $MaxExpressionDepth", in)
+    else
+      depth.set(d + 1)
+      try p(in)
+      finally depth.set(d)
+  }
+
   private lazy val negated: Parser[Antecedent] =
-    (word("not") ~> negated ^^ Antecedent.Negation.apply) |
-      ("(" ~> condition <~ ")") |
+    (word("not") ~> deeper(negated) ^^ Antecedent.Negation.apply) |
+      ("(" ~> deeper(condition) <~ ")") |
       (name ~ (word("is") ~> opt(word("not"))) ~ rep(word("very") | word("somewhat")) ~ name ^^ {
         case v ~ not ~ hedges ~ t =>
           val hedged = hedges.foldRight(Antecedent.Is(v, t): Antecedent) {
