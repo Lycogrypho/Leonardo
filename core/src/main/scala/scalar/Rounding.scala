@@ -274,7 +274,8 @@ enum RoundMode(val word: String):
 final case class RoundBy(e: _Expression, mode: RoundMode) extends _Function:
   override def children: List[_Expression] = List(e)
   override def rebuild(c: List[_Expression]): _Expression = RoundBy(c.head, mode)
-  override def toString: String = s"round($e, ${mode.word})"
+  // the default mode prints as `round` itself, which is what `round(x, away)` reads back as (F_0460)
+  override def toString: String = if mode == RoundMode.Away then s"round($e)" else s"round($e, ${mode.word})"
 
   override def eval(env: Environment): Either[_Expression, _Value] =
     val offset = if mode.nearest then _Rational.of(BigInt(1), BigInt(2)).getOrElse(_Rational.Zero) else _Rational.Zero
@@ -321,10 +322,19 @@ final case class RoundTo(e: _Expression, digits: _Expression, mode: RoundMode) e
   /** This call as `round(e·10ᵈ, mode)/10ᵈ`, the form the analyses read (its jumps, limits and pieces). */
   private[leonardo] def lowered: _Expression = Ratio(unit(scaled), tenToDigits)
 
+  /** Whether `10ᵈ` is a `Double` that underflowed to zero (F_0460), so that [[lowered]] divides by it. */
+  private[leonardo] def scaleUnderflows(env: Environment): Boolean = tenToDigits.eval(env) match
+    case Right(v) if _Surd.isExact(v) => false
+    case Right(_Number(t))            => t == 0.0
+    case _                            => false
+
   /** The number of decimals, when it is a whole number (a working-precision reading of one counts). */
   private def wholeDigits(env: Environment): Option[BigInt] =
-    digits.eval(env).map(_Based.unwrapExact).toOption
-      .flatMap(v => wholeValue(digits, v, env)).flatMap(d => _Rational.fromDouble(d)).flatMap(_.toBigIntExact)
+    digits.eval(env).map(_Based.unwrapExact).toOption.flatMap {
+      // an exact whole number is read exactly, past Double's range too: 10^400 is no Double (F_0460)
+      case r: _Rational if r.toBigIntExact.isDefined => r.toBigIntExact
+      case v => wholeValue(digits, v, env).flatMap(d => _Rational.fromDouble(d)).flatMap(_.toBigIntExact)
+    }
 
   override def eval(env: Environment): Either[_Expression, _Value] =
     def symbolic(x: Either[_Expression, _Value]): Either[_Expression, _Value] =

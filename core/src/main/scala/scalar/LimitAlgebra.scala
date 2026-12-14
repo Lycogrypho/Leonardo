@@ -111,7 +111,8 @@ private[scalar] final class LimitAlgebra(v: _Variable, env: Environment, exact: 
     }
     // F_0332: the integer parts jump, so the side the argument comes from decides.
     // F_0448: the decimals are the integer rounding of `e·10ᵈ`, scaled back
-    case r: RoundTo => lim(r.lowered, pt, depth)
+    // F_0460: a Double 10ᵈ past -308 decimals is 0, and the lowered form would divide by it
+    case r: RoundTo => if r.scaleUnderflows(env) then None else lim(r.lowered, pt, depth)
     case f @ (_: Floor | _: Ceil | _: Round | _: RoundBy) =>
       val u = f.children.head
       // the size of the terms that form the argument at the point, for the rounding of its limit (F_0342)

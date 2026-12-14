@@ -147,6 +147,48 @@ class RoundingModesTest extends AnyFlatSpec:
     assert(latex.ToLatex(parse("round(x, 2, zero)")) == "\\mathrm{round}_{\\mathrm{zero}}\\left(x, 2.0\\right)")
   }
 
+  // F_0460: the edges the 2026-12-13 audit found
+
+  "the decimals" should "answer the Double nearest the rounded decimal, never one ulp off" in {
+    val rng = new scala.util.Random(460)
+    val misses = (1 to 400).flatMap { _ =>
+      val x = 100 + rng.nextDouble() * 900
+      val n = 15 + rng.nextInt(2)
+      val p = BigInt(10).pow(n)
+      val d = Rounding.roundToD(x, n, RoundMode.Away).getOrElse(fail(s"no answer for $x, $n"))
+      val q = _Rational.fromDouble(x).getOrElse(fail("x"))
+      val m = Rounding.roundOf(_Rational.of(q.num * p, q.den).getOrElse(fail("scaled")), RoundMode.Away)
+      // |y - m/p| as a fraction, compared by cross-multiplication: exact on both platforms
+      def gap(y: Double): (BigInt, BigInt) =
+        val r = _Rational.fromDouble(y).getOrElse(fail("y"))
+        ((r.num * p - m * r.den).abs, r.den * p)
+      def within(a: (BigInt, BigInt), b: (BigInt, BigInt)) = a._1 * b._2 <= b._1 * a._2
+      Option.unless(within(gap(d), gap(math.nextUp(d))) && within(gap(d), gap(math.nextDown(d))))((x, n, d))
+    }
+    assert(misses.isEmpty, s"${misses.size} of 400 one ulp off, e.g. ${misses.take(3)}")
+  }
+
+  they should "read an exact number of decimals past Double exactly" in {
+    // exact: 10^400 is a whole number; 10.0^400 in Double is infinite, and declined as not whole
+    assert(exact("round(7, 10^400)") == Right(rat(7)))
+    assert(exact("round(1/3, 10^400)").isLeft)
+  }
+
+  they should "never answer a wrong limit, derivative or integral when 10^n leaves Double" in {
+    assert(value("limit(round(x, 400), x, 1.2)") == Right(_Number(1.2)))
+    // 10.0^-400 is 0, so the lowered form is 0/0: the limit is round's own, 0 at every finite Double
+    assert(value("limit(round(x, -400), x, 1.2)") == Right(_Number(0.0)))
+    for n <- Seq(400, -400) do
+      assert(parse(s"derive(round(x, $n), x)").eval(plain.withBinding("x", _Number(1.2))) == Right(_Number(0.0)), n)
+    assert(math.abs(num("integral(round(x, 400), x, 0, 1)") - 0.5) <= 1e-12)
+    assert(num("integral(round(x, -400), x, 0, 1)") == 0.0)
+  }
+
+  "the printed form" should "print the default mode built through the API as round itself" in {
+    val e = RoundBy(_Variable("x"), RoundMode.Away)
+    assert(parse(e.toString).toString == e.toString, e.toString)
+  }
+
   "sample" should "agree with the tree, through the compiled closure" in {
     val e   = parse("round(x, even) + round(x, zero) + round(x, 1, down)")
     val pts = sample(e, _Variable("x"), -2.5, 2.5, 3, plain)
