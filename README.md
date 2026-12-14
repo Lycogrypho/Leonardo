@@ -77,7 +77,7 @@ This simple rule is the spine of the library: nothing throws when an answer is n
 
 - [Complex numbers](https://en.wikipedia.org/wiki/Complex_number) throughout: `i` is the [imaginary unit](https://en.wikipedia.org/wiki/Imaginary_unit), and a fractional power or the logarithm of a negative number is its [principal value](https://en.wikipedia.org/wiki/Principal_value) (`(-4)^0.5` is `2.0i`).
 - Integers that remember their base: `0xFF`, `0b1011`, `0o17`, `tobase(n, b)` for any [radix](https://en.wikipedia.org/wiki/Radix) from 2 to 36, and [balanced ternary](https://en.wikipedia.org/wiki/Balanced_ternary); `A := 0xFF` still prints `0xFF` after a save and reload, while `A + 1` is the plain number `256.0`.
-- Integer parts and the remainder, `floor`, `ceil`, `round` and `mod`, exact on exact input.
+- Integer parts and the remainder, `floor`, `ceil`, `round` and `mod`, exact on exact input; `round` takes a tie mode (`away`, `even`, `up`, `down`) or truncates (`zero`), and rounds to a number of decimals (`round(0.125, 2, even)` is `0.12`).
 
 </details>
 </li>
@@ -240,7 +240,7 @@ More: [Equations](https://lycogrypho.github.io/Leonardo/equations.html).
 <details>
 <summary><i>Logic</i></summary>
 
-[Boolean](https://en.wikipedia.org/wiki/Boolean_algebra), [three-valued](https://en.wikipedia.org/wiki/Three-valued_logic) Kleene, symmetric ternary and [fuzzy logic](https://en.wikipedia.org/wiki/Fuzzy_logic) share one rule table: the classical truth tables emerge as a special case of the more general ones. Also simplification, `cnf`/`dnf`, the minimal forms `mindnf`/`mincnf`, `equivalent(f, g)` over every assignment, truth tables, membership curves, hedges and defuzzification; in a program, a Mamdani or Sugeno fuzzy controller stepped on numbers.
+[Boolean](https://en.wikipedia.org/wiki/Boolean_algebra), [three-valued](https://en.wikipedia.org/wiki/Three-valued_logic) Kleene, symmetric ternary and [fuzzy logic](https://en.wikipedia.org/wiki/Fuzzy_logic) share one rule table: the classical truth tables emerge as a special case of the more general ones. Also simplification, `cnf`/`dnf`, the minimal forms `mindnf`/`mincnf`, `equivalent(f, g)` over every assignment, truth tables, membership curves, hedges and defuzzification; at the prompt, a Mamdani or Sugeno fuzzy inference system written with `fis(...)` and stepped with `evalfis(...)`; in a program, the same controller, and interval type-2 controllers type-reduced by Karnik–Mendel.
 
 More: [Logic](https://lycogrypho.github.io/Leonardo/logic.html).
 </details>
@@ -272,7 +272,7 @@ More: [Logic](https://lycogrypho.github.io/Leonardo/logic.html).
 - `lp`, exact [linear programming](https://en.wikipedia.org/wiki/Linear_programming) over the rationals
 - `nlp`, constrained nonlinear programming by [SQP](https://en.wikipedia.org/wiki/Sequential_quadratic_programming) or an [augmented Lagrangian](https://en.wikipedia.org/wiki/Augmented_Lagrangian_method), answering a certified KKT point
 - `nsolve`, a root of a square nonlinear system by [Powell's dogleg](https://en.wikipedia.org/wiki/Powell%27s_dog_leg_method) trust region, certified equation by equation against its own terms
-- in the library, [Bayesian optimisation](https://en.wikipedia.org/wiki/Bayesian_optimization) over a [Gaussian-process](https://en.wikipedia.org/wiki/Gaussian_process) surrogate for an expensive black-box objective, its answer uncertified by type.
+- in the library, [Bayesian optimisation](https://en.wikipedia.org/wiki/Bayesian_optimization) over a [Gaussian-process](https://en.wikipedia.org/wiki/Gaussian_process) surrogate for an expensive black-box objective, and [ANFIS](https://en.wikipedia.org/wiki/Adaptive_neuro_fuzzy_inference_system), a first-order Sugeno fuzzy controller learnt from samples; both answers uncertified by type.
 
 More: [Optimization](https://lycogrypho.github.io/Leonardo/optimization.html).
 </details>
