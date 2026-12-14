@@ -479,9 +479,14 @@ private def alsConstrained(cols: Vector[Vector[Double]], bVec: Vector[Double], q
     sigma <- Dense.householderR(ap).svd(env.limits).orElse(ap.svd(env.limits)).map(_._2)
     w0    <- project(Vector.tabulate(k)(i => start(i) / s(i)))
   yield (2.0 * sigma.max * sigma.max, w0)).flatMap { (lip, w0) =>
-    // each step: two products with the k-column matrix, a projection; a check every ten steps costs as much
-    val perStep = 4.0 * rows * k + blocks.map((_, n) => 2.0 * _MatrixValue.svdWork(n, n)).sum
-    val steps   = (budget / perStep).toLong
+    // each step: two products with the k-column matrix, a projection; a check, every tenth step and once at the
+    // end: a gradient and each block's decomposition; the set-up: the Householder R and its SVD, the start's
+    // projection and objective, the gradient at zero.  All charged to the budget (F_0458).
+    val blockWork = blocks.map((_, n) => 2.0 * _MatrixValue.svdWork(n, n)).sum
+    val perStep   = 4.0 * rows * k + blockWork
+    val perCheck  = 4.0 * rows * k + blockWork
+    val setUp     = 2.0 * rows * k * k + _MatrixValue.svdWork(k, k) + 8.0 * rows * k + blockWork
+    val steps     = math.max(0.0, (budget - setUp - perCheck) / (perStep + perCheck / 10.0)).toLong
     var w    = w0
     var prev = w0
     var t    = 1.0
@@ -507,5 +512,7 @@ private def alsConstrained(cols: Vector[Vector[Double]], bVec: Vector[Double], q
             w = next
             fw = fn
       n += 1
+    // the last iterate is checked too, rather than declined unseen when the steps run out (F_0458)
+    if answer.isEmpty && !failed && certified(w).contains(true) then answer = Some(w)
     answer.map(wv => Vector.tabulate(k)(i => wv(i) * s(i)))
   }

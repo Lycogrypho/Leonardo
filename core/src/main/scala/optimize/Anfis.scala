@@ -297,26 +297,33 @@ private final class AnfisHybrid(inputs: Vector[LinguisticVariable], terms: Vecto
       case Right(start)  =>
         val k = m0.length
 
-        @tailrec
-        def search(state: State, step: Double, work: Long): Either[(State, Double, Long), (State, Long, AnfisStop)] =
+        // One epoch's descent: the gradient once, charged once by the caller, then the step halved until the error
+        // falls (F_0458: the gradient was recomputed on every halving and charged once).
+        def descend(state: State, step: Double, work: Long): Either[(State, Double, Long), (State, Long, AnfisStop)] =
           if work + evaluation > limit then Right((state, work, AnfisStop.BudgetSpent))
           else
             val g = gradient(state)
             val norm = math.sqrt(g.map(d => d * d).sum)
             if !(norm > 0.0 && norm.isFinite) then Right((state, work, AnfisStop.Converged))
-            else
-              val m = Array.tabulate(k)(t => state.m(t) - step * g(t) / norm * width(t))
-              val logs = Array.tabulate(k)(t => state.logs(t) - step * g(k + t) / norm)
-              evaluate(m, logs) match
-                case Right(next) if next.sse < state.sse => Left((next, step, work + evaluation))
-                case _ if step / 2 < floor               => Right((state, work + evaluation, AnfisStop.Converged))
-                case _                                   => search(state, step / 2, work + evaluation)
+            else search(state, g, norm, step, work)
+
+        @tailrec
+        def search(state: State, g: Array[Double], norm: Double, step: Double, work: Long)
+            : Either[(State, Double, Long), (State, Long, AnfisStop)] =
+          if work + evaluation > limit then Right((state, work, AnfisStop.BudgetSpent))
+          else
+            val m = Array.tabulate(k)(t => state.m(t) - step * g(t) / norm * width(t))
+            val logs = Array.tabulate(k)(t => state.logs(t) - step * g(k + t) / norm)
+            evaluate(m, logs) match
+              case Right(next) if next.sse < state.sse => Left((next, step, work + evaluation))
+              case _ if step / 2 < floor               => Right((state, work + evaluation, AnfisStop.Converged))
+              case _                                   => search(state, g, norm, step / 2, work + evaluation)
 
         @tailrec
         def epochs(state: State, step: Double, epoch: Int, work: Long, best: (State, Double, Int))
             : (State, Int, Int, AnfisStop) =
           if epoch == settings.epochs then (best._1, epoch, best._3, AnfisStop.EpochsDone)
-          else search(state, step, work + gradientCost) match
+          else descend(state, step, work + gradientCost) match
             case Right((_, _, stop)) => (best._1, epoch, best._3, stop)
             case Left((next, used, spent)) =>
               val v = validationError(next)

@@ -114,8 +114,11 @@ case class _DefIntegral(e: _Expression, v: _Variable, low_limit: _Expression, up
       // An infinite limit (F_0288): the antiderivative's limits, or nothing — no numeric half-line.
       case (Right(lo @ _Number(a)), Right(hi @ _Number(b))) if !a.isNaN && !b.isNaN && (a.isInfinite || b.isInfinite) =>
         if a == b then Left(this)
+        // the antiderivative, the domain analysis and the limits: one setup, charged (F_0458)
         else QuadratureWork.within(
-          improperExact(lo, hi, a, b, env).orElse(byAntiderivative(lo, hi, a, b, env).map(Right(_)))).getOrElse(Left(this))
+          Option.when(QuadratureWork.spend(QuadratureWork.SetupCost, env.limits(Limit.MaxQuadratureEvaluations)))(
+            improperExact(lo, hi, a, b, env).orElse(byAntiderivative(lo, hi, a, b, env).map(Right(_)))).flatten
+        ).getOrElse(Left(this))
       case (Right(lo @ _Number(a)), Right(hi @ _Number(b))) if a.isFinite && b.isFinite =>
         // an empty interval only when the bounds are equal, exactly where both are exact (F_0365):
         // `4` and `4 + 1/10^20` are one `Double`, and the integral over them answered `0`
@@ -152,12 +155,17 @@ case class _DefIntegral(e: _Expression, v: _Variable, low_limit: _Expression, up
           case Left(x) if (x eq this) && lo.freeVars.isEmpty && hi.freeVars.isEmpty &&
                           (containsConstant(lo) || containsConstant(hi)) =>
             val (fl, fh) = (foldConstants(lo, env), foldConstants(hi, env))
-            val exactly = (fl.eval(env), fh.eval(env)) match
-              case (Right(_Number(a)), Right(_Number(b))) if a.isFinite && b.isFinite =>
-                closedConstantDifference(lo, hi, a, b, env, always = true)
-              // F_0455: one limit infinite, the other a closed constant kept as written
-              case (Right(_Number(a)), Right(_Number(b))) => improperExact(lo, hi, a, b, env)
-              case _ => None
+            // one setup, charged in the shared budget as the numeric limits' paths are (F_0458): run per outer
+            // sample inside a nested integral
+            val exactly = QuadratureWork.within(
+              Option.when(QuadratureWork.spend(QuadratureWork.SetupCost, env.limits(Limit.MaxQuadratureEvaluations)))(
+                (fl.eval(env), fh.eval(env)) match
+                  case (Right(_Number(a)), Right(_Number(b))) if a.isFinite && b.isFinite =>
+                    closedConstantDifference(lo, hi, a, b, env, always = true)
+                  // F_0455: one limit infinite, the other a closed constant kept as written
+                  case (Right(_Number(a)), Right(_Number(b))) => improperExact(lo, hi, a, b, env)
+                  case _ => None
+              ).flatten)
             exactly.getOrElse(_DefIntegral(e, v, fl, fh).eval(env) match
               case Right(r) => Right(r)
               case Left(_)  => Left(this))

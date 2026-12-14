@@ -65,6 +65,12 @@ held-out fraction kept.  The answer, an `AnfisFit`, is uncertified by its type. 
 jumps, staircase integrals and LaTeX follow.  The mode words are read only in that slot and are not reserved.
 New in the library: `RoundMode`, `RoundBy`, `RoundTo`, and `Requirement.NotNonZeroInteger`.
 
+**Fixed: work budgets charged less than the work done.**  An improper integral, and a definite integral at
+named-constant limits, charge their setup (the antiderivative, the domain analysis, the limits) to the shared
+quadrature budget, so a nested one is held to it; an ANFIS fit computes each epoch's gradient once instead of on
+every step halving; the positive-semidefinite ALS fit charges its set-up and its checks, and checks its last iterate
+before declining.
+
 **Fixed: fuzzy systems.**  A rule nested thousands of brackets or `not`s deep is a parse error instead of a stack
 overflow that ended the session; an interval type-2 controller charges its nesting check to the fuzzy budget before
 running it, so a very fine output grid is refused at once; a Sugeno rule whose conclusion is not finite at the input
