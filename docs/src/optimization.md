@@ -569,11 +569,13 @@ hybrid rule:
   - solves the rules' linear consequents by least squares, with QR and never the normal equations;
   - moves the Gaussians' means and spreads one normalised gradient step of the squared error. A mean moves in
     widths of its universe and a spread in log units, so a spread stays positive and the same settings behave
-    the same in any units.
+    the same in any units. The least squares also reads each input in its universe's width, and the gradient never
+    squares a spread, so inputs measured around `1e-170` or `1e170` fit as well as around 1.
 - **Step length:** a step that does not lower the training error is halved, and one that does is tried 10 %
   longer next time.
-- **Held-out samples:** the last `validation` fraction of the samples is held out, and the epoch with the
-  least error on it is kept.
+- **Held-out samples:** the last `validation` fraction of the samples is held out, rounded down (`0.29` of 100
+  samples is 29, although `100 · 0.29` is `28.999…` in `Double`). The epoch with the least error on them is
+  kept, the later one on a tie, so the last when no held-out sample fires a rule.
 
 The answer is an `AnfisFit`: the controller (under the product t-norm), its root-mean-square error on the
 training and the held-out samples, the epochs made, the one kept, and why it stopped (`EpochsDone`,

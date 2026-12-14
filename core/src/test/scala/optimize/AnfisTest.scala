@@ -112,3 +112,40 @@ class AnfisTest extends AnyFlatSpec:
     info(f"${f.epochs} epochs, stopped ${f.stop}, $seconds%.2f s")
     assert(f.trainingError.isFinite && seconds < 30)
   }
+
+  // F_0459: the edges the 2026-12-13 audit found
+
+  private val start = variable("x", 0, 10, ("low", 3.5, 1.2), ("high", 6.0, 3.5))
+
+  it should "learn the same in units whose spread squared leaves Double" in {
+    val a = fit(start, AnfisSettings(15, 0.05, 0.0)).fold(w => fail(w.message), identity)
+    for k <- List(1e-170, 1e170) do
+      val scaled = variable("x", 0, 10 * k, ("low", 3.5 * k, 1.2 * k), ("high", 6.0 * k, 3.5 * k))
+      val b = anfis(Vector(scaled), out, two, xs.map(_.map(_ * k)), ys, AnfisSettings(15, 0.05, 0.0), env)
+        .fold(w => fail(s"$k: ${w.message}"), identity)
+      assert(math.abs(a.trainingError - b.trainingError) <= 1e-6 * (1 + a.trainingError), (k, a, b))
+      assert(a.epochs == b.epochs && b.stop == a.stop, (k, a, b))
+  }
+
+  it should "end a step as long as Double allows without spending the budget on it" in {
+    val f = fit(start, AnfisSettings(30, 1e308, 0.0)).fold(w => fail(w.message), identity)
+    assert(f.stop != AnfisStop.BudgetSpent && f.trainingError.isFinite, f)
+  }
+
+  it should "hold out the fraction written, not one sample fewer to rounding" in {
+    // 100 · 0.29 is 28.999... in Double: 29 samples held out, not 28
+    val more = Vector.tabulate(100)(i => Vector(i / 10.0))
+    val noisy = more.map(x => trueController.step(x).fold(f => fail(f.message), _.head) + math.sin(7 * x(0)))
+    val f = anfis(Vector(start), out, two, more, noisy, AnfisSettings(3, 0.05, 0.29), env).fold(w => fail(w.message), identity)
+    def rmse(from: Int, until: Int) = math.sqrt((from until until).map { s =>
+      val e = f.controller.step(more(s)).fold(w => fail(w.message), _.head) - noisy(s); e * e }.sum / (until - from))
+    assert(f.trainingError == rmse(0, 71), (f.trainingError, rmse(0, 71), rmse(0, 72)))
+    assert(f.validationError.contains(rmse(71, 100)))
+  }
+
+  it should "keep the last pass when no held-out sample fires a rule" in {
+    val far = xs ++ Vector.fill(20)(Vector(1000.0))
+    val f = anfis(Vector(start), out, two, far, ys ++ Vector.fill(20)(0.0), AnfisSettings(5, 0.05, 0.2), env)
+      .fold(w => fail(w.message), identity)
+    assert(f.validationError.contains(Double.PositiveInfinity) && f.epochs > 0 && f.kept == f.epochs, f)
+  }

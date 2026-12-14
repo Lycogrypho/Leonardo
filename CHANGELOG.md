@@ -55,7 +55,8 @@ closes it answers as the type-1 controller does.
 
 **Library-only: ANFIS.**  `anfis` learns a first-order Sugeno fuzzy controller from samples by the hybrid rule:
 least squares for the consequents, a gradient step for the Gaussian premises, the epoch with the least error on a
-held-out fraction kept.  The answer, an `AnfisFit`, is uncertified by its type.  A new budget,
+held-out fraction kept (the later on a tie).  It fits the same in any units of the inputs, `1e-170` to `1e170`.
+The answer, an `AnfisFit`, is uncertified by its type.  A new budget,
 `Limit.MaxAnfisWork`, holds a fit.
 
 **Rounding modes and decimals.**  `round(x, mode)` breaks a tie `away` from zero (still the default), to the

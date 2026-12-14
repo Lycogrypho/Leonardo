@@ -73,8 +73,9 @@ enum AnfisFailure:
  *  @param trainingError   the controller's root-mean-square error on the training samples
  *  @param validationError the same on the held-out samples (infinite when one fires no rule), or `None` with none
  *  @param epochs          the passes made
- *  @param kept            the pass whose parameters were kept: the least validation error, else the last (0 is the
- *                         initial system with its fitted consequents)
+ *  @param kept            the pass whose parameters were kept: the least validation error, the later pass on a tie
+ *                         (so the last when no held-out sample fires a rule), else the last (0 is the initial
+ *                         system with its fitted consequents)
  *  @param stop            why the passes stopped
  */
 final case class AnfisFit(controller: FuzzyController, trainingError: Double, validationError: Option[Double],
@@ -156,13 +157,20 @@ def anfis(inputs: Vector[LinguisticVariable], output: LinguisticVariable, antece
     fit    <- AnfisHybrid(inputs, terms.map((i, _, t) => (i, t)), leafed, xs, ys, settings, limit, floor).run()
     controller <- build(fittedInputs(inputs, fit.means, fit.logSpreads), fit.coefficients).left.map(Structure(_))
   yield
-    val held = (xs.size * settings.validation).toInt
+    val held = anfisHeldOut(xs.size, settings.validation)
     def rmse(from: Int, until: Int): Double =
       val squares = (from until until).map(s => controller.step(xs(s)).fold(_ => Double.PositiveInfinity, _.head))
         .zip(ys.slice(from, until)).map((f, y) => (f - y) * (f - y))
       math.sqrt(squares.sum / (until - from))
     AnfisFit(controller, rmse(0, xs.size - held), Option.when(held > 0)(rmse(xs.size - held, xs.size)), fit.epochs,
       fit.kept, fit.stop)
+
+
+/** The samples held out of `size` (F_0459): `size·fraction` rounded down, unless it is a whole `h` with `h/size`
+ *  exactly the `fraction` given, which `Double` can hold a hair below it (`100·0.29` is `28.999…`, meant `29`). */
+private def anfisHeldOut(size: Int, fraction: Double): Int =
+  val whole = math.rint(size * fraction)
+  if whole / size == fraction then whole.toInt else (size * fraction).toInt
 
 
 /** The inputs with each term's Gaussian replaced by the fitted one, the terms in the flattened order. */
@@ -192,9 +200,11 @@ private final class AnfisHybrid(inputs: Vector[LinguisticVariable], terms: Vecto
   private val n        = inputs.size
   private val rules    = leafed.size
   private val p        = rules * (n + 1)
-  private val held     = (xs.size * settings.validation).toInt
+  private val held     = anfisHeldOut(xs.size, settings.validation)
   private val training = xs.size - held
   private val width    = terms.map((i, _) => inputs(i).hi - inputs(i).lo).toArray
+  // each input's universe width: the least squares reads an input in it, so its columns are unit-free (F_0459)
+  private val unit     = inputs.map(v => v.hi - v.lo).toArray
   private val inputOf  = terms.map(_._1).toArray
   // each rule's leaves as term indices
   private val leaves: Vector[Array[Int]] = leafed.map(_.map { (v, t) =>
@@ -231,18 +241,20 @@ private final class AnfisHybrid(inputs: Vector[LinguisticVariable], terms: Vecto
           val w = firings(s)
           val total = w.sum
           for r <- 0 until rules; j <- 0 to n do
-            design(s * p + r * (n + 1) + j) = w(r) / total * (if j < n then xs(s)(j) else 1.0)
+            design(s * p + r * (n + 1) + j) = w(r) / total * (if j < n then xs(s)(j) / unit(j) else 1.0)
         leastSquares(_MatrixValue(training, p, design), _MatrixValue(training, 1, ys.take(training).toArray)) match
           case None => Left(None)
           case Some(solution) =>
             val c = solution.toVector.toArray
+            for r <- 0 until rules; j <- 0 until n do c(r * (n + 1) + j) /= unit(j)
             val sse = (0 until training).map { s =>
               val e = predict(firings(s), firings(s).sum, c, xs(s)) - ys(s)
               e * e
             }.sum
             if sse.isFinite then Right(State(m, logs, c, sse)) else Left(None)
 
-  /** The squared error's gradient in the scaled coordinates: a mean in widths, a spread's log. */
+  /** The squared error's gradient in the scaled coordinates: a mean in widths, a spread's log.  Each term is taken
+   *  through `u = (x − m)/σ` and `width/σ`, never `σ²`, which leaves `Double` in extreme units (F_0459). */
   private def gradient(state: State): Array[Double] =
     val k = state.m.length
     val g = new Array[Double](2 * k)
@@ -262,10 +274,10 @@ private final class AnfisHybrid(inputs: Vector[LinguisticVariable], terms: Vecto
           val t = ls(j)
           val others = ls.indices.filter(_ != j).foldLeft(1.0)((acc, i) => acc * mu(ls(i)))
           val spread = math.exp(state.logs(t))
-          val d = x(inputOf(t)) - state.m(t)
+          val u = (x(inputOf(t)) - state.m(t)) / spread
           val common = c * others * mu(t)
-          g(t)     += common * d / (spread * spread) * width(t)
-          g(k + t) += common * d * d / (spread * spread)
+          g(t)     += common * u * (width(t) / spread)
+          g(k + t) += common * u * u
     g
 
   private def validationError(state: State): Double =
@@ -327,7 +339,9 @@ private final class AnfisHybrid(inputs: Vector[LinguisticVariable], terms: Vecto
             case Right((_, _, stop)) => (best._1, epoch, best._3, stop)
             case Left((next, used, spent)) =>
               val v = validationError(next)
-              val kept = if held == 0 || v < best._2 then (next, v, epoch + 1) else best
+              // a tie goes to the later pass, whose training error is lower: with every held-out sample firing no
+              // rule, every pass ties at infinity and the last is kept, as `kept` says (F_0459)
+              val kept = if held == 0 || v <= best._2 then (next, v, epoch + 1) else best
               // Jang's rule: a step that was accepted is tried 10 % longer next, so halving is not for ever
               epochs(next, used * 1.1, epoch + 1, spent + scoring, kept)
 
