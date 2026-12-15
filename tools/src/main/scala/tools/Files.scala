@@ -20,7 +20,7 @@ object Files:
    *  `.js` or a `.woff2` is not ours to judge, and walking them would cost a fast guard the
    *  one thing it has.
    */
-  val TextExtensions: Set[String] = Set(".scala", ".md", ".txt", ".puml", ".sbt")
+  val TextExtensions: Set[String] = Set(".scala", ".md", ".txt", ".puml", ".sbt", ".leo")
 
   /** Everything the encoding guards cover, written **once** (issue F_0028).
    *
@@ -55,6 +55,9 @@ object Files:
     // first. `LICENSE` is deliberately absent: it is a verbatim Apache-2.0 text nobody here may
     // edit, so a finding in it could only ever be a stuck build.
     "docs", "README.md", "CHANGELOG.md", "NOTICE",
+    // The application example scripts shipped with the project (F_0466), REPL text a reader
+    // copies from: hence `.leo` among the extensions above.
+    "examples",
     // Gitignored, so absent from every CI checkout and scanned on a LOCAL run only. Listed
     // anyway because this is where most of the project's prose is actually written, and a local
     // run is therefore the only place damage in them could ever be caught.

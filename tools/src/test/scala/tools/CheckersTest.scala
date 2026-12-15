@@ -328,6 +328,13 @@ class CheckersTest extends AnyFlatSpec:
       assert(Files.walk(path, Files.TextExtensions).nonEmpty, s"$name should be readable")
   }
 
+  it should "include the shipped example scripts (F_0466)" in
+  {
+    val path = Paths.get("examples")
+    assert(Files.GuardedRoots.contains(path), "examples must be guarded")
+    assert(Files.walk(path, Files.TextExtensions).exists(_.toString.endsWith(".leo")), "examples should hold .leo scripts")
+  }
+
   it should "tolerate a root that this checkout does not have" in
   {
     // ToDo.md, Done.md and DesignNotes.md are untracked and absent from every CI checkout, so

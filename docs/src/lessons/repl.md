@@ -9,7 +9,7 @@ has_children: true
 # Lessons: at the prompt
 <div style="clear:both"></div>
 
-Ten short lessons on using Leonardo as a **calculator you talk to** — no Scala, no build, no
+Eleven short lessons on using Leonardo as a **calculator you talk to** — no Scala, no build, no
 installation. Everything here runs in the
 [browser REPL](https://lycogrypho.github.io/Leonardo/app/): open it in another tab and type
 along.
@@ -33,6 +33,7 @@ If you would rather call Leonardo from your own Scala code, the other branch is
 | **[R8](r8.md)** | Exact arithmetic | Fractions instead of decimals; the two precisions |
 | **[R9](r9.md)** | Your session | Saving, loading, sharing, and the settings worth knowing |
 | **[R10](r10.md)** | The terminal REPL | The same language offline, and the three differences |
+| **[R11](r11.md)** | An application script: finance | Loading a shipped script of functions for one field |
 
 ## What this branch assumes
 

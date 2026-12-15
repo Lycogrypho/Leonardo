@@ -111,7 +111,10 @@ pages carry the worked examples: [Expressions](expressions.md), [Calculus](calcu
   reporting any point with no finite value. Every answer that needs a caveat carries it as an
   appended note — a domain violation, a working-precision equality, a decline reason, a partial
   root list, an offer to `rationalize` — while the answer itself stays exactly what evaluation
-  gives.
+  gives. **Application scripts** ship in the project's `examples/` folder: `:load
+  examples/finance.leo` defines time-value-of-money functions (`fv`, `pv`, `annuity`, `pmt`,
+  `effective`, `continuous`, `npv`, `irr`) as ordinary user functions, walked through in
+  [R11](lessons/r11.md).
 
 - **Complex Numbers**: The imaginary unit `i` is a built-in constant (`2 + 3i`, `3i`), sitting alongside `pi` and `e`. [Complex](https://en.wikipedia.org/wiki/Complex_number) arithmetic is a full field — `i*i = -1`, `(2 + 3i)*(1 - i) = 5 + i`, division and powers included — implemented as a `_Complex(re, im)` value that collapses back to a plain real whenever the imaginary part vanishes, so real math is untouched. The elementary functions `exp`, `ln`, `log`, `sin`, `cos`, `tan` accept complex arguments (`exp(i*pi) = -1`, [Euler's identity](https://en.wikipedia.org/wiki/Euler%27s_identity)), and complex closure means roots and logarithms of negatives return their [principal values](https://en.wikipedia.org/wiki/Principal_value): `(-2)^0.5 = i√2`, `ln(-1) = iπ`, `(-8)^(1/3)` is the principal complex cube root. Values display as `(a + bi)` (or `bi` / `i` when purely imaginary) and round-trip through the parser; a floating-point residual imaginary part rounds away at display, so `exp(i*pi)` prints `-1.0`. Genuinely undefined forms (`ln(0)`, `0^-1`, division by zero) still stay symbolic.
 

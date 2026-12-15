@@ -28,6 +28,11 @@ the form `## <version>` or `## <version> - <date>` so the extractor finds it.
 *Gathered for the next release; set its version and date before tagging.  Its number is decided at
 release time from MiMa's report.*
 
+**An application script: finance.**  The project's new `examples/` folder holds REPL scripts for one field each.
+`:load examples/finance.leo` defines `fv`, `pv`, `annuity`, `pmt`, `effective`, `continuous`, `npv` and `irr` as
+user functions, so `pmt(10000, 0.05, 10)` is the payment on a loan and `irr([[-100, 60, 60]])` the rate that zeroes
+a row of cash flows.  The new lesson R11 walks through it.  The scripts are examples, not part of any artefact.
+
 **Exact improper integrals from a closed constant.**  Under `exact on`, an integral with one infinite limit takes
 the limit of the antiderivative there exactly and keeps the other limit as written: `integral(1/x^2, x, pi, inf)`
 is `1/pi`, where it answered a decimal reading.
