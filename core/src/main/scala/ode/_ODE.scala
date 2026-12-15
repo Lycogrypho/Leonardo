@@ -72,15 +72,28 @@ case class _ODE(rhs: _Expression, depVar: _Variable, indepVar: _Variable,
         case _ => Left(OdeFailure.InvalidInput("t0 and the target must be numbers"))
     }
 
-  /** The scalar tiers: the closed forms, then RK4. */
+  /** The scalar tiers: the closed forms, then RK4.
+   *
+   *  A closed form whose evaluation overflowed is not an answer (F_0472, Leonardo_Training/L_0126): a stiff
+   *  `y' = −1000·(y − cos t)` has the integrating factor `exp(1000·t)`, which cancels in the mathematics but
+   *  not in `Double`, and the node answered `(…exp(1000.0)…) / inf`.  An expression holding an infinite or
+   *  NaN number, or a NaN value, falls to the numeric tier, which answers or declines. */
   private def evalScalar(env: Environment): Either[_Expression, _Value] =
-    solveODESymbolic(rhs, depVar, indepVar, t0, y0, target, env) match
-      case Some(sol) => sol.eval(env)     // numeric when it folds, symbolic closed form otherwise
-      case None =>
-        // The numeric tier needs numbers: a named constant is read at the working precision (F_0289).
-        (evalNumeric(t0, env), evalNumeric(y0, env), evalNumeric(target, env)) match
-          case (Right(_Number(a)), Right(_Number(y)), Right(_Number(b))) =>
-            solveODE(rhs, depVar, indepVar, a, y, b, env) match
-              case Some(result) => Right(_Number(result))
-              case None         => Left(this)
-          case _ => Left(this)
+    def overflowed(x: _Expression): Boolean = x match
+      case _Number(d) => d.isNaN || d.isInfinite
+      case other      => other.children.exists(overflowed)
+    val closed = solveODESymbolic(rhs, depVar, indepVar, t0, y0, target, env).map(_.eval(env)) // numeric when it folds
+    closed match
+      case Some(Left(x)) if overflowed(x)           => numerically(env)
+      case Some(Right(_Number(d))) if d.isNaN       => numerically(env)
+      case Some(r)                                  => r
+      case None                                     => numerically(env)
+
+  /** The numeric tier (RK4), which needs numbers: a named constant is read at the working precision (F_0289). */
+  private def numerically(env: Environment): Either[_Expression, _Value] =
+    (evalNumeric(t0, env), evalNumeric(y0, env), evalNumeric(target, env)) match
+      case (Right(_Number(a)), Right(_Number(y)), Right(_Number(b))) =>
+        solveODE(rhs, depVar, indepVar, a, y, b, env) match
+          case Some(result) => Right(_Number(result))
+          case None         => Left(this)
+      case _ => Left(this)

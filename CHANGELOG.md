@@ -28,6 +28,10 @@ the form `## <version>` or `## <version> - <date>` so the extractor finds it.
 *Gathered for the next release; set its version and date before tagging.  Its number is decided at
 release time from MiMa's report.*
 
+**A stiff `ode` answers its value.**  `ode(-1000*(y - cos(t)), y, t, 0, 1, 1)` answered an expression holding
+`exp(1000.0)` and `inf`: the closed form's integrating factor overflows a `Double`.  A closed form that overflows now
+gives way to the numeric solver, which answers `0.54114`.
+
 **An interval contains the decimals typed.**  An interval literal's end that is not exactly a `Double` is rounded
 outward: `[2.95, 3.05]` stored the nearest `Double`s, one above `2.95` and one below `3.05`, so it excluded both; it
 now contains them, and displays `[2.94999, 3.05001]`.  `:save` writes an interval's ends exactly, so a reload
