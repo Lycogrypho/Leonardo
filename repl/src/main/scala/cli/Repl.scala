@@ -406,7 +406,9 @@ final class Session:
     // F_0008: the endpoints in full, never the outward-rounded display -- a reload must give
     // back the same bounds, not wider ones. An exact interval is grouped under `exact on`
     // (`_Rational.containsExact` sees inside it), so `[1/3, 1/2]` reloads exact.
-    case i: _Interval => s"[${serializeValue(i.lo)}, ${serializeValue(i.hi)}]"
+    // F_0475: a `Double` end as the exact decimal it is, since a literal end is read outward and the shortest
+    // spelling of a `Double` is not that `Double` exactly, so a reload would widen it by an ulp each time.
+    case i: _Interval => s"[${intervalEnd(i.lo)}, ${intervalEnd(i.hi)}]"
     // _Number.render, not d.toString: a bare Double renders the JavaScript way under Scala.js
     // ("3" for "3.0"), and this is the `:save` path -- so a session saved in a browser would
     // not be byte-identical to the same session saved on the JVM (issue F_0003).
@@ -418,6 +420,13 @@ final class Session:
    *  the grammar's own spellings otherwise — `render` gives `Infinity` and `NaN`, which re-parse
    *  as free variables, so a saved `qp` bound of `-inf` reloaded as the name `Infinity`.  NaN is
    *  written as an expression that evaluates to it. */
+  /** An interval's end for a `:save` script (F_0475): a finite `Double` as the exact decimal it denotes, which
+   *  the parser reads back to the same `Double` without rounding it outward again; anything else as
+   *  [[serializeValue]] writes it. */
+  private def intervalEnd(v: _Value): String = v match
+    case n: _Number if n.d.isFinite => _Rational.exactDecimal(n.d).stripTrailingZeros.toString
+    case other                      => serializeValue(other)
+
   private def serializeDouble(d: Double): String =
     if d == Double.PositiveInfinity then "inf"
     else if d == Double.NegativeInfinity then "-inf"
@@ -449,6 +458,12 @@ final class Session:
    */
   private def serialized(e: _Expression): _Expression = e match
     case v: _Value => Session.Rendered(parenthesisedIfNeeded(serializeValue(v)))
+    // F_0475: an interval literal's `Double` ends exactly, as an interval value's are
+    case scalar._IntervalOf(lo, hi) =>
+      def end(x: _Expression): _Expression = x match
+        case n: _Number if n.d.isFinite => Session.Rendered(parenthesisedIfNeeded(intervalEnd(n)))
+        case other                      => serialized(other)
+      scalar._IntervalOf(end(lo), end(hi))
     // Total, exactly as `substituted` is: every `rebuild` in the codebase constructs from
     // `List[_Expression]` directly, with no cast and no index beyond the list it is handed.
     case other     => other.rebuild(other.children.map(serialized))

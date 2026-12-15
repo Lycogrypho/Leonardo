@@ -128,6 +128,7 @@ None of them can be rebound: `pi := 3` is refused.
 | Syntax | Result | Notes |
 |---|---|---|
 | `[lo, hi]` | | A closed interval with **rigorous** bounds (outward rounding); `[a, a]` is the number `a`; `lo > hi` stays as written. In exact mode the endpoints are exact rationals. Displayed outward at the session precision |
+| `[2.95, 3.05]` | `[2.94999, 3.05001]` | A decimal end that is not exactly a `Double` is rounded outward, so the interval contains the values typed |
 | `[1, 2] * [-1, 3]` | `[-2.0, 6.0]` | `+ - * /` and integer/fractional powers |
 | `[-2, 1]^2` | `[0.0, 4.0]` | Even power through zero starts at 0 |
 | `sin([0, pi])` | `[0.0, 1.0]` | Extrema inside are found |

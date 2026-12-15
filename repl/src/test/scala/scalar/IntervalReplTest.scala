@@ -49,3 +49,18 @@ class IntervalReplTest extends AnyFlatSpec:
     assert(t.script == script, s"$script\n---\n${t.script}")
     assert(t.execute("y + 1/6") == "[1/2, 2/3]")
   }
+
+  it should "keep a typed decimal interval's outward ends through :save and :load, never widening again (F_0475)" in {
+    val s = session
+    s.execute("w := [2.95, 3.05]")
+    s.execute("f := [-0.1, 0.1]*z")
+    val script = s.script
+    val t = session
+    t.load(script)
+    assert(t.script == script, s"$script\n---\n${t.script}")
+    val u = session
+    u.load(t.script)
+    assert(u.script == script, s"$script\n---\n${u.script}")
+    // the display rounds outward: the stored lower end lies just below 2.95
+    assert(u.execute("w") == "[2.94999, 3.05001]")
+  }

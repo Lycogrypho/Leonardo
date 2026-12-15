@@ -585,9 +585,42 @@ object Parser extends JavaTokenParsers:
     else Failure("a function name", in)
   }
 
-  /** An interval literal: `[lo, hi]` (F_0008). */
+  /** An interval literal: `[lo, hi]` (F_0008).  An end typed as a decimal literal is read outward (F_0475). */
   lazy val intervalLiteral: Parser[_Expression] =
-    "[" ~> guardedExpr ~ ("," ~> guardedExpr) <~ "]" ^^ { case lo ~ hi => _IntervalOf(lo, hi) }
+    "[" ~> (typedEnd(down = true) | guardedExpr) ~ ("," ~> (typedEnd(down = false) | guardedExpr)) <~ "]" ^^ {
+      case lo ~ hi => _IntervalOf(lo, hi)
+    }
+
+  /** An interval end that is a decimal literal alone, signed or bracketed (`2.95`, `-0.1`, `(-0.1)`), followed by
+   *  the `,` or `]` that closes it.  No lookbehind (`claude/crossbuild-and-web.md`). */
+  private val TypedEnd = """\(?\s*[+-]?(\d+(\.\d*)?|\d*\.\d+)([eE][+-]?\d+)?\s*\)?(?=\s*[,\]])""".r
+
+  /** An interval literal's end read from its text, outward (F_0475, Leonardo_Training/L_0129): the decimal
+   *  written is exact, so where its nearest `Double` lies on the wrong side of it the end steps one ulp
+   *  outward (the lower down, the upper up), and the interval contains the value typed, as the interval
+   *  arithmetic's own results do.  An end that is exactly a `Double` (`1`, `0.5`) is unchanged.  Not in exact
+   *  mode, whose literal is the exact decimal already; a computed end is left to the interval arithmetic.
+   *
+   *  @param down whether this is the lower end
+   *  @return the end as a `_Number`, or a failure that lets [[guardedExpr]] read it */
+  private def typedEnd(down: Boolean): Parser[_Expression] =
+    TypedEnd ^? ({ case s if exactPrecision.get().isEmpty && outwardEnd(s, down).isDefined => outwardEnd(s, down).get },
+                 _ => "not a decimal interval end")
+
+  /** The `Double` at or outside the decimal `text` on `down`'s side, or `None` when `text` is not one finite
+   *  decimal (an unbalanced bracket, an overflow). */
+  private def outwardEnd(text: String, down: Boolean): Option[_Number] =
+    val digits = text.filterNot(c => c == '(' || c == ')' || c.isWhitespace)
+    Option.when(text.startsWith("(") == text.endsWith(")"))(digits).flatMap { t =>
+      val d = t.toDouble
+      for
+        typed  <- _Rational.fromDecimalString(t)
+        stored <- _Rational.fromDouble(d)
+      yield
+        val side = stored.compare(typed)
+        _Number(if side == 0 then d else if down then (if side < 0 then d else Math.nextDown(d))
+                else if side > 0 then d else Math.nextUp(d))
+    }
 
   /** A matrix literal: `[[a, b], [c, d]]`.  All rows must have the same length. */
   lazy val matrixLiteral: Parser[_Expression] =
