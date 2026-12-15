@@ -361,8 +361,56 @@ case class _DefIntegral(e: _Expression, v: _Variable, low_limit: _Expression, up
           fa <- end(a, lo, if a < b then LimitDir.FromRight else LimitDir.FromLeft)
           fb <- end(b, hi, if a < b then LimitDir.FromLeft else LimitDir.FromRight)
           d  <- difference(fb, fa, env)
-        yield d
+          r  <- if a.isFinite && b.isFinite && cancels(fa, fb, d, env) then recovered(f, d, a, b, env) else Some(d)
+        yield r
       }
+
+  /** Whether `d = fb − fa` lost more digits to cancellation than the quadrature certificate allows (F_0474,
+   *  Leonardo_Training/L_0128): each `Double` value of `F` carries a rounding error of a few ulps of itself, so
+   *  the difference is uncertain by about `CancellationUlps·ε·max(|fa|, |fb|)`, which must stay within the
+   *  relative tolerance [[adaptiveSimpson]] certifies (`quadratureTolerance`) of `|d|`.  Relative throughout,
+   *  so the verdict does not move under a change of units.  Only for three `Double`s: an exact difference
+   *  never cancels. */
+  private def cancels(fa: _Value, fb: _Value, d: _Value, env: Environment): Boolean = (fa, fb, d) match
+    case (x: _Number, y: _Number, w: _Number) if x.d.isFinite && y.d.isFinite && w.d.isFinite =>
+      CancellationUlps * math.ulp(1.0) * math.max(math.abs(x.d), math.abs(y.d)) > quadratureTolerance(env) * math.abs(w.d)
+    case _ => false
+
+  /** A cancelled `F(b) − F(a)` recovered (F_0474): exactly, when `F` with its decimals read as the binary
+   *  values they hold evaluates to rationals at the limits' own binary values (a polynomial does), so the
+   *  subtraction loses nothing; else by the certified quadrature, whose answer replaces `d` only when the two
+   *  differ by more than the quadrature's own tolerance (`∫ sin` over `[−1, 1]` keeps its `0`).  `None`
+   *  declines, rather than print digits the subtraction did not keep.
+   *
+   *  @param f the antiderivative
+   *  @param d the cancelled difference
+   *  @param a the lower limit, finite
+   *  @param b the upper limit, finite
+   *  @return the recovered value, or `None` */
+  private def recovered(f: _Expression, d: _Value, a: Double, b: Double, env: Environment): Option[_Value] =
+    def lifted(x: _Expression): _Expression = x match
+      case n: _Number => _Rational.fromDouble(n.d).getOrElse(n)
+      case other      => other.rebuild(other.children.map(lifted))
+    val g = lifted(f)
+    val exactly = for
+      ra <- _Rational.fromDouble(a)
+      rb <- _Rational.fromDouble(b)
+      w  <- Sum(substitute(g, Map(v.variable -> rb)), Product(_Rational(-1), substitute(g, Map(v.variable -> ra))))
+              .eval(env).toOption
+      x  <- w match
+              case r: _Rational => Some(r.toDouble)
+              case _            => None
+      if x.isFinite
+    yield _Number(x)
+    exactly.orElse {
+      val old = d match
+        case _Number(x) => x
+        case _          => Double.NaN
+      Option.when(insideDomain(a, b, env))(
+        (if a < b then certifiedSimpson(a, b, env) else certifiedSimpson(b, a, env).map((q, s) => (-q, s)))
+          .map((q, scale) => _Number(if math.abs(q - old) <= quadratureTolerance(env) * scale then old else q))
+      ).flatten
+    }
 
   /** `fb − fa` over the extended reals: an infinity stands (the integral diverges to it, F_0288), and
    *  `∞ − ∞` has no value. */
@@ -397,6 +445,14 @@ case class _DefIntegral(e: _Expression, v: _Variable, low_limit: _Expression, up
    *  replaced Simpson's rule at a fixed `precision·200` steps, which answered `∫₁¹⁰⁰⁰⁰ dx/x²` as
    *  `3.49848` and `∫ sec²` across a pole as `2.2·10³⁰`. */
   private def adaptiveSimpson(a: Double, b: Double, env: Environment): Option[Double] =
+    certifiedSimpson(a, b, env).map(_._1)
+
+  /** The relative tolerance [[adaptiveSimpson]] certifies, against the integral of `|f|`: five digits beyond the
+   *  display precision, floored where a `Double` stops resolving a panel's agreement. */
+  private def quadratureTolerance(env: Environment): Double = math.max(math.pow(10, -(env.precision + 5)), 1e-13)
+
+  /** [[adaptiveSimpson]]'s integral with the integral of `|f|` it was certified against (F_0474). */
+  private def certifiedSimpson(a: Double, b: Double, env: Environment): Option[(Double, Double)] =
     val budget = env.limits(Limit.MaxQuadratureEvaluations)
     val compiled = compile(e, v, env)
     val f: Double => Option[Double] = compiled match
@@ -425,7 +481,7 @@ case class _DefIntegral(e: _Expression, v: _Variable, low_limit: _Expression, up
     // The accuracy asked of the panels, relative to ∫|f|: five digits beyond the display precision,
     // since a coefficient built on an integral (`fourierSeries`) needs more than it shows; floored
     // where a `Double` stops resolving a panel's agreement.
-    val relTol = math.max(math.pow(10, -(env.precision + 5)), 1e-13)
+    val relTol = quadratureTolerance(env)
     // One adaptive run from `panels` equal panels: the integral and the integral of |f| it was
     // certified against.
     def run(panels: Int): Option[(Double, Double)] =
@@ -446,8 +502,13 @@ case class _DefIntegral(e: _Expression, v: _Variable, low_limit: _Expression, up
       (i1, s1) <- run(32)
       (i2, s2) <- run(43)
       if math.abs(i1 - i2) <= 10 * relTol * math.max(s1, s2)
-    yield i2
+    yield (i2, math.max(s1, s2))
 
+
+/** The rounding error of one `Double` value of an antiderivative, in ulps of the value (F_0474): `F` is a few
+ *  operations deep at the limits (a power, a product, a sum), each rounding by half an ulp, so a handful bounds it
+ *  for the closed forms `integrate` builds.  A tolerance on rounding, relative, never on the size of the input. */
+private val CancellationUlps: Double = 8.0
 
 /** The work a definite integral spends, shared by every integral nested inside it (F_0281).
  *

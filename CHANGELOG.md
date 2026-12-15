@@ -28,6 +28,11 @@ the form `## <version>` or `## <version> - <date>` so the extractor finds it.
 *Gathered for the next release; set its version and date before tagging.  Its number is decided at
 release time from MiMa's report.*
 
+**A definite integral far from zero keeps its digits.**  Where `F(b) − F(a)` cancelled, the answer printed the
+digits the subtraction left: `integral(u, u, 1e9, 1e9 + 12)` was `1.2000000064E10`.  It is now `1.2000000072E10`:
+the difference is taken exactly where the antiderivative allows (any polynomial), else by the certified
+quadrature, else the integral stays unevaluated.
+
 **An application script: finance.**  The project's new `examples/` folder holds REPL scripts for one field each.
 `:load examples/finance.leo` defines `fv`, `pv`, `annuity`, `pmt`, `effective`, `continuous`, `npv` and `irr` as
 user functions, so `pmt(10000, 0.05, 10)` is the payment on a loan and `irr([[-100, 60, 60]])` the rate that zeroes
