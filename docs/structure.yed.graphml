@@ -2377,7 +2377,7 @@ F_0250: surd cells over Q(sqrt d), exact</y:MethodLabel>
           <data key="d1">https://lycogrypho.github.io/Leonardo/matrix.html</data>
           <data key="d0">
             <y:UMLClassNode>
-              <y:Geometry height="156.0" width="500.0" x="0.0" y="0.0"/>
+              <y:Geometry height="204.0" width="500.0" x="0.0" y="0.0"/>
               <y:Fill color="#E1ECFB" transparent="false"/>
               <y:BorderStyle color="#5B7FBF" type="line" width="1.0"/>
               <y:NodeLabel modelName="internal" modelPosition="c">Rationalize</y:NodeLabel>
@@ -2385,9 +2385,12 @@ F_0250: surd cells over Q(sqrt d), exact</y:MethodLabel>
                 <y:AttributeLabel>_Rationalize: every decimal -&gt; nearest fraction
 a dense matrix -&gt; the exact _Matrix carrier
 complex, interval, non-finite: the whole call declines
-rationalizeDigits: the digits the REPL note names</y:AttributeLabel>
+rationalizeDigits: the digits the REPL note names
+_Dyadic: every decimal -&gt; its exact binary value
+exactLeaves: the walk both share</y:AttributeLabel>
                 <y:MethodLabel>-- F_0170: rationalize(x[, digits]) --
-looksRational: within 4 ulps of p/q, q &lt;= sqrt(1e-3 / 4 ulp)</y:MethodLabel>
+looksRational: within 4 ulps of p/q, q &lt;= sqrt(1e-3 / 4 ulp)
+-- F_0481: dyadic(x) --</y:MethodLabel>
               </y:UML>
             </y:UMLClassNode>
           </data>

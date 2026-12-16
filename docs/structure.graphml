@@ -1459,7 +1459,10 @@ _Rationalize: every decimal -&gt; nearest fraction
 a dense matrix -&gt; the exact _Matrix carrier
 complex, interval, non-finite: the whole call declines
 looksRational: within 4 ulps of p/q, q &lt;= sqrt(1e-3 / 4 ulp)
-rationalizeDigits: the digits the REPL note names</data>
+rationalizeDigits: the digits the REPL note names
+__ F_0481: dyadic(x) __
+_Dyadic: every decimal -&gt; its exact binary value
+exactLeaves: the walk both share</data>
     </node>
     <node id="n136">
         <data key="n_label">BlockMatrix</data>

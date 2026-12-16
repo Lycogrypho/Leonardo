@@ -400,7 +400,9 @@ Discretisation `c2d`/`d2c` always names its method ([`Zoh`](https://en.wikipedia
   only when asked: `rationalize(x[, digits])` replaces every decimal of `x` (a number, a
   matrix, a symbolic expression) with its nearest fraction, and declines a complex number or
   an interval. The REPL offers it in a note when an exact input came back as decimals that
-  all look like small fractions, as `lu` gives in exact mode. The other way, `decimal(x, n)`
+  all look like small fractions, as `lu` gives in exact mode. `dyadic(x)` gives instead the
+  exact binary value a decimal is stored as (`dyadic(0.1)` is `3602879701896397/36028797018963968`),
+  shown in full. The other way, `decimal(x, n)`
   writes `x` to `n` decimals as a value for reading, its irrationals read afresh past the working
   precision (`decimal(exp(1), 50)` is fifty correct decimals), and `digits(x)` is the size of an
   exact answer, the digits of its longer term: a deterministic measure of what it costs.

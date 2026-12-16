@@ -343,6 +343,13 @@ e.execute("qr([[3, 0], [4, 5]])")
 e.execute("rationalize(0.75)")
 ```
 
+**`dyadic(x)` is the other way back, the honest one**: every decimal of `x` becomes the exact
+binary value it is stored as, so outside exact mode `dyadic(0.1)` is
+`3602879701896397/36028797018963968`, the error of a typed `0.1` made visible.  A line whose
+answer is the call shows its fractions in full, however long; `dyadic(0.1) + 1`, or a name bound
+to the value, follows the usual rule and prints a decimal.  Under `exact on` the literal `0.1` is
+already `1/10`, and so is the answer.
+
 **To read a long exact answer as a decimal, ask for `decimal(x, n)`**: `x` written to `n` decimals
 (at most 1000), the last rounded half away from zero.  Its irrationals are read afresh at `n` plus
 ten digits, whatever `exact precision` says, so `decimal(exp(1), 50)` is

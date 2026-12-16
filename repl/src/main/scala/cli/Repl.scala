@@ -768,7 +768,21 @@ final class Session:
 
   /** The display cluster over this session's settings as they stand now (F_0356, `Display.scala`): built per
    *  use, so a setting a command just changed is seen by the next line. */
-  private def display: Display = Display(precision, symmetricLogic, prettyMatrix)
+  private def display: Display = Display(precision, symmetricLogic, prettyMatrix, fullFractions)
+
+  /** Whether the line being answered shows its fractions in full (F_0481): set by [[inFull]] only. */
+  private var fullFractions = false
+
+  /** `body` shown with every fraction in full when `e`, the line as written, is a `dyadic` call (F_0481, the owner's
+   *  decision 1): the value asked for is the fraction, which `MaxDisplayDigits` would print as a decimal.  Any other
+   *  line, `dyadic(0.1) + 1` included, keeps the usual rule.
+   *  @param e    the line's expression
+   *  @param body what renders the answer
+   *  @return its text */
+  private def inFull[A](e: _Expression)(body: => A): A =
+    val before = fullFractions
+    fullFractions = e.isInstanceOf[matrix._Dyadic]
+    try body finally fullFractions = before
 
   /** See [[Display.symmetricSpelling]]. */
   private def symmetricSpelling(e: _Expression): Option[String] = display.symmetricSpelling(e)
@@ -991,9 +1005,10 @@ final class Session:
         // solve `eval` ran instead of solving again.
         val here     = env
         val result   = expanded.eval(here)
-        val shown    =
+        val shown    = inFull(e) {
           if containsSolve(e) then tryAutoBindSolve(result).getOrElse(formatResult(result))
           else formatResult(result)
+        }
         val note = domainNote(result) + optimizeNote(expanded, result, here) + precisionNote(expanded) +
           rationalizeNote(expanded, result, here)
         // The LaTeX is offered only when the text says nothing the formula does not (issue
@@ -1079,7 +1094,8 @@ final class Session:
       case _: _Value    => Nil
       case other        => other.children.flatMap(parts)
     val answer = result.toExpression
-    val found  = if replaying || answer == e then Nil else parts(answer)
+    // F_0481: a dyadic line shows its fractions in full, so none is shown as a decimal.
+    val found  = if replaying || answer == e || e.isInstanceOf[matrix._Dyadic] then Nil else parts(answer)
     if found.isEmpty then ""
     else
       val what = if found.exists(_._2) then "an exact value with parts of up to" else "an exact fraction of"
@@ -1239,6 +1255,7 @@ final class Session:
       // F_0170: a rationalize that declined names the value with no exact form, or the digits.
       case (r: matrix._Rationalize, Left(_: matrix._Rationalize)) =>
         r.declineReason(env).map(w => s"rationalize declined: $w")
+      case (d: matrix._Dyadic, Left(_: matrix._Dyadic)) => d.declineReason(env).map(w => s"dyadic declined: $w")   // F_0481
       case (n: matrix._NullSpace, Left(_: matrix._NullSpace)) =>
         n.declineReason(env).map(w => s"${matrix.Subspace.keyword(n.which)} declined: $w")
       // F_0059: a linearisation refused at its operating point names the entry and the reason.
@@ -1731,7 +1748,7 @@ final class Session:
     // Before the binding lands, or `isNewName` would already see it (issue F_0030). The name
     // an assignment creates appears in no expression, so `parsed` cannot have collected it.
     introduce(List(name))
-    resolveDerivativeBinders(rhs) match
+    inFull(rhs) { resolveDerivativeBinders(rhs) match
       case Left(message) => message
       case Right(resolved) =>
         withDefinitions(resolved).eval(emptyEnv) match
@@ -1745,6 +1762,7 @@ final class Session:
             constantMatrix(resolved) match
               case Some(m) => s"$name := ${formatExpression(m, prettyMatrix)}"
               case None    => s"$name := ${plain(rhs)}${valueNote(resolved)}"
+    }
 
   /** The matrix of values a definition's formula computes when the formula names nothing, else
    *  `None` (F_0243).
@@ -2974,6 +2992,7 @@ object Session:
       |transforms           laplace( fourier( fourierCausal( invlaplace( ztrans( dft( conv(
       |exact values         rationalize(x) makes a decimal exact; √13 types an exact root
       |                     decimal(x, n) writes x to n decimals; digits(x) is its size
+      |                     dyadic(x) is a Double's exact binary value
       |                     every function, with its arguments, is in the cheat sheet:
       |                     https://lycogrypho.github.io/Leonardo/cheatsheet.html
       |env                  list precision, bindings, and definitions

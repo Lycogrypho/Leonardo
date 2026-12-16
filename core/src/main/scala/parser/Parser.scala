@@ -74,6 +74,7 @@ object Parser extends JavaTokenParsers:
     "sinh", "cosh", "tanh", "asinh", "acosh", "atanh",   // hyperbolic
     "sec", "csc", "cot", "sech", "csch", "coth",          // reciprocal trig / hyperbolic
     "rationalize",                                       // F_0170, a decimal made exact on request
+    "dyadic",                                            // F_0481, a Double's exact binary value
     "decimal", "digits",                                 // F_0473: a value to n decimals, an exact value's size
     "floor", "ceil", "round", "mod",                      // F_0324 integer parts; `mod` is a
                                                          // plausible variable name, reserved only
@@ -917,6 +918,8 @@ object Parser extends JavaTokenParsers:
     "mod("     ~> guardedExpr ~ ("," ~> guardedExpr) <~ ")"              ^^ { case a ~ b => Mod(a, b) }   |
     // F_0170: a decimal made exact, when asked for; the digits are optional.
     "rationalize(" ~> guardedExpr ~ opt("," ~> guardedExpr) <~ ")" ^^ { case e ~ d => _Rationalize(e, d) } |
+    // F_0481: a Double's exact binary value.
+    "dyadic("  ~> guardedExpr <~ ")"                       ^^ { x => _Dyadic(x) }                       |
     // F_0473: a value written to n decimals, for reading, and the digits an exact value carries.
     "decimal(" ~> guardedExpr ~ ("," ~> guardedExpr) <~ ")" ^^ { case x ~ n => _Decimal(x, n) }          |
     "digits("  ~> guardedExpr <~ ")"                       ^^ { x => _Digits(x) }                       |

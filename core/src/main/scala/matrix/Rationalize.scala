@@ -76,25 +76,78 @@ case class _Rationalize(x: _Expression, digits: Option[_Expression] = None) exte
  *  @return the converted expression, or the reason naming the leaf that has no exact value
  */
 private[leonardo] def rationalizeExpr(e: _Expression, digits: Int): Either[String, _Expression] =
-  def number(d: Double): Either[String, _Expression] =
-    _Rational.fromApproximation(d, digits).toRight(s"${_Number.render(d)} has no exact value")
+  exactLeaves(e, {
+    case _Number(d) => _Rational.fromApproximation(d, digits).toRight(s"${_Number.render(d)} has no exact value")
+  })
+
+/** `e` with every decimal leaf replaced by its exact binary value (F_0481), or why it cannot be.
+ *
+ *  @param e an evaluated expression
+ *  @return the converted expression, or the reason naming the leaf that has no exact value
+ */
+private[leonardo] def dyadicExpr(e: _Expression): Either[String, _Expression] =
+  exactLeaves(e, {
+    // An exact based integer is already exact; through its `Double` a large one would lose digits.
+    case b: _Based if b.isExact => b.exact.flatMap(_Rational.of(_, BigInt(1))).toRight(s"$b has no exact value")
+    case _Number(d)             => _Rational.fromDouble(d).toRight(s"${_Number.render(d)} has no exact value")
+  })
+
+/** `e` with every decimal leaf (a `_Number`, a `_Based`, a dense matrix's cell) converted by `number`, the exact
+ *  leaves kept; a complex value or an interval is the reason there is none.  The walk `rationalize` and `dyadic`
+ *  share (F_0170, F_0481).
+ *
+ *  @param e      an evaluated expression
+ *  @param number the conversion of a decimal leaf, defined on every `_Number` the widening extractor reads
+ *  @return the converted expression, or the reason
+ */
+private def exactLeaves(e: _Expression, number: PartialFunction[_Value, Either[String, _Expression]]): Either[String, _Expression] =
   e match
     // The exact arms first: the widening `_Number` would read a rational or a surd (F_0246) as a
-    // Double, and `rationalize` would replace the exact value it was asked to produce.
+    // Double, and the call would replace the exact value it was asked to produce.
     case r: _Rational  => Right(r)
     case s: _Surd      => Right(s)
     case c: _Complex   => Left(s"$c is complex, and no exact complex value exists")
     case i: _Interval  => Left(s"$i is an interval, which has no single exact value")
-    case _Number(d)    => number(d)
+    case v: _Value if number.isDefinedAt(v) => number(v)
     case m: _MatrixValue =>
-      sequence(m.toVector.map(number).map(_.toOption)) match
+      sequence(m.toVector.map(d => number(_Number(d)).toOption)) match
         case Some(cells) => Right(_Matrix(m.rows, m.cols, cells))
         case None        => Left("a matrix cell has no exact value")
     case v: _Value     => Right(v)   // a truth value, a distribution: no decimal of its own to convert
     case other =>
       other.children.foldRight[Either[String, List[_Expression]]](Right(Nil)) { (c, acc) =>
-        for tail <- acc; head <- rationalizeExpr(c, digits) yield head :: tail
+        for tail <- acc; head <- exactLeaves(c, number) yield head :: tail
       }.map(cs => if cs.isEmpty then other else other.rebuild(cs))
+
+
+/** `dyadic(x)`: every decimal of `x` replaced by the exact binary value it holds (F_0481, Leonardo_Training/L_0124,
+ *  named by the owner).
+ *
+ *  A `Double` is a fraction `m / 2^k`; `dyadic(0.1)` is `3602879701896397/36028797018963968`, the value a typed
+ *  `0.1` is stored as.  `rationalize` answers the fraction a decimal was *meant* to be; this answers the one it
+ *  *is*, read off the bits (`_Rational.fromDouble`, exact on both platforms).  Under `exact on` the literal `0.1` is
+ *  already `1/10`, so that is the answer.  As `rationalize`: a dense matrix becomes the exact `_Matrix` carrier, a
+ *  symbolic expression keeps its shape, an exact leaf is kept, and a complex value, an interval or a non-finite
+ *  value declines the whole call.  The REPL shows the fractions of a line whose answer is this call in full, past
+ *  `MaxDisplayDigits` (the owner's decision).
+ *
+ *  @param x the expression whose decimals to convert
+ */
+case class _Dyadic(x: _Expression) extends _Expression:
+  override def toString: String = s"dyadic($x)"
+  override def children: List[_Expression] = List(x)
+  override def rebuild(c: List[_Expression]): _Expression = _Dyadic(c.head)
+
+  override def eval(env: Environment): Either[_Expression, _Value] =
+    val r = x.eval(env).toExpression
+    dyadicExpr(r) match
+      case Right(exact) => exact.eval(env)
+      case Left(_)      => Left(_Dyadic(r))
+
+  /** Why this call stays unevaluated: the leaf that has no exact value.
+   *  @param env the evaluation environment
+   *  @return the reason, or `None` when it answers */
+  def declineReason(env: Environment): Option[String] = dyadicExpr(x.eval(env).toExpression).left.toOption
 
 
 /** Whether a decimal looks like a small fraction (F_0170's note): a rational within **4 ulps** of

@@ -15,8 +15,10 @@ import matrix.*
  *  @param precision the session's display precision
  *  @param symmetric whether truth values show in the symmetric-ternary alphabet (`logic symmetric on`)
  *  @param prettyOn  the session's `pretty` setting: stacked matrices and, since F_0224, the conventional notation
+ *  @param fullFractions whether every fraction shows in full, past `MaxDisplayDigits`: a line whose answer is a
+ *                   `dyadic` call (F_0481, the owner's decision)
  */
-private[cli] final class Display(precision: Int, symmetric: Boolean, prettyOn: Boolean):
+private[cli] final class Display(precision: Int, symmetric: Boolean, prettyOn: Boolean, fullFractions: Boolean):
 
   /** The symmetric-ternary spelling of a truth value: `-1` / `0` / `1`.
    *
@@ -123,7 +125,7 @@ private[cli] final class Display(precision: Int, symmetric: Boolean, prettyOn: B
     symmetricSpelling(e).orElse(e match
       // Before the _Number arm, for the same reason serializeValue is: the widening extractor
       // would round an exact value away before `display` ever chose a form for it.
-      case r: _Rational    => Some(r.display(precision))
+      case r: _Rational    => Some(if fullFractions then r.exact else r.display(precision))
       case s: _Surd        => Some(s.display(precision))   // F_0231: `3 + 2√13`, before the widening arm
       case b: _Based       => Some(b.display(precision))
       case d: probability._Distribution => Some(d.display(precision))

@@ -28,6 +28,11 @@ the form `## <version>` or `## <version> - <date>` so the extractor finds it.
 *Gathered for the next release; set its version and date before tagging.  Its number is decided at
 release time from MiMa's report.*
 
+**A `Double`'s exact binary value.**  `dyadic(x)` replaces every decimal of `x` with the fraction it is stored as:
+outside exact mode `dyadic(0.1)` is `3602879701896397/36028797018963968`, which a line that is the call shows in
+full, past the usual twelve-digit limit.  A matrix's cells and a symbolic expression's leaves likewise; a complex
+value or an interval declines with a reason.  `dyadic` is now a reserved word.
+
 **An exact answer read as a decimal, and its size.**  `decimal(x, n)` writes `x` to `n` decimals (at most 1000) as a
 value for reading, its irrationals read afresh at `n` plus ten digits whatever the working precision:
 `decimal(exp(1), 50)` gives fifty correct decimals under `exact on`.  Outside exact mode it writes a `Double`'s own
