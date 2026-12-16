@@ -36,3 +36,13 @@ class CancellingIntegralTest extends AnyFlatSpec:
     val expected = 1e9 * math.E * math.expm1(1.2e-8)
     assert(relative(value("integral(exp(u/1e9), u, 1e9, 1e9 + 12)"), expected) <= 1e-9)
   }
+
+  it should "not take a function's 15-digit rational reading for an exact difference (F_0476)" in {
+    // F = (√π/2)·erf(u): erf has no exact kernel and answers a rational reading of its Double, which the
+    // exact recovery took for exact; the midpoint rule is exact to O(h²) relative on an interval this narrow
+    val b = 1.000000001
+    val h = b - 1
+    val expected = h * math.exp(-math.pow((1 + b) / 2, 2))
+    val at15 = new Environment(precision = 15)
+    assert(relative(value("integral(exp(-u^2), u, 1, 1.000000001)", at15), expected) <= 1e-9)
+  }

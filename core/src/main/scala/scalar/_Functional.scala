@@ -391,8 +391,15 @@ case class _DefIntegral(e: _Expression, v: _Variable, low_limit: _Expression, up
     def lifted(x: _Expression): _Expression = x match
       case n: _Number => _Rational.fromDouble(n.d).getOrElse(n)
       case other      => other.rebuild(other.children.map(lifted))
+    // F_0476: only arithmetic is exact on rationals; a function or a fractional power answers a rational READING of
+    // its Double (`_Rational.fromApproximation`), which would carry the cancellation while looking exact
+    def rational(x: _Expression): Boolean = x match
+      case _: _Rational | _: _Variable => true
+      case Power(base, k)              => (k match { case r: _Rational => r.num % r.den == 0; case _ => false }) && rational(base)
+      case _: Sum | _: Product | _: Ratio => x.children.forall(rational)
+      case _                           => false
     val g = lifted(f)
-    val exactly = for
+    val exactly = if !rational(g) then None else for
       ra <- _Rational.fromDouble(a)
       rb <- _Rational.fromDouble(b)
       w  <- Sum(substitute(g, Map(v.variable -> rb)), Product(_Rational(-1), substitute(g, Map(v.variable -> ra))))

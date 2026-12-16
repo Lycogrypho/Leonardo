@@ -416,10 +416,6 @@ final class Session:
     case _Bool(b)   => if b then "true" else "false"
     case other      => other.toString
 
-  /** A `Double` as text that re-parses to it (F_0186): `_Number.render` for a finite value, and
-   *  the grammar's own spellings otherwise — `render` gives `Infinity` and `NaN`, which re-parse
-   *  as free variables, so a saved `qp` bound of `-inf` reloaded as the name `Infinity`.  NaN is
-   *  written as an expression that evaluates to it. */
   /** An interval's end for a `:save` script (F_0475): a finite `Double` as the exact decimal it denotes, which
    *  the parser reads back to the same `Double` without rounding it outward again; anything else as
    *  [[serializeValue]] writes it. */
@@ -427,6 +423,10 @@ final class Session:
     case n: _Number if n.d.isFinite => _Rational.exactDecimal(n.d).stripTrailingZeros.toString
     case other                      => serializeValue(other)
 
+  /** A `Double` as text that re-parses to it (F_0186): `_Number.render` for a finite value, and
+   *  the grammar's own spellings otherwise — `render` gives `Infinity` and `NaN`, which re-parse
+   *  as free variables, so a saved `qp` bound of `-inf` reloaded as the name `Infinity`.  NaN is
+   *  written as an expression that evaluates to it. */
   private def serializeDouble(d: Double): String =
     if d == Double.PositiveInfinity then "inf"
     else if d == Double.NegativeInfinity then "-inf"

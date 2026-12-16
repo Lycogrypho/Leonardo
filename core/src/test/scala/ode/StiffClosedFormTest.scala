@@ -34,3 +34,15 @@ class StiffClosedFormTest extends AnyFlatSpec:
       case Right(_Number(d)) => assert(math.abs(d - exact(50)) <= 1e-9, d)
       case other             => fail(s"got $other")
   }
+
+  "an exact closed form past the Double range" should "stay the closed form (F_0477)" in {
+    // `10^400` is exact and reads as Infinity through the widening extractor; the closed form is still the answer
+    val exactEnv = new Environment(exactMode = true)
+    Parser.parse("ode(y, y, t, 0, 10^400, s)", Some(30)).get.eval(exactEnv) match
+      case Left(x) => assert(!x.isInstanceOf[_ODE] && x.freeVars.contains("s"), s"declined: $x")
+      case other   => fail(s"got $other")
+    // a deliberate `inf` in a symbolic answer is the closed form's, not an overflow
+    ev("ode(y, y, t, 0, 1, a*inf)") match
+      case Left(x) => assert(!x.isInstanceOf[_ODE], s"declined: $x")
+      case other   => fail(s"got $other")
+  }

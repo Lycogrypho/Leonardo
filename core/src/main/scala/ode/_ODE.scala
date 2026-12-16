@@ -79,12 +79,14 @@ case class _ODE(rhs: _Expression, depVar: _Variable, indepVar: _Variable,
    *  not in `Double`, and the node answered `(…exp(1000.0)…) / inf`.  An expression holding an infinite or
    *  NaN number, or a NaN value, falls to the numeric tier, which answers or declines. */
   private def evalScalar(env: Environment): Either[_Expression, _Value] =
+    // F_0477: the concrete `Double` class, never the widening extractor (an exact `10^400` reads as Infinity), and
+    // only in a closed form meant to fold to a number: one over a free name, or a deliberate `inf`, is the answer
     def overflowed(x: _Expression): Boolean = x match
-      case _Number(d) => d.isNaN || d.isInfinite
+      case n: _Number => n.d.isNaN || n.d.isInfinite
       case other      => other.children.exists(overflowed)
     val closed = solveODESymbolic(rhs, depVar, indepVar, t0, y0, target, env).map(_.eval(env)) // numeric when it folds
     closed match
-      case Some(Left(x)) if overflowed(x)           => numerically(env)
+      case Some(Left(x)) if x.freeVars.isEmpty && overflowed(x) => numerically(env)
       case Some(Right(_Number(d))) if d.isNaN       => numerically(env)
       case Some(r)                                  => r
       case None                                     => numerically(env)
