@@ -662,6 +662,11 @@ s3.load(script)
 ```scala mdoc
 s3.execute("g")
 ```
+A script need not come from `:save`: any text file of commands loads the same way, one line at a
+time, blank lines and `#` comments skipped.  The project ships such scripts as application examples
+in its `examples/` folder; `:load examples/finance.leo` defines time-value-of-money functions, and
+[R11](lessons/r11.md) walks through them.  A program can load one through the `leonardo-repl`
+artifact, `Session.loadFile(session, path)` or `session.load(text)`, as above.
 
 ## Inline help
 
