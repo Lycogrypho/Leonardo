@@ -456,6 +456,11 @@ lazy val docs = (project in file("docs"))
     // this is documentation machinery, not library behaviour. ci.yml names it explicitly.
     libraryDependencies += "org.scalatest" %% "scalatest" % "3.2.20" % Test,
 
+    // F_0478: mdoc 2.9.3 resolves `com.lihaoyi:sourcecode` for both Scala 3 and 2.13 onto this classpath, which
+    // sbt refuses ("conflicting cross-version suffixes"); the docs compile as Scala 3, so the 2.13 copy goes.
+    // REMOVE IT when an mdoc release resolves one suffix: an exclusion left behind hides the next conflict.
+    excludeDependencies += ExclusionRule("com.lihaoyi", "sourcecode_2.13"),
+
     // Source markdown lives in docs/src/; mdoc compiles every scala mdoc block and writes
     // verified markdown to the ROOT's target/mdoc/. Keeping the output there is load-bearing:
     // `-siteroot` below and the Jekyll `--source ../target/mdoc` in pages.yml both read that
