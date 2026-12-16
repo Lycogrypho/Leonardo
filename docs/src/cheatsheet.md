@@ -223,7 +223,7 @@ Under `exact on` the same functions answer over the integers and rationals:
 | `harmonic(4)` | `25/12` | |
 | `sum(1/k, k, 1, 3)` | `11/6` | An exact term stays exact |
 
-### tabulate — a row of terms
+### tabulate — a row of terms, or a matrix
 
 | Syntax | Result | Notes |
 |---|---|---|
@@ -231,6 +231,8 @@ Under `exact on` the same functions answer over the integers and rationals:
 | `tabulate(binom(4, k), k, 0, 4)` | `[[1.0, 4.0, 6.0, 4.0, 1.0]]` | A row of [Pascal's triangle](https://en.wikipedia.org/wiki/Pascal%27s_triangle) |
 | `tabulate(k^2, k, 1, 5)` | `[[1.0, 4.0, 9.0, 16.0, 25.0]]` | |
 | `at(tabulate(fib(k), k, 0, 10), 1, 11)` | `55.0` | The result is an ordinary 1×n matrix, so `at` (1-based), tuple assignment and `:save` all apply |
+| `tabulate(10*r + c, r, c, 2, 3)` | `[[11.0, 12.0, 13.0], [21.0, 22.0, 23.0]]` | Two indices: the m×n matrix with `r` the row and `c` the column, both from 1; any name but a reserved one, so not `i`; at most 1000 cells |
+| `tabulate(1/(r + c - 1), r, c, 2, 2)` | `[[1.0, 0.5], [0.5, 0.33333]]` | The [Hilbert matrix](https://en.wikipedia.org/wiki/Hilbert_matrix); exact under `exact on` |
 
 ### sum / product — the terms folded
 

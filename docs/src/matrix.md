@@ -74,6 +74,17 @@ Parser.parse("at([[1, 2], [3, 4]], 2, 1)").get.eval(env)
 Parser.parse("eye(2) + ones(2)").get.eval(env)
 ```
 
+A matrix whose cells follow a formula of their position is `tabulate(e, r, c, m, n)`: the `m×n` matrix whose cell
+in row `r` and column `c` is `e`, both indices counted from 1 as `at` counts them.  `r` and `c` are bound inside
+the cell only, like the index of the one-index [`tabulate`](sequences.md); any name but a reserved one will do, so
+not `i`, the imaginary unit (and this page avoids `j`, which some readers take for it too).  On exact input the
+cells are exact, so the [Hilbert matrix](https://en.wikipedia.org/wiki/Hilbert_matrix) and its determinant come out
+exactly; at most 1000 cells, and a size that is not a positive whole number leaves the call unevaluated with a note:
+
+```scala mdoc:passthrough
+lesson.show("tabulate(10*r + c, r, c, 2, 3)", "exact on", "H := tabulate(1/(r + c - 1), r, c, 3, 3)", "det(H)", "exact off")
+```
+
 ## Element types
 
 Matrix elements can be arbitrary expressions — variables, functions, even

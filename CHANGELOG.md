@@ -28,6 +28,10 @@ the form `## <version>` or `## <version> - <date>` so the extractor finds it.
 *Gathered for the next release; set its version and date before tagging.  Its number is decided at
 release time from MiMa's report.*
 
+**A matrix from a formula of its indices.**  `tabulate(e, r, c, m, n)` is the `m×n` matrix whose cell in row `r`
+and column `c` is `e`, both indices from 1: `tabulate(1/(r + c - 1), r, c, 3, 3)` is the Hilbert matrix, exact on
+exact input.  It is the five-argument form of `tabulate`, so no new name is reserved.
+
 **A small non-zero number no longer prints as `0.0`.**  A `Double` that rounds to zero at the display precision now
 shows in significant digits, as an exact value already did: at `precision 5`, `1e-8` prints `1.0E-8`, and at
 `precision 15`, `0.1 + 0.2 - 0.3` prints `5.55111512312578E-17`.  This holds for a matrix's cells and inside a

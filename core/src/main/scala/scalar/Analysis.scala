@@ -42,5 +42,6 @@ def wholeIndexedIn(e: _Expression, v: _Variable): Boolean =
   val boundsUse = e match
     case r: _Reduction => dependsOn(r.lo, v) || dependsOn(r.hi, v)
     case t: _Tabulate  => dependsOn(t.lo, v) || dependsOn(t.hi, v)
+    case t: _TabulateMatrix => dependsOn(t.m, v) || dependsOn(t.n, v)   // F_0471: the sizes are whole numbers
     case _             => false
   boundsUse || e.children.exists(wholeIndexedIn(_, v))

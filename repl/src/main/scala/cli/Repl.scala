@@ -1185,6 +1185,8 @@ final class Session:
       // echoing the call back with no hint that a cap or a non-whole bound was the reason.
       case (r: _Reduction, Left(_: _Reduction)) => r.declineReason(env).map(w => s"${r.kind.word} declined: $w")
       case (t: _Tabulate, Left(_: _Tabulate))   => rangeRefusal(t.lo, t.hi, env).map(w => s"tabulate declined: $w")
+      case (t: _TabulateMatrix, Left(_: _TabulateMatrix)) =>
+        _TabulateMatrix.refusal(t, env).map(w => s"tabulate declined: $w")   // F_0471
       // F_0348: a staircase integral that was not split says why -- a non-linear argument, or past
       // MaxStaircasePieces -- as every other budget decline at the prompt does.
       case (d: _DefIntegral, Left(_: _DefIntegral)) =>

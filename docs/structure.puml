@@ -811,6 +811,12 @@ package "scalar" {
         generic: works for ANY expression, so every
         function gains a tabulated form from one node
     }
+    class "_TabulateMatrix" <<case>> [[matrix.html]] {
+        __ F_0471: tabulate with two indices __
+        e, r, c (BINDERS), m, n
+        tabulate(e, r, c, m, n) -> m x n _Matrix
+        indices from 1, in the cell's tier
+    }
     class "Sequences" <<utility>> [[sequences.html]] {
         + linRecOf / linRecExact
         + binomOf / binomExact / catalan / harmonic
@@ -822,6 +828,8 @@ package "scalar" {
     "_Sequence" ..> "SeqKind"
     "_Sequence" ..> "Sequences" : linRec kernels at eval
     "_Tabulate" ..> "_Matrix"   : the row of terms
+    "_TabulateMatrix" --|> "_Functional"
+    "_TabulateMatrix" ..> "_Matrix" : the m x n cells
 
     class "_Reduction" <<case>> [[sequences.html]] {
         __ F_0037: sum / product over an integer range __
@@ -2631,6 +2639,7 @@ package "parser" {
 "Parser" ..> "_VectorOperator" : grad / div / curl / laplacian / jacobian / hessian (6.24)
 "Parser" ..> "_Sequence"       : fib / lucas / pell / jacobsthal (6.28)
 "Parser" ..> "_Tabulate"       : tabulate(e, k, lo, hi)
+"Parser" ..> "_TabulateMatrix" : tabulate(e, r, c, m, n)
 "Parser" ..> "_Reduction"      : sum / product(e, k, lo, hi)
 "Parser" ..> "Si / Ci / Ei / Li"   : Si / Ci / Ei / li (3.15)
 "Parser" ..> "FresnelS / FresnelC" : fresnelS / fresnelC

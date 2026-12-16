@@ -947,6 +947,10 @@ object Parser extends JavaTokenParsers:
     "catalan("    ~> guardedExpr <~ ")"                                  ^^ Catalan.apply                 |
     "harmonic("   ~> guardedExpr <~ ")"                                  ^^ Harmonic.apply                |
     "binom(" ~> guardedExpr ~ "," ~ guardedExpr <~ ")" ^^ { case n ~ _ ~ k => Binom(n, k) }              |
+    // F_0471: tabulate(e, r, c, m, n), the m-by-n matrix of e over two BINDERS; first, so the four-argument form
+    // below cannot claim the input and then fail on the fifth argument.
+    "tabulate(" ~> guardedExpr ~ ("," ~> variable) ~ ("," ~> variable) ~ ("," ~> guardedExpr) ~ ("," ~> guardedExpr) <~ ")" ^^ {
+      case e ~ r ~ c ~ m ~ n => _TabulateMatrix(e, r, c, m, n) }                                          |
     // tabulate(e, k, lo, hi): k is a BINDER, lo/hi ordinary children (the _DefIntegral shape)
     "tabulate(" ~> guardedExpr ~ "," ~ variable ~ "," ~ guardedExpr ~ "," ~ guardedExpr <~ ")" ^^ {
       case e ~ _ ~ v ~ _ ~ lo ~ _ ~ hi => _Tabulate(e, v, lo, hi) }                                       |

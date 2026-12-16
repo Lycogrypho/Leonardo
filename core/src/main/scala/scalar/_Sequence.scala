@@ -147,6 +147,68 @@ case class _Tabulate(e: _Expression, v: _Variable, lo: _Expression, hi: _Express
         Left(_Matrix(1, terms.size, terms))
 
 
+/** `tabulate(e, r, c, m, n)` — the `m×n` matrix whose cell in row `r` and column `c` is `e`, both indices counted
+ *  from 1 as `at` counts them (F_0471, Leonardo_Training/L_0125).  `tabulate(1/(r + c - 1), r, c, 3, 3)` is the
+ *  Hilbert matrix, exact on exact input.
+ *
+ *  **The five-argument form of `tabulate`, not a new word** (the owner's decision): no name is reserved, so no
+ *  saved session loses a variable called `matrix`.  `r` and `c` are binders, as `tabulate`'s `k` is: any name but a
+ *  reserved one, so `i` stays the imaginary unit; the documentation writes `r, c`, never `j`, which some countries
+ *  read as the imaginary unit too.
+ *
+ *  Each index is built in the cell's tier (`_Rational.literalLike`, the [[_Tabulate]] rule), so an exact cell stays
+ *  exact; a cell that does not fold stays symbolic.  The cells count against `Limit.MaxTabulateTerms`, the terms of
+ *  one `tabulate`, since each is a term evaluated the same way.
+ *
+ *  @param e the cell, in which `r` and `c` are bound
+ *  @param r the row index (a binder)
+ *  @param c the column index (a binder)
+ *  @param m the row count
+ *  @param n the column count
+ */
+case class _TabulateMatrix(e: _Expression, r: _Variable, c: _Variable, m: _Expression, n: _Expression)
+    extends _Functional:
+
+  override def toString: String = s"tabulate($e, $r, $c, $m, $n)"
+  override def children: List[_Expression] = List(e, m, n)
+  override def rebuild(ch: List[_Expression]): _Expression = _TabulateMatrix(ch.head, r, c, ch(1), ch(2))
+
+  override def eval(env: Environment): Either[_Expression, _Value] =
+    _TabulateMatrix.shape(this, env) match
+      case Right((rows, cols)) =>
+        val cells = for i <- 1 to rows; j <- 1 to cols yield
+          e.eval(env.withBinding(r.variable, _Rational.literalLike(i, e, env))
+                    .withBinding(c.variable, _Rational.literalLike(j, e, env))).toExpression
+        Left(_Matrix(rows, cols, cells.toVector))
+      case Left(_) => Left(this)
+
+/** The shape check of [[_TabulateMatrix]], and the reason the REPL appends when it declines. */
+object _TabulateMatrix:
+
+  /** Why `t` declines, when its sizes are numbers it cannot use: the same index twice, a size that is not a
+   *  positive whole number, or more cells than the cap.  `None` when it builds, or when a size is symbolic, which
+   *  is an answer rather than a refusal.
+   *  @param t   the node
+   *  @param env the environment its sizes are evaluated in
+   *  @return the reason in prose, or `None` */
+  private[leonardo] def refusal(t: _TabulateMatrix, env: Environment): Option[String] =
+    shape(t, env).left.toOption.flatten
+
+  /** The row and column counts, or `Left(Some(reason))` for a refusal and `Left(None)` for a symbolic size. */
+  private[scalar] def shape(t: _TabulateMatrix, env: Environment): Either[Option[String], (Int, Int)] =
+    val cap = env.limits(Limit.MaxTabulateTerms)
+    if t.r == t.c then Left(Some("the two indices must differ"))
+    else (t.m.eval(env), t.n.eval(env)) match
+      case (Right(_Number(a)), Right(_Number(b))) =>
+        (indexOf(t.m, env), indexOf(t.n, env)) match
+          case (Some(rows), Some(cols)) if rows >= 1 && cols >= 1 =>
+            if rows.toLong * cols <= cap then Right((rows, cols))
+            else Left(Some(s"${rows.toLong * cols} cells exceed the limit of $cap"))
+          case _ =>
+            Left(Some(s"the sizes must be positive whole numbers, got ${_Number.render(a)} and ${_Number.render(b)}"))
+      case _ => Left(None)
+
+
 /** A bound as an integer, or `None` when it is not a concrete whole number. */
 private def indexOf(b: _Expression, env: Environment): Option[Int] =
   def small(n: BigInt): Option[Int] = Option.when(n.abs <= Int.MaxValue)(n.toInt)
