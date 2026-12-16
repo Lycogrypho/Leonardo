@@ -155,8 +155,12 @@ class SvdTest extends AnyFlatSpec:
       val t0 = System.nanoTime()
       val r  = a.svd
       val ms = (System.nanoTime() - t0) / 1e6
+      info(f"${a.rows}x${a.cols}: $ms%.0f ms")
       assert(r.isDefined)
-      assert(ms < 8000, s"${a.rows}x${a.cols}: $ms ms")
+      // F_0483: 0.84-1.75 s on Node alone and 0.12-0.13 s on the JVM, but 8.07 s on Node under the full run, which
+      // failed the first bound, 8 s.  17 s keeps 2x over the worst loaded run (the GroebnerTest rule); the m x m
+      // table this guards against asked for 3.2 GB, far past any of these.
+      assert(ms < 17000, s"${a.rows}x${a.cols}: $ms ms")
     assert(number(s"rank(${literalOf(random(30, 4, 44).multiply(random(4, 6, 45)))})") == 4.0)
   }
 
