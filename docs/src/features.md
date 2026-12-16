@@ -376,7 +376,8 @@ Discretisation `c2d`/`d2c` always names its method ([`Zoh`](https://en.wikipedia
 - **Precision Control**: Configurable display precision for numeric results, kept separate
   from the exact tier's *working* precision — showing five decimals of a value computed to
   thirty is the normal case, and conflating the two would make raising display precision
-  silently change results.
+  silently change results.  A non-zero value never displays as `0.0`: one that would round to
+  zero shows in significant digits (`1e-8` at five decimals is `1.0E-8`).
 
 - **Exact arithmetic mode** (`exact on`): numeric literals become exact rationals, so
   `0.1 + 0.2` is exactly `3/10` and `1/3 * 3` is exactly `1`. Matrices are exact too —

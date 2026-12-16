@@ -13,7 +13,7 @@ class NullspaceReplTest extends AnyFlatSpec:
     val s = Session()
     s.execute("A := [[1, 2, 3], [2, 4, 6], [1, 0, 1]]")
     s.execute("N := nullspace(A)")
-    assert(s.execute("max(abs(A * N))") == "0.0")
+    assert(s.execute("max(abs(A * N)) = 0") == "true")
     assert(s.execute("nullspace([[1, 0], [0, 1]])") == "false")
   }
 

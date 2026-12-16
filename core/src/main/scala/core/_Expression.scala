@@ -150,6 +150,18 @@ object _Number:
       if scala.math.abs(d) * factor > Long.MaxValue.toDouble then d
       else (d * factor).round.toDouble / factor
 
+  /** `d` as a display shows it at `precision` decimal places (F_0470): rounded by `round`, unless that would show a
+   *  non-zero value as `0.0`, when it keeps `precision` **significant** digits instead, the rule an exact value has
+   *  had since 4.N.  `1e-8` at five places is `1.0E-8`, not `0.0`.  Display only: `toString`, a format, keeps
+   *  `round`.
+   *  @param d         the value
+   *  @param precision decimal places to show
+   *  @return the value to render */
+  private[leonardo] def displayed(d: Double, precision: Int): Double =
+    val rounded = round(d, precision)
+    if rounded != 0.0 || d == 0.0 || !d.isFinite then rounded
+    else _Rational.exactDecimal(d).round(new java.math.MathContext(scala.math.max(precision, 1))).doubleValue
+
   /** Renders a `Double` identically on every platform (issue F_0003).
    *
    *  **Every display path must go through here rather than interpolating a `Double`.**
@@ -180,13 +192,14 @@ case class _Number(d: Double) extends _Value:
     else if d.isNegInfinity then "-inf"
     else _Number.render(_Number.round(d, Environment.DefaultPrecision))
 
-  /** Renders this number at `precision` decimal places for REPL display.
+  /** Renders this number at `precision` decimal places for REPL display, or at `precision` significant digits when
+   *  it would otherwise show a non-zero value as `0.0` (F_0470).
    *  @param precision number of decimal places to show
    */
   def display(precision: Int): String =
     if d.isPosInfinity then "inf"
     else if d.isNegInfinity then "-inf"
-    else _Number.render(_Number.round(d, precision))
+    else _Number.render(_Number.displayed(d, precision))
 
   /** Returns `Right(this)` — a concrete number needs no further reduction. */
   override def eval(env: Environment): Either[_Expression, _Value] = Right(this)

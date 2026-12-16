@@ -191,14 +191,21 @@ case class _Complex private (re: Double, im: Double) extends _Value:
    *  A rounded-away imaginary part yields a plain real string; a zero real part yields
    *  `"bi"` / `"i"` / `"-i"`; otherwise `"(a ± bi)"`.
    */
-  override def toString: String = display(Environment.DefaultPrecision)
+  override def toString: String = rendered(_Number.round(_, Environment.DefaultPrecision))
 
-  /** Renders this complex number at `precision` decimal places for REPL display.
+  /** Renders this complex number at `precision` decimal places for REPL display, or both parts in significant
+   *  digits when rounding would show this non-zero value as `0.0` (F_0470).  **The value, not each part**: a part
+   *  negligible beside the other is rounding noise (`exp(i * pi)` is `-1.0`, not `(-1.0 + 1.2246E-16i)`).
    *  @param precision number of decimal places to show
    */
   def display(precision: Int): String =
-    val r = _Number.round(re, precision)
-    val m = _Number.round(im, precision)
+    val roundsToZero = _Number.round(re, precision) == 0.0 && _Number.round(im, precision) == 0.0
+    if roundsToZero then rendered(_Number.displayed(_, precision)) else rendered(_Number.round(_, precision))
+
+  /** The text, each part read through `shown`: [[display]]'s rule, or `toString`'s fixed rounding. */
+  private def rendered(shown: Double => Double): String =
+    val r = shown(re)
+    val m = shown(im)
     // Every Double reaches the string through _Number.render: a bare interpolation renders
     // the JavaScript way under Scala.js and would make this type print differently in a
     // browser (issue F_0003).

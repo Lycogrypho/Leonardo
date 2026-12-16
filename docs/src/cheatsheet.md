@@ -30,7 +30,7 @@ so above it.
 | `help` / `?` | Full command listing |
 | `help <cmd>` / `? <cmd>` | Detail for one command |
 | `env` / `vars` | Show all bindings and definitions |
-| `precision <n>` | Set display/comparison precision (default 5, 0 to 15). Rounding is for display only, but the `=` tolerance is `0.5·10^-precision`, and a numeric definite integral and `ode` read it as the accuracy asked for |
+| `precision <n>` | Set display/comparison precision (default 5, 0 to 15). A non-zero value that would round to `0.0` shows in significant digits instead: `1e-8` at 5 is `1.0E-8`. Rounding is for display only, but the `=` tolerance is `0.5·10^-precision`, and a numeric definite integral and `ode` read it as the accuracy asked for |
 | `colors dark\|light\|none` | **Terminal only** — [syntax-highlight](https://en.wikipedia.org/wiki/Syntax_highlighting) scheme (default `dark`); the browser page has no highlighting and offers no control for it |
 | `pretty on\|off` | Multi-line matrix display, echo included, and answers written with the fewest brackets and a binary minus, `4 - k*k` (default `off`); `:save` is unchanged; turns `latex` off |
 | `latex on\|off` | Also render each result as [LaTeX](https://en.wikipedia.org/wiki/LaTeX) (default `off`); the printed text is unchanged, and the browser REPL typesets it *beside* the text. Turns `pretty` off — a typeset matrix already carries the layout |
@@ -370,7 +370,7 @@ Every tail is read directly, never as `1 - cdf`, so a tiny p-value is not rounde
 | `quantile([[1, 2, 3, 4]], 0.5)` | `2.5` | |
 | `sort([[3, 1, 2]])` | `[[1.0, 2.0, 3.0]]` | |
 | `bincounts([[1, 2, 2, 3]], 0, 4, 2)` | `[[1.0], [3.0]]` | Bins `[0, 2)` and `[2, 4]` |
-| `regress([[1, 1], [1, 2], [1, 3]], [[1], [2], [3]])` | `[[0.0], [1.0]]` | Intercept `0`, slope `1` |
+| `regress([[1, 1], [1, 2], [1, 3]], [[1], [2], [3]])` | `[[2.8866E-15], [1.0]]` | Intercept `0` up to rounding, which a non-zero value shows rather than printing `0.0`; slope `1` |
 | `mean(normal(2, 3))` | `2.0` | A distribution's moment |
 | `variance(uniform(0, 12))` | `12.0` | |
 

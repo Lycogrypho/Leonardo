@@ -624,18 +624,20 @@ final class _MatrixValue private (val rows: Int, val cols: Int, private val data
   override lazy val hashCode: Int =
     31 * (31 * rows + cols) + java.util.Arrays.hashCode(data)
 
-  /** Renders this matrix at `precision` decimal places for REPL display; mirrors
-   *  [[_Number$.round _Number.round]] behaviour.
+  /** Renders this matrix at `precision` decimal places for REPL display, each cell as
+   *  `_Number.display` shows it (F_0470: a non-zero cell never reads `0.0`).
    *  @param precision number of decimal places to show
    */
-  def display(precision: Int): String =
-    (0 until rows).map(i =>
-      (0 until cols).map(j => _Number.render(_Number.round(this(i, j), precision)))
-        .mkString("[", ", ", "]")
-    ).mkString("[", ", ", "]")
+  def display(precision: Int): String = rendered(_Number.displayed(_, precision))
 
-  /** Renders this matrix at [[Environment.DefaultPrecision]] decimal places. */
-  override def toString: String = display(Environment.DefaultPrecision)
+  /** Renders this matrix at [[Environment.DefaultPrecision]] decimal places, rounded: a format. */
+  override def toString: String = rendered(_Number.round(_, Environment.DefaultPrecision))
+
+  /** The cells, each read through `shown`, in the single-line form. */
+  private def rendered(shown: Double => Double): String =
+    (0 until rows).map(i =>
+      (0 until cols).map(j => _Number.render(shown(this(i, j)))).mkString("[", ", ", "]")
+    ).mkString("[", ", ", "]")
 
   /** Returns `true` when every element is finite (not NaN, not infinite). */
   def isFinite: Boolean = data.forall(d => d.isFinite)

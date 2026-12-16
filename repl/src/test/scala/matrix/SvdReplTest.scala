@@ -14,10 +14,12 @@ class SvdReplTest extends AnyFlatSpec:
     val s = Session()
     s.execute("A := [[1, 2], [3, 4], [5, 6]]")
     s.execute("U, S, V := svd(A)")
-    assert(s.execute("U * S * transpose(V)") == s.execute("A"))
+    // Numerically (F_0470): a rounding residual now shows in significant digits, so the displays differ; `=` is
+    // the session's tolerance.
+    assert(s.execute("max(abs(U * S * transpose(V) - A)) = 0") == "true")
     s.execute("Uf, Sf, Vf := svd(A, full)")
-    assert(s.execute("Uf * Sf * transpose(Vf)") == s.execute("A"))
-    assert(s.execute("transpose(Uf) * Uf") == s.execute("eye(3)"))
+    assert(s.execute("max(abs(Uf * Sf * transpose(Vf) - A)) = 0") == "true")
+    assert(s.execute("max(abs(transpose(Uf) * Uf - eye(3))) = 0") == "true")
   }
 
   it should "print rank, cond and pinv as values" in

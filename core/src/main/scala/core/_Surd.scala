@@ -315,7 +315,7 @@ final class _Surd private (val a: _Rational, val b: _Rational, val d: BigInt) ex
    *  @return the text
    */
   def display(precision: Int): String =
-    if shownAsDecimalDigits.isDefined then _Number.render(_Number.round(toDouble, precision))
+    if shownAsDecimalDigits.isDefined then _Number.render(_Number.displayed(toDouble, precision))
     else
       val (ra, _) = _Rational.reduce(a.num, a.den)
       val (p, q)  = _Rational.reduce(b.num, b.den)
