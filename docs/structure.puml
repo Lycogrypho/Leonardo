@@ -151,6 +151,14 @@ package "core" {
         toString: 0x.. / 0b.. / 0o.. / 0t.. / tobase(n,b)
     }
 
+    class "_DecimalText" <<value>> [[repl.html]] {
+        __ F_0473: what decimal(x, n) answers __
+        + value: java.math.BigDecimal (scale = places)
+        a value for READING, not a number:
+          no _Number widening, arithmetic stays symbolic
+        toString: decimal(digits, places), exact on reload
+    }
+
     class "_Interval" <<value>> [[expressions.html]] {
         __ F_0008: rigorous bounds, outward rounding __
         + lo, hi: _Value  (both _Rational, or both _Number)
@@ -307,6 +315,7 @@ package "core" {
     "_Variable"    ..|> "_Expression"
     "_Rational"    ..|> "_Value"
     "_Based"       ..|> "_Value"
+    "_DecimalText" ..|> "_Value"
     "_Interval"    ..|> "_Value"
     "_Surd"        ..|> "_Value"
     "_Surd"        ..>  "_Rational"    : a, b parts
@@ -830,6 +839,21 @@ package "scalar" {
     "_Tabulate" ..> "_Matrix"   : the row of terms
     "_TabulateMatrix" --|> "_Functional"
     "_TabulateMatrix" ..> "_Matrix" : the m x n cells
+
+    class "_Decimal" <<case>> [[repl.html]] {
+        __ F_0473: decimal(x, n) __
+        x read afresh at n + 10 working digits
+        rational: exact quotient; surd: isqrt; Double: its binary value
+        n in 0..MaxDecimalPlaces; complex/interval/matrix decline
+    }
+    class "_Digits" <<case>> [[repl.html]] {
+        __ F_0473: digits(x) __
+        the longer term's digits of an exact answer
+        surd: longest part; Double: 17
+    }
+    "_Decimal" --|> "_Expression"
+    "_Digits"  --|> "_Expression"
+    "_Decimal" ..> "_DecimalText" : the readout
 
     class "_Reduction" <<case>> [[sequences.html]] {
         __ F_0037: sum / product over an integer range __

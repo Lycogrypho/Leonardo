@@ -299,6 +299,11 @@ enum Limit(val default: Long):
    *  units took 4.3 s on the JVM and 5.7 s on Node; the default, spent, took 1.7 s on the JVM and 3.0 s on Node. */
   case MaxAnfisWork extends Limit(40000000)
 
+  /** The decimals `decimal(x, n)` may write (F_0473): it reads `x`'s irrationals afresh at `n + 10` working digits,
+   *  so this is the exact tier's working-precision ceiling, `Session.MaxWorkingPrecision`, whose cost was measured
+   *  there (F_0041: one `pi*e` 0.1 s at 100 digits, 2 s at 1000); the ten guard digits past it cost no more. */
+  case MaxDecimalPlaces extends Limit(1000)
+
 
 /** The budgets an evaluation runs under (F_0124): each [[Limit]]'s default, unless overridden.
  *

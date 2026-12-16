@@ -191,6 +191,8 @@ The [floor and ceiling](https://en.wikipedia.org/wiki/Floor_and_ceiling_function
 | `clamp(x, lo, hi)` | `x` limited to `[lo, hi]`, element-wise; bounds may be numbers or columns |
 | `softplus(x, k)` | `ln(1 + e^(k·x))/k`, the smooth `maximum(0, x)` ([softplus](https://en.wikipedia.org/wiki/Softplus)); `k > 0`; computed without overflow (`softplus(1000, 1)` is `1000.0`) |
 | `rationalize(x[, digits])` | Every decimal of `x` as its nearest fraction, **only when asked**: `rationalize(0.75)` is `3/4`, `rationalize(3.14159, 3)` is `355/113`. The default digits are the fewest that give the small fractions the decimals look like (`1.9999999999999991` → `2`), else the working precision at most 15; digits 1 to 15; a complex value or an interval declines. Offered in a note when an exact input came back as decimals that look exact |
+| `decimal(x, n)` | `x` written to `n` decimals (0 to 1000), the last rounded half away from zero: **a value for reading**, not for arithmetic. Under `exact on`, `decimal(exp(1), 50)` is `2.71828182845904523536028747135266249775724709369996`, the irrationals read afresh at `n + 10` digits whatever the working precision; a `Double` writes its own binary value (`decimal(0.1, 20)` is `0.10000000000000000555`, with a note saying so). `:save` writes it as the call |
+| `digits(x)` | The decimal digits of an exact value's longer term, a deterministic measure of what exact arithmetic carries: `digits(harmonic(10))` is `4` (`7381/2520`); a `Double` answers `17`, the digits that write it back exactly |
 
 The order functions keep an exact value exact (they select, they do not compute) and stay
 unevaluated on a complex or truth value and on a name with no value yet.

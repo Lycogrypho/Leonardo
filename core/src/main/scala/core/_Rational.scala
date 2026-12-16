@@ -207,6 +207,8 @@ object _Rational:
     // An exact interval is a leaf with exact endpoints (F_0008): `:save` groups it under
     // `exact on`, or a reload would read its endpoints as Doubles.
     case i: _Interval => i.isExact
+    // F_0473: a decimal readout's digits are exact, and only `exact on` reads them back that way.
+    case _: _DecimalText => true
     case other        => other.children.exists(containsExact)
 
   /** An integer constant in the same tier as `like`.
@@ -630,9 +632,15 @@ final class _Rational private (val num: BigInt, val den: BigInt) extends _Value 
    *  `Double` without being told.
    *  @return the digit count, or `None` when the fraction or the integer is shown as itself */
   private[leonardo] def shownAsDecimalDigits: Option[Int] =
+    val rd = _Rational.reduce(num, den)._2
+    Option.when(rd != BigInt(1) && termDigits > _Rational.MaxDisplayDigits)(termDigits)
+
+  /** The decimal digits of the reduced fraction's longer term, sign excluded (F_0473's `digits`): `1` for `1/3`,
+   *  `4` for `7381/2520`, an integer's own digits.
+   *  @return the digit count */
+  private[leonardo] def termDigits: Int =
     val (rn, rd) = _Rational.reduce(num, den)
-    val n = math.max(digitsOf(rn), digitsOf(rd))
-    Option.when(rd != BigInt(1) && n > _Rational.MaxDisplayDigits)(n)
+    math.max(digitsOf(rn), digitsOf(rd))
 
   /** Whether the reduced denominator is past [[_Rational.MaxDisplayDigits]] digits (F_0451): the shape of a
    *  working-precision reading of an irrational, where a long numerator over a short denominator is a fraction

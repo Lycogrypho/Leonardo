@@ -303,10 +303,14 @@ final class _Surd private (val a: _Rational, val b: _Rational, val d: BigInt) ex
    *  term of `a` or `b` or the radicand; `None` when it is shown as `a + b√d`.
    *  @return the digit count, or `None` */
   private[leonardo] def shownAsDecimalDigits: Option[Int] =
+    Option.when(partDigits > _Rational.MaxDisplayDigits)(partDigits)
+
+  /** The digits of the longest part, a term of `a` or `b` or the radicand (F_0473's `digits`).
+   *  @return the digit count */
+  private[leonardo] def partDigits: Int =
     val (ra, sa) = _Rational.reduce(a.num, a.den)
     val (p, q)   = _Rational.reduce(b.num, b.den)
-    val n = List(ra, sa, p, q, d).map(_.abs.toString.length).max
-    Option.when(n > _Rational.MaxDisplayDigits)(n)
+    List(ra, sa, p, q, d).map(_.abs.toString.length).max
 
   /** `3 + 2√13`, `√2/2`, `-√5`: the form a reader writes and the grammar's `√` prefix reads back
    *  (Decision A).  A value with a part past [[_Rational.MaxDisplayDigits]] shows as a decimal at

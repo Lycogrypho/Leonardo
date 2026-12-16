@@ -28,6 +28,13 @@ the form `## <version>` or `## <version> - <date>` so the extractor finds it.
 *Gathered for the next release; set its version and date before tagging.  Its number is decided at
 release time from MiMa's report.*
 
+**An exact answer read as a decimal, and its size.**  `decimal(x, n)` writes `x` to `n` decimals (at most 1000) as a
+value for reading, its irrationals read afresh at `n` plus ten digits whatever the working precision:
+`decimal(exp(1), 50)` gives fifty correct decimals under `exact on`.  Outside exact mode it writes a `Double`'s own
+binary value, and the REPL says so in a note.  `digits(x)` is the number of decimal digits of an exact answer's
+longer term (`digits(harmonic(10))` is `4`), `17` for a `Double`: a measure of a computation's cost that is the same
+on every machine.  `decimal` and `digits` are now reserved words.
+
 **A matrix from a formula of its indices.**  `tabulate(e, r, c, m, n)` is the `m×n` matrix whose cell in row `r`
 and column `c` is `e`, both indices from 1: `tabulate(1/(r + c - 1), r, c, 3, 3)` is the Hilbert matrix, exact on
 exact input.  It is the five-argument form of `tabulate`, so no new name is reserved.

@@ -1185,6 +1185,10 @@ final class Session:
       // echoing the call back with no hint that a cap or a non-whole bound was the reason.
       case (r: _Reduction, Left(_: _Reduction)) => r.declineReason(env).map(w => s"${r.kind.word} declined: $w")
       case (t: _Tabulate, Left(_: _Tabulate))   => rangeRefusal(t.lo, t.hi, env).map(w => s"tabulate declined: $w")
+      // F_0473: a readout that declined says why; one of a Double says its digits are the binary value's.
+      case (d: _Decimal, Left(_: _Decimal)) => _Decimal.declineReason(d, env).map(w => s"decimal declined: $w")
+      case (d: _Decimal, Right(_: _DecimalText)) if _Decimal.readsDouble(d, env) =>
+        Some("the digits of a Double, the binary value nearest the number meant; under exact on a decimal is read exactly")
       case (t: _TabulateMatrix, Left(_: _TabulateMatrix)) =>
         _TabulateMatrix.refusal(t, env).map(w => s"tabulate declined: $w")   // F_0471
       // F_0348: a staircase integral that was not split says why -- a non-linear argument, or past
@@ -2969,6 +2973,7 @@ object Session:
       |                     nsolve(
       |transforms           laplace( fourier( fourierCausal( invlaplace( ztrans( dft( conv(
       |exact values         rationalize(x) makes a decimal exact; √13 types an exact root
+      |                     decimal(x, n) writes x to n decimals; digits(x) is its size
       |                     every function, with its arguments, is in the cheat sheet:
       |                     https://lycogrypho.github.io/Leonardo/cheatsheet.html
       |env                  list precision, bindings, and definitions

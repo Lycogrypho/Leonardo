@@ -343,6 +343,20 @@ e.execute("qr([[3, 0], [4, 5]])")
 e.execute("rationalize(0.75)")
 ```
 
+**To read a long exact answer as a decimal, ask for `decimal(x, n)`**: `x` written to `n` decimals
+(at most 1000), the last rounded half away from zero.  Its irrationals are read afresh at `n` plus
+ten digits, whatever `exact precision` says, so `decimal(exp(1), 50)` is
+`2.71828182845904523536028747135266249775724709369996` at the default thirty.  The answer is a
+value for reading, not a number: arithmetic on it stays unevaluated, and `:save` writes it as the
+call that rebuilds it.  Outside exact mode the value is a `Double`, and its decimals are its own
+binary value's (`decimal(0.1, 20)` is `0.10000000000000000555`), which a note says.  A complex
+number, an interval or a matrix declines with a reason.
+
+**`digits(x)` is the size of an exact answer**: the decimal digits of the longer term of its
+fraction (`digits(harmonic(10))` is `4`, for `7381/2520`), a surd's longest part, and `17` for a
+`Double`.  Unlike elapsed time it is the same on every machine and platform, so it is the way to
+watch what exact arithmetic carries as a computation grows.
+
 ## Matrix display
 
 Matrices with two or more rows can be shown multi-line with right-aligned columns

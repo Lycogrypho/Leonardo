@@ -74,6 +74,7 @@ object Parser extends JavaTokenParsers:
     "sinh", "cosh", "tanh", "asinh", "acosh", "atanh",   // hyperbolic
     "sec", "csc", "cot", "sech", "csch", "coth",          // reciprocal trig / hyperbolic
     "rationalize",                                       // F_0170, a decimal made exact on request
+    "decimal", "digits",                                 // F_0473: a value to n decimals, an exact value's size
     "floor", "ceil", "round", "mod",                      // F_0324 integer parts; `mod` is a
                                                          // plausible variable name, reserved only
                                                          // because a production needs it (2.13) and
@@ -916,6 +917,9 @@ object Parser extends JavaTokenParsers:
     "mod("     ~> guardedExpr ~ ("," ~> guardedExpr) <~ ")"              ^^ { case a ~ b => Mod(a, b) }   |
     // F_0170: a decimal made exact, when asked for; the digits are optional.
     "rationalize(" ~> guardedExpr ~ opt("," ~> guardedExpr) <~ ")" ^^ { case e ~ d => _Rationalize(e, d) } |
+    // F_0473: a value written to n decimals, for reading, and the digits an exact value carries.
+    "decimal(" ~> guardedExpr ~ ("," ~> guardedExpr) <~ ")" ^^ { case x ~ n => _Decimal(x, n) }          |
+    "digits("  ~> guardedExpr <~ ")"                       ^^ { x => _Digits(x) }                       |
     // F_0056, Decision A (the numpy split): maximum/minimum are the element-wise JOIN, two or
     // more operands; max/min are the REDUCTION of one array.  No prefix clash: "max(" needs
     // the bracket right after the x, which "maximum(" does not have.

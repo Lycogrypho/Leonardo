@@ -132,6 +132,7 @@ private[cli] final class Display(precision: Int, symmetric: Boolean, prettyOn: B
       case t: _Truth       => Some(t.display(precision))
       // F_0008: an interval displays rounded OUTWARD, so what is shown still contains it.
       case i: _Interval    => Some(i.display(precision))
+      case d: _DecimalText => Some(d.display)   // F_0473: every decimal asked for, whatever the precision
       case m: _MatrixValue =>
         Some(marked(renderMatrix(Vector.tabulate(m.rows, m.cols)((i, j) => _Number(m(i, j)).display(precision)), pretty)))
       case m: _Matrix      =>
