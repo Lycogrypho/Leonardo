@@ -21,8 +21,15 @@ case class _Digits(x: _Expression) extends _Expression:
   override def rebuild(c: List[_Expression]): _Expression = _Digits(c.head)
 
   override def eval(env: Environment): Either[_Expression, _Value] =
+    def measured(v: _Value) = readoutDigits(v).map(k => Right(_Rational.literalLike(k, v))).getOrElse(Left(_Digits(v)))
     x.eval(env) match
-      case Right(v) => readoutDigits(v).map(k => Right(_Rational.literalLike(k, v))).getOrElse(Left(_Digits(v)))
+      case Right(v) => measured(v)
+      // F_0485: a closed expression holding a named constant (`pi` under `exact on`) is measured at its reading at
+      // the working precision, as `decimal` reads it and as `exp(1)` already is.
+      case Left(e) if e.freeVars.isEmpty && containsConstant(e) =>
+        foldConstants(e, env).eval(env) match
+          case Right(v) => measured(v)
+          case Left(_)  => Left(_Digits(e))
       case Left(e)  => Left(_Digits(e))
 
 /** The significant digits that write any `Double` back exactly. */
@@ -61,10 +68,13 @@ case class _Decimal(x: _Expression, n: _Expression) extends _Expression:
   override def children: List[_Expression] = List(x, n)
   override def rebuild(c: List[_Expression]): _Expression = _Decimal(c.head, c(1))
 
-  override def eval(env: Environment): Either[_Expression, _Value] =
-    _Decimal.readout(this, env) match
-      case Right(d) => Right(d)
-      case Left(_)  => Left(_Decimal(x.eval(env).toExpression, n.eval(env).toExpression))
+  override def eval(env: Environment): Either[_Expression, _Value] = answer(env).result
+
+  private val answers = LastAnswer[_Decimal.Answer]()
+
+  /** The answer in `env`, computed once per environment (F_0485, the F_0212 memo), so the REPL's notes read the
+   *  evaluation `eval` ran rather than evaluating `x` again. */
+  private[scalar] def answer(env: Environment): _Decimal.Answer = answers(env)(_Decimal.compute(this, env))
 
 /** The readout of [[_Decimal]], and what the REPL says about it. */
 object _Decimal:
@@ -72,29 +82,43 @@ object _Decimal:
   /** The digits past `n` the irrationals are read to. */
   private val GuardDigits = 10
 
+  /** What one evaluation of a call gives.
+   *  @param result      the evaluation
+   *  @param reason      why it declined, or `None` when it answered or stayed symbolic
+   *  @param readsDouble whether `x`'s value is a `Double`, whose decimals are its binary value's */
+  private[scalar] final case class Answer(result: Either[_Expression, _Value], reason: Option[String],
+                                          readsDouble: Boolean)
+
   /** Why `d` declines, or `None` when it answers or stays symbolic.
    *  @param d   the call
    *  @param env the environment it is evaluated in
    *  @return the reason in prose, or `None` */
-  private[leonardo] def declineReason(d: _Decimal, env: Environment): Option[String] =
-    readout(d, env).left.toOption.flatten
+  private[leonardo] def declineReason(d: _Decimal, env: Environment): Option[String] = d.answer(env).reason
 
   /** Whether `d`'s value is a `Double`, whose decimals are its binary value's (the REPL's note).
    *  @param d   the call
    *  @param env the environment it is evaluated in
    *  @return whether `x` evaluates to a `Double` */
-  private[leonardo] def readsDouble(d: _Decimal, env: Environment): Boolean = d.x.eval(env) match
-    case Right(_: _Number)                 => true
-    case Right(b: _Based) if !b.isExact    => true
-    case _                                 => false
+  private[leonardo] def readsDouble(d: _Decimal, env: Environment): Boolean = d.answer(env).readsDouble
 
-  /** The digits, or `Left(Some(reason))` for a refusal and `Left(None)` for a symbolic argument. */
-  private[scalar] def readout(d: _Decimal, env: Environment): Either[Option[String], _DecimalText] =
-    for
-      places <- placesOf(d.n, env)
-      v      <- valueOf(d.x, places, env)
-      digits <- expansion(v, places)
-    yield _DecimalText(digits)
+  /** One evaluation of `d`: `x` is evaluated once, at the readout's working precision; a declined or symbolic call is
+   *  rebuilt from that value, or, when `x` stayed symbolic, from `x` at `env`'s own precision, so the call shows `pi`
+   *  rather than its reading. */
+  private[scalar] def compute(d: _Decimal, env: Environment): Answer =
+    def rebuilt(xr: => _Expression): Either[_Expression, _Value] = Left(_Decimal(xr, d.n.eval(env).toExpression))
+    placesOf(d.n, env) match
+      case Left(reason) => Answer(rebuilt(d.x.eval(env).toExpression), reason, readsDouble = false)
+      case Right(places) =>
+        valueOf(d.x, places, env) match
+          case Left(_) => Answer(rebuilt(d.x.eval(env).toExpression), None, readsDouble = false)
+          case Right(v) =>
+            val double = v match
+              case _: _Number                => true   // the type pattern: the Double class only
+              case b: _Based if !b.isExact   => true
+              case _                         => false
+            expansion(v, places) match
+              case Right(digits) => Answer(Right(_DecimalText(digits)), None, double)
+              case Left(reason)  => Answer(rebuilt(v), reason, double)
 
   private def placesOf(n: _Expression, env: Environment): Either[Option[String], Int] =
     val cap = env.limits(Limit.MaxDecimalPlaces)
@@ -106,9 +130,9 @@ object _Decimal:
 
   /** `x` evaluated with its irrationals read at `places` plus the guard digits; a named constant left symbolic under
    *  `exact on` is read there too ([[core.evalNumeric]]). */
-  private def valueOf(x: _Expression, places: Int, env: Environment): Either[Option[String], _Value] =
+  private def valueOf(x: _Expression, places: Int, env: Environment): Either[_Expression, _Value] =
     val wp = math.max(env.workingPrecision, places + GuardDigits)
-    WorkingPrecision.within(wp)(evalNumeric(x, env.withWorkingPrecision(wp))).left.map(_ => None)
+    WorkingPrecision.within(wp)(evalNumeric(x, env.withWorkingPrecision(wp)))
 
   private def expansion(v: _Value, places: Int): Either[Option[String], JBigDecimal] = v match
     case r: _Rational               => Right(quotient(r.num, r.den, places))

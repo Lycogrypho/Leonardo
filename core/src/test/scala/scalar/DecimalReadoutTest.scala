@@ -59,7 +59,35 @@ class DecimalReadoutTest extends AnyFlatSpec:
     assert(_Rational.containsExact(_DecimalText(new java.math.BigDecimal("0.5"))))
   }
 
-  "digits" should "count the longer term of an exact fraction, and 17 for a Double" in {
+  /** A leaf that counts its evaluations (F_0485). */
+  private final class Counted(v: _Value) extends _Expression:
+    var evaluations = 0
+    override def toString: String = "counted"
+    override def children: List[_Expression] = Nil
+    override def rebuild(c: List[_Expression]): _Expression = this
+    override def eval(env: Environment): Either[_Expression, _Value] = { evaluations += 1; Right(v) }
+
+  it should "evaluate its argument once for the answer and the REPL's questions about it (F_0485)" in {
+    val env      = new Environment()
+    val answered = Counted(_Number(0.1))
+    val d        = _Decimal(answered, _Rational(5))
+    assert(d.eval(env).isRight && _Decimal.readsDouble(d, env) && _Decimal.declineReason(d, env).isEmpty)
+    assert(answered.evaluations == 1)
+    val declined = Counted(_Complex.of(1.0, 2.0))
+    val c        = _Decimal(declined, _Rational(5))
+    assert(c.eval(env).isLeft && _Decimal.declineReason(c, env).isDefined && !_Decimal.readsDouble(c, env))
+    assert(declined.evaluations == 1)
+  }
+
+  "digits" should "read a named constant at the working precision, as decimal does (F_0485)" in {
+    eval("digits(pi)", exact = true) match
+      case Right(r: _Rational) => assert(r.toDouble >= 25, r)
+      case other               => fail(s"gave $other")
+    assert(eval("digits(pi)", exact = false) == Right(_Number(17.0)))
+    assert(eval("digits(pi * y)", exact = true).isLeft)
+  }
+
+  it should "count the longer term of an exact fraction, and 17 for a Double" in {
     assert(eval("digits(1/3)", exact = true) == Right(_Rational(1)))
     assert(eval("digits(harmonic(10))", exact = true) == Right(_Rational(4)))   // 7381/2520
     assert(eval("digits(2^100)", exact = true) == Right(_Rational(31)))
