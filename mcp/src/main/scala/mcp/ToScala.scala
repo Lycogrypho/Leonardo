@@ -49,6 +49,8 @@ object ToScala:
     case l: Long      => Right(s"${l}L")
     case d: Double    => Right(dbl(d))
     case b: BigInt    => Right(big(b))
+    // F_0484: a readout's digits; `toString` re-reads to the same unscaled value and scale, which equality compares.
+    case b: java.math.BigDecimal => Right(s"new java.math.BigDecimal(${quoted(b.toString)})")
     case None         => Right("None")
     case Some(x)      => apply(x).map(s => s"Some($s)")
     case v: Vector[?] => all(v).map(xs => s"Vector(${xs.mkString(", ")})")

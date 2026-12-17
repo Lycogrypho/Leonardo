@@ -32,6 +32,15 @@ class ToLatexTest extends AnyFlatSpec:
     assert(ToLatex(scalar.Product(half, _Variable("y"))) == "-\\frac{1}{2} \\cdot y")
   }
 
+  "a decimal readout" should "typeset its digits, never the call that rebuilds it (F_0484)" in
+  {
+    val third = _DecimalText(new java.math.BigDecimal("0.33333"))
+    assert(ToLatex(third) == "0.33333")
+    val minus = _DecimalText(new java.math.BigDecimal("-0.13"))
+    // A negative readout is a sum-level term, so a product slot brackets it, as it does a negative number.
+    assert(ToLatex(scalar.Product(_Number(2), minus)).endsWith("\\left(-0.13\\right)"))
+  }
+
   // ── the worked examples: brackets that must vanish ────────────────────────────────
 
   "a fraction" should "swallow the parentheses of both of its arguments" in

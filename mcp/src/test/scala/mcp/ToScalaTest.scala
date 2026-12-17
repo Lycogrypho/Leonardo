@@ -28,6 +28,14 @@ class ToScalaTest extends AnyFlatSpec:
     assert(ToScala(_Variable("x")) == Right("core._Variable(\"x\")"))
   }
 
+  it should "write a decimal readout through its exact digits, scale included (F_0484)" in {
+    val third = _DecimalText(new java.math.BigDecimal("0.33333"))
+    assert(ToScala(third) == Right("core._DecimalText(new java.math.BigDecimal(\"0.33333\"))"))
+    assert(core._DecimalText(new java.math.BigDecimal("0.33333")) == third)
+    val whole = _DecimalText(new java.math.BigDecimal("7.00"))
+    assert(ToScala(whole) == Right("core._DecimalText(new java.math.BigDecimal(\"7.00\"))"))
+  }
+
   it should "decline what is not the library's" in {
     assert(ToScala(new Object).isLeft)
     assert(ToScala(java.time.Duration.ZERO).isLeft)

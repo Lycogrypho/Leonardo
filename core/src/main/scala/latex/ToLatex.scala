@@ -246,6 +246,8 @@ object ToLatex:
     case n: _Number =>
       val text = number(n.d)
       (text, if n.d < 0 then AtSum else if text.contains("\\times") then AtProduct else Atomic)
+    // F_0484: a readout typesets its digits, as the REPL shows them; a negative one is a sum-level term.
+    case d: _DecimalText => (d.display, if d.value.signum < 0 then AtSum else Atomic)
     // A non-real complex value is a sum `a + bi` or a product `bi`: Atomic made `(2i)^x` render
     // `2.0i^{x}`, read as `2·iˣ` (F_0206).  Only the bare `i` is a single symbol.
     case c: _Complex =>
