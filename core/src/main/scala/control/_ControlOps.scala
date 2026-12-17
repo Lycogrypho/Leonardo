@@ -14,32 +14,39 @@ import transform.*
  *  variable an answer is phrased in.
  */
 
+/** The blocks of a connection evaluated before it is normalised (F_0488): a bound gain (`Kp := 4`) becomes its value,
+ *  so `feedback((Kp + Ki/s)*G, 1, s)` is one rational, as the literal gains give.  The frequency variable is left
+ *  unbound, since the answer is phrased in it; a bound one is substituted by the final `eval`.
+ */
+private def connectionBlock(e: _Expression, v: _Variable, env: Environment): _Expression =
+  e.eval(env.withoutBindings(List(v.variable))).toExpression
+
 /** Series connection: `series(G, H, v)`. */
-case class _Series(g: _Expression, h: _Expression, v: _Variable) extends _Expression:
+case class _Series(g: _Expression, h: _Expression, v: _Variable) extends _Rewrites:
   override def toString: String = s"series($g, $h, $v)"
   override def children: List[_Expression] = List(g, h)
   override def rebuild(c: List[_Expression]): _Expression = _Series(c.head, c(1), v)
   override def eval(env: Environment): Either[_Expression, _Value] =
-    series(g, h, v).eval(env)
+    series(connectionBlock(g, v, env), connectionBlock(h, v, env), v).eval(env)
 
 /** Parallel connection: `parallel(G, H, v)`. */
-case class _Parallel(g: _Expression, h: _Expression, v: _Variable) extends _Expression:
+case class _Parallel(g: _Expression, h: _Expression, v: _Variable) extends _Rewrites:
   override def toString: String = s"parallel($g, $h, $v)"
   override def children: List[_Expression] = List(g, h)
   override def rebuild(c: List[_Expression]): _Expression = _Parallel(c.head, c(1), v)
   override def eval(env: Environment): Either[_Expression, _Value] =
-    parallel(g, h, v).eval(env)
+    parallel(connectionBlock(g, v, env), connectionBlock(h, v, env), v).eval(env)
 
 /** Closed loop with negative feedback: `feedback(G, H, v)` = `G/(1 + G*H)`. */
-case class _Feedback(g: _Expression, h: _Expression, v: _Variable) extends _Expression:
+case class _Feedback(g: _Expression, h: _Expression, v: _Variable) extends _Rewrites:
   override def toString: String = s"feedback($g, $h, $v)"
   override def children: List[_Expression] = List(g, h)
   override def rebuild(c: List[_Expression]): _Expression = _Feedback(c.head, c(1), v)
   override def eval(env: Environment): Either[_Expression, _Value] =
-    feedback(g, h, v).eval(env)
+    feedback(connectionBlock(g, v, env), connectionBlock(h, v, env), v).eval(env)
 
 /** Unit-step response: `step(G, s, t)` = `L^-1{G(s)/s}`. */
-case class _StepResponse(g: _Expression, s: _Variable, t: _Variable) extends _Expression:
+case class _StepResponse(g: _Expression, s: _Variable, t: _Variable) extends _Rewrites:
   override def toString: String = s"step($g, $s, $t)"
   override def children: List[_Expression] = List(g)
   override def rebuild(c: List[_Expression]): _Expression = _StepResponse(c.head, s, t)
@@ -48,7 +55,7 @@ case class _StepResponse(g: _Expression, s: _Variable, t: _Variable) extends _Ex
     if result == this then Left(this) else result.eval(env)
 
 /** Impulse response: `impulse(G, s, t)` = `L^-1{G(s)}`. */
-case class _ImpulseResponse(g: _Expression, s: _Variable, t: _Variable) extends _Expression:
+case class _ImpulseResponse(g: _Expression, s: _Variable, t: _Variable) extends _Rewrites:
   override def toString: String = s"impulse($g, $s, $t)"
   override def children: List[_Expression] = List(g)
   override def rebuild(c: List[_Expression]): _Expression = _ImpulseResponse(c.head, s, t)

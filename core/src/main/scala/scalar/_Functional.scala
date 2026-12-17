@@ -575,7 +575,8 @@ case class _Limit(e: _Expression, v: _Variable, point: _Expression, dir: LimitDi
   private def evalWithin(env: Environment): Either[_Expression, _Value] =
     // A sum over the limit variable in closed form first (F_0291): sampled, `sum(f, k, 1, n)` at a
     // large or fractional `n` is refused, while its closed form is a rational function of `n`.
-    val body   = closeSums(e, v)
+    // F_0488: a control call in the body read as the rational it is, the limit variable unbound, first.
+    val body   = closeSums(rewriteCalls(e, env.withoutBindings(List(v.variable))), v)
     val result = evalLimit(body, v, point, dir, env)
     if result == this || (body != e && result == _Limit(body, v, point, dir)) then Left(this)
     else result.eval(env)

@@ -101,6 +101,33 @@ trait _MatrixSumShaped extends _Expression:
   def right: _Expression
 
 
+/** Marker trait for a node that is notation for an ordinary expression it evaluates into (F_0488), even with
+ *  free variables: `feedback(G, H, s)` is the rational it normalises to, `step(G, s, t)` the response in `t`.
+ *
+ *  A pass that reads an operand's *shape* (a limit's tiers, which differentiate and expand) cannot read such a call,
+ *  and `limit((1 - feedback(G, 1, s))/s, s, 0)` was refused while the rational written out answered `2`.  The pass
+ *  asks [[rewriteCalls]] first.  Lives in `core` so `scalar` can see the nodes `control` defines without importing it,
+ *  the [[_MatrixShaped]] precedent.
+ */
+trait _Rewrites extends _Expression
+
+/** `e` with every [[_Rewrites]] node replaced by the expression it evaluates into in `env` (F_0488), bottom-up, so a
+ *  control call nested in another reads its operand already rewritten.  A node whose evaluation is itself (no rule
+ *  applies) is kept.
+ *
+ *  @param e   the expression
+ *  @param env the environment, with the variable a pass reads over left unbound
+ *  @return the expression with no rewriting node left that could rewrite
+ */
+private[leonardo] def rewriteCalls(e: _Expression, env: Environment): _Expression =
+  val kids  = e.children
+  val next  = kids.map(rewriteCalls(_, env))
+  // Rebuilt only when a child changed: an expression with no such call passes through as the same instance.
+  val inner = if next.corresponds(kids)(_ eq _) then e else e.rebuild(next)
+  inner match
+    case r: _Rewrites => r.eval(env).toExpression
+    case other        => other
+
 /** Companion for the concrete real scalar value [[_Number]]. */
 object _Number:
 

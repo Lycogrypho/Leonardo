@@ -28,6 +28,11 @@ the form `## <version>` or `## <version> - <date>` so the extractor finds it.
 *Gathered for the next release; set its version and date before tagging.  Its number is decided at
 release time from MiMa's report.*
 
+**A control call inside another expression.**  `limit((1 - feedback(G, 1, s))/s, s, 0)` is `2`: a `feedback`,
+`series`, `parallel`, `step` or `impulse` call in a limit's body is read as the rational it evaluates to, where it
+was refused as "outside its real domain" at the limit point.  A gain bound to a number before the call
+(`feedback((Kp + Ki/s)*G, 1, s)`) folds into one rational, as the literal gains did.
+
 **A `Double`'s exact binary value.**  `dyadic(x)` replaces every decimal of `x` with the fraction it is stored as:
 outside exact mode `dyadic(0.1)` is `3602879701896397/36028797018963968`, which a line that is the call shows in
 full, past the usual twelve-digit limit.  A matrix's cells and a symbolic expression's leaves likewise; a complex
