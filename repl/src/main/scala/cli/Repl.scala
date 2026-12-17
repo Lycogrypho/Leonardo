@@ -2683,6 +2683,8 @@ object Session:
          |operation past them stays unevaluated rather than running for minutes.
          |DISPLAY: a short fraction shows as n/d, a long one as a decimal at the display
          |precision -- but :save always writes the exact fraction, so nothing is lost.
+         |decimal(x, n) writes x to n decimals (up to 1000), digits(x) is the size of an
+         |exact answer, and dyadic(x) is the exact binary value a Double is stored as.
          |MIXING: an exact value combined with an inexact one gives an inexact result.
          |That is deliberate -- absorbing the Double would be lossless but would dress up
          |representation error as an exact answer.""".stripMargin,

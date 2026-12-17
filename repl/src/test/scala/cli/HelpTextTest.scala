@@ -23,6 +23,8 @@ class HelpTextTest extends AnyFlatSpec:
     assert(topic("simplify").toLowerCase.contains("every node"))
     assert(topic("solveSystem").contains("more equations than unknowns"))
     assert(topic("defuzz").contains("bisector") && topic("defuzz").contains("mom"))
+    // D_0486: the exact topic names the readouts added after rationalize
+    assert(Seq("decimal(", "digits(", "dyadic(").forall(topic("exact").contains))
   }
 
   it should "show examples that answer as they say" in {
