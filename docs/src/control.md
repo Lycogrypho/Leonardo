@@ -617,7 +617,9 @@ The [Kalman filter](https://en.wikipedia.org/wiki/Kalman_filter) is the same equ
 form. `kalmanGain(A, C, Qw, Rv)` returns
 `[[M, P]]`: the steady-state measurement-update gain and the a priori error covariance. The model is
 `x[k+1] = A·x + B·u + w`, `y = C·x + D·u + v`, with process noise `w ~ N(0, Qw)` and measurement noise
-`v ~ N(0, Rv)`. `kalmanStep(xhat, P, u, y, sys, Qw, Rv)` takes one **update, then predict** step on the
+`v ~ N(0, Rv)`. Its refusal is the dual one, and the note says so in the filter's terms: `(A, C)` not detectable (a
+mode the sensors never see, and that does not decay), or an unstable mode `Qw` does not excite.
+`kalmanStep(xhat, P, u, y, sys, Qw, Rv)` takes one **update, then predict** step on the
 model row and returns `[[xhat', P']]`, the prior for the next step, so its output is its next
 input. Here a constant state, believed to be `0` with variance `100`, is measured as `2.9` with
 unit noise; one step moves the estimate almost all the way to the measurement and shrinks

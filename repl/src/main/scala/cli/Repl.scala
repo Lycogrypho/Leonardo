@@ -1285,7 +1285,7 @@ final class Session:
         n.detailed(env).left.toOption.map(w => s"dlsim declined: ${describeSim(w)}")
       // F_0065: a Riccati-family call says why -- above all when no stabilising solution exists.
       case (n: control._Riccati, Left(_: control._Riccati)) =>
-        n.detailed(env).left.toOption.map(w => s"${control.RiccatiKind.keyword(n.kind)} declined: ${describeRiccati(w)}")
+        n.detailed(env).left.toOption.map(w => s"${control.RiccatiKind.keyword(n.kind)} declined: ${describeRiccati(w, n.kind)}")
       // F_0067: a draw or a PRBS that could not answer names the argument at fault.
       case (n: probability._Draw, Left(_: probability._Draw)) =>
         n.detailed(env).left.toOption.map(w => s"draw declined: ${describeSampling(w)}")
@@ -1412,15 +1412,21 @@ final class Session:
     case control.SimFailure.Overflow(k)           =>
       s"the simulation left the finite numbers at step $k: the model is unstable over this horizon"
 
-  /** A [[control.RiccatiFailure]] in prose. */
-  private def describeRiccati(why: control.RiccatiFailure): String = why match
+  /** A [[control.RiccatiFailure]] in prose, in the terms of the call that failed (F_0496): `kalmanGain` solves the
+   *  regulator's equation for the dual pair `(Aᵀ, Cᵀ)`, so its missing solution is an estimator's, and `dlyap`
+   *  has only the one cause. */
+  private def describeRiccati(why: control.RiccatiFailure, kind: control.RiccatiKind): String = why match
     case control.RiccatiFailure.ShapeMismatch(detail) => detail
     case control.RiccatiFailure.NotNumeric(what)      => what
     case control.RiccatiFailure.NotSymmetric(what)    => s"$what must be symmetric"
     case control.RiccatiFailure.NotDefinite(what) =>
       if what == "Q" || what == "Qw" then s"$what must be positive semidefinite" else s"$what must be positive definite"
-    case control.RiccatiFailure.NoStabilisingSolution =>
-      "no stabilising solution exists: (A, B) is not stabilisable, (A, Q^1/2) has an unobservable mode on the unit circle, or (for dlyap) A is not stable"
+    case control.RiccatiFailure.NoStabilisingSolution => kind match
+      case control.RiccatiKind.KalmanGain | control.RiccatiKind.KalmanStep =>
+        "no stabilising solution exists: (A, C) is not detectable, or (A, Qw^1/2) has an uncontrollable mode on the unit circle"
+      case control.RiccatiKind.Dlyap => "A is not stable: an eigenvalue lies on or outside the unit circle"
+      case control.RiccatiKind.Dare | control.RiccatiKind.Dlqr =>
+        "no stabilising solution exists: (A, B) is not stabilisable, or (A, Q^1/2) has an unobservable mode on the unit circle"
     case control.RiccatiFailure.Uncertified(r) =>
       s"the solution failed its residual certificate (relative residual ${_Number.render(r)})"
     case control.RiccatiFailure.TooLarge(n) => s"the state dimension $n is past the cap of ${control.MaxRiccatiOrder}"

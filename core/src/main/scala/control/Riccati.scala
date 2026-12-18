@@ -18,8 +18,10 @@ enum RiccatiFailure:
    *  semidefinite. */
   case NotDefinite(what: String)
   /** No stabilising solution exists: `(A, B)` is not stabilisable, `(A, Q^½)` has an unobservable
-   *  mode on the unit circle, or (for `dlyap`) `A` is not stable. Only the stabilising solution is
-   *  answered, so a solution of the equation that leaves `A − B·K` unstable lands here too. */
+   *  mode on the unit circle, or (for `dlyap`) `A` is not stable. For [[kalmanGain]], which solves
+   *  the dual equation, the same failure reads `(A, C)` not detectable, or `(A, Qw^½)` with an
+   *  uncontrollable mode on the unit circle (F_0496). Only the stabilising solution is answered,
+   *  so a solution of the equation that leaves `A − B·K` unstable lands here too. */
   case NoStabilisingSolution
   /** The iteration ended, but its answer failed the residual certificate (X-02). */
   case Uncertified(residual: Double)

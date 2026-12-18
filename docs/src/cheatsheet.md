@@ -1018,7 +1018,7 @@ variable is always an explicit argument. Grammar forms first, then the library A
 | `dare(A, B, Q, R)` | The **stabilising** `P` of `AᵀPA − P − AᵀPB(R+BᵀPB)⁻¹BᵀPA + Q = 0`; `R` sym. pos. definite, `Q` sym. pos. semidefinite; n <= 200. Declines, saying why, when no stabilising solution exists: `(A, B)` not stabilisable, or an unstable mode `Q` does not penalise |
 | `dlqr(A, B, Q, R)` | `[[K, P]]`, the law `u = −K·x`; `A − B·K` proved stable; declines as `dare` does |
 | `dlyap(A, Q)` | `X` with `A·X·Aᵀ − X + Q = 0`, `A` stable |
-| `kalmanGain(A, C, Qw, Rv)` | `[[M, P]]`: steady update gain, a priori covariance (dual DARE). Noise model for the filter: `x[k+1] = Ax + Bu + w`, `y = Cx + Du + v`, `w ~ N(0, Qw)`, `v ~ N(0, Rv)` |
+| `kalmanGain(A, C, Qw, Rv)` | `[[M, P]]`: steady update gain, a priori covariance (dual DARE). Noise model for the filter: `x[k+1] = Ax + Bu + w`, `y = Cx + Du + v`, `w ~ N(0, Qw)`, `v ~ N(0, Rv)`. Declines, saying why, when `(A, C)` is not detectable |
 | `kalmanStep(xhat, P, u, y, sys, Qw, Rv)` | `[[xhat', P']]`: update, then predict; the output is the next input |
 
 | Example | Result | Notes |

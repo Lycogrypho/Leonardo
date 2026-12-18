@@ -28,6 +28,10 @@ the form `## <version>` or `## <version> - <date>` so the extractor finds it.
 *Gathered for the next release; set its version and date before tagging.  Its number is decided at
 release time from MiMa's report.*
 
+**`kalmanGain` says why in the filter's terms.**  An estimator with no stabilising solution is now declined with
+"(A, C) is not detectable, or (A, Qw^1/2) has an uncontrollable mode on the unit circle", where it was given the
+regulator's reason about `(A, B)`.  `dlyap` says only that `A` is not stable.
+
 **Exact control answers under `exact on`.**  An exact plant gets an exact answer: `feedback(1/(s*(s+2)), 1, s)`
 is `1/(s^2 + 2*s + 1)`, where it was `1.0/(1.0 + 2.0*s + s^2.0)` with an offer to rationalize.  `feedback`,
 `series` and `parallel` give one fraction in lowest terms with integer coefficients; `routhTable`, `ctrb`, `obsv`

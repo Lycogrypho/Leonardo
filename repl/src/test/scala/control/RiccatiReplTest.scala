@@ -32,3 +32,27 @@ class RiccatiReplTest extends AnyFlatSpec:
     val out = s.execute("dare([[2, 0], [0, 0.5]], [[0], [1]], eye(2), 1)")
     assert(out.contains("note: dare declined: no stabilising solution exists"), out)
   }
+
+  // F_0496 (Leonardo_Training/L_0141): each call words the missing solution in its own terms.
+  it should "give kalmanGain on an undetectable pair the estimator's reason, not the regulator's" in
+  {
+    // A velocity sensor: C = [0, 1] never sees the position, whose eigenvalue 1 is on the unit circle.
+    val note = Session().execute("kalmanGain([[1, 1/10], [0, 1]], [[0, 1]], eye(2)/100, [[1/10]])")
+    assert(note.contains("kalmanGain declined:") && note.contains("(A, C) is not detectable"), note)
+    assert(!note.contains("(A, B)") && !note.contains("dlyap"), note)
+  }
+
+  it should "keep the regulator's reason for dlqr on an unstabilisable pair" in
+  {
+    // B = 0: the unstable mode 2 cannot be moved.
+    val note = Session().execute("dlqr([[2]], [[0]], [[1]], [[1]])")
+    assert(note.contains("dlqr declined:") && note.contains("(A, B) is not stabilisable"), note)
+    assert(!note.contains("dlyap") && !note.contains("(A, C)"), note)
+  }
+
+  it should "say only that A is not stable when dlyap declines" in
+  {
+    val note = Session().execute("dlyap([[2]], [[1]])")
+    assert(note.contains("dlyap declined:") && note.contains("A is not stable"), note)
+    assert(!note.contains("(A, B)") && !note.contains("(A, C)"), note)
+  }
