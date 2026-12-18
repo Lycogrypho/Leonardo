@@ -782,6 +782,13 @@ stays one.  `controllable`/`observable` also take the model row, `controllable(s
 `acker` answers the gain of `u = −K·x` only after checking that `A − B·K` really has the
 requested eigenvalues — Ackermann's formula is badly conditioned as the order grows.
 
+**Under `exact on` an exact plant gets an exact answer.**  `feedback`, `series` and `parallel` give one
+fraction in lowest terms with integer coefficients, written from the highest power down: `feedback(1/(s*(s+2)),
+1, s)` is `1/(s^2 + 2*s + 1)`.  `routhTable`, `ctrb`, `obsv` and `acker` (with poles whose parts are whole
+numbers) answer exact matrices, and Ackermann's formula needs no check when it is exact.  `c2d` by `tustin`,
+`forward` or `backward` with an exact period is exact, as are `ztrans` and `invztrans` on exact input with rational
+poles.  `zoh`, `foh`, `impulse` and `matched` stay decimal: their coefficients hold `exp(-a*Ts)`.
+
 The poles and zeros are **`tfpoles`/`tfzeros`** at the prompt, because `zeros(r, c)` already
 builds a zero matrix and `zeros(G, s)` could not be told from `zeros(3, n)`; in Scala they keep
 the names `poles`/`zeros` used above. The roots come back as a row sorted by real part, then

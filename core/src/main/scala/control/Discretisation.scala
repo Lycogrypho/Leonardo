@@ -4,6 +4,7 @@ package control
 import core.*
 import scalar.*
 import transform.inverseLaplaceOf
+import spire.math.Rational as Q
 
 
 /** Continuous-to-discrete conversion.
@@ -75,6 +76,28 @@ object DiscretisationMethod:
     case ForwardEuler     => "forward"
     case BackwardEuler    => "backward"
 
+
+/** Whether `method` is a substitution for `s` ([[c2dBySubstitution]]). */
+private[control] def substitutes(method: DiscretisationMethod): Boolean =
+  method == Tustin || method == ForwardEuler || method == BackwardEuler
+
+/** Tustin, forward or backward Euler with an **exact** sample period (F_0487): the substitution built from exact
+ *  constants, so an exact plant gives an exact discrete transfer function through [[normaliseTf]]'s exact route,
+ *  and an inexact one the `Double` answer [[c2d]] gives.
+ *  @param g      the continuous transfer function
+ *  @param s      the continuous variable
+ *  @param z      the discrete variable
+ *  @param ts     the sample period, positive
+ *  @param method a method for which [[substitutes]] holds
+ *  @return the discrete transfer function */
+private[control] def c2dBySubstitution(g: _Expression, s: _Variable, z: _Variable, ts: Q,
+                                       method: DiscretisationMethod): _Expression =
+  val zMinusOne = Sum(z, exactQ(-Q.one))
+  val sub = method match
+    case Tustin       => Ratio(Product(exactQ(Q(2) / ts), zMinusOne), Sum(z, exactQ(Q.one)))
+    case ForwardEuler => Ratio(zMinusOne, exactQ(ts))
+    case _            => Ratio(zMinusOne, Product(exactQ(ts), z))
+  normaliseTf(substitute(g, Map(s.variable -> sub)), z)
 
 /** Discretises a continuous transfer function over sample period `ts`.
  *

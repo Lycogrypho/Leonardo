@@ -3,6 +3,7 @@ package control
 
 import core.*
 import scalar.*
+import spire.math.Rational as Q
 
 
 /** [[https://en.wikipedia.org/wiki/Transfer_function Transfer-function]] algebra, poles and zeros, stability, and frequency response.
@@ -46,7 +47,9 @@ def parallel(g: _Expression, h: _Expression, v: _Variable): _Expression =
  *  @return the closed-loop transfer function, normalised to a single rational
  */
 def feedback(g: _Expression, h: _Expression, v: _Variable): _Expression =
-  normaliseTf(Ratio(g, Sum(_Number(1), Product(g, h))), v)
+  // The invented 1 is exact (F_0487): a Double 1 would send an exact loop to the Double route, which reads an
+  // exact 1 as 1.0 all the same.
+  normaliseTf(Ratio(g, Sum(exactWhole(1), Product(g, h))), v)
 
 /** The coefficient view of a transfer function: `(numerator, denominator)` in **lowest terms**.
  *
@@ -118,15 +121,29 @@ private def cancelCommon(num: Vector[Double], den: Vector[Double]): (Vector[Doub
  *  was made for giving transfer functions a carrier, and it is served here instead.
  */
 private[control] def normaliseTf(e: _Expression, v: _Variable): _Expression =
-  coeffsOf(e, v) match
+  exactTf(e, v).getOrElse(coeffsOf(e, v) match
     case Some((num, den)) => simplifyFully(Ratio(polyToExpr(num, v), polyToExpr(den, v)))
-    case None             => simplifyFully(e)
+    case None             => simplifyFully(e))
+
+/** The exact route of [[normaliseTf]] (F_0487): when every coefficient is an exact rational, the fraction in
+ *  lowest terms and primitive form (`scalar.qLowestTerms`), written from the highest power down, so
+ *  `feedback(1/(s*(s+2)), 1, s)` under `exact on` is `1/(s^2 + 2*s + 1)`.  `None` sends the caller to the
+ *  `Double` route.  No `simplifyFully`: the form is already canonical, and simplification could reorder it. */
+private[control] def exactTf(e: _Expression, v: _Variable): Option[_Expression] =
+  qRationalCoeffs(e, v).map { (n, d) =>
+    val (num, den) = qLowestTerms(n, d)
+    if den.size == 1 then qPolyToExpr(num.map(_ / den.head), v)
+    else Ratio(qPolyToExpr(num, v), qPolyToExpr(den, v))
+  }
 
 /** Rebuilds a dense coefficient vector into an expression in `v`. */
 private[control] def polyToExpr(cs: Vector[Double], v: _Variable): _Expression =
   // trimExact, not polyTrim: the coefficients arrive trimmed for their provenance, and the absolute
   // RationalEps erased a numerator of 1e-10 (F_0121).
-  val terms = trimExact(cs).zipWithIndex.collect {
+  // From the highest power down (F_0487, the owner's decision).  The exponents stay in the coefficients' tier, a
+  // Double: an exact one in a Double polynomial leaks the exact tier to whatever reads literals (`size` answered
+  // exact cells for a matrix of Double transfer functions).  The exact route, [[exactTf]], writes exact ones.
+  val terms = trimExact(cs).zipWithIndex.reverse.collect {
     case (c, 0)                                  => _Number(c)
     case (c, 1) if math.abs(c - 1.0) < RationalEps => v
     case (c, 1)                                  => Product(_Number(c), v)
@@ -267,6 +284,29 @@ def routhTable(g: _Expression, v: _Variable): Option[Vector[Vector[Double]]] =
       case -1   => rows
       case stop => rows.take(stop + 1)
     kept.map(_.map(_._1))
+  }
+
+/** [[routhTable]] over the rationals (F_0487): the same array, from the same lowest-terms denominator, when every
+ *  coefficient is exact, its entries exact and a zero entry exactly zero.  `None` sends the caller to the `Double`
+ *  table.
+ *  @param g the transfer function
+ *  @param v the frequency variable
+ *  @return the rows from the highest power down, or `None` */
+private[control] def routhTableExact(g: _Expression, v: _Variable): Option[Vector[Vector[Q]]] =
+  def nextRow(a: Vector[Q], b: Vector[Q]): Vector[Q] =
+    val pivot = b.headOption.getOrElse(Q.zero)
+    if pivot.isZero then Vector.empty
+    else Vector.tabulate(math.max(0, a.size - 1))(i =>
+      (pivot * a.lift(i + 1).getOrElse(Q.zero) - a.head * b.lift(i + 1).getOrElse(Q.zero)) / pivot)
+  qRationalCoeffs(g, v).map { (n, d) =>
+    val cs              = qLowestTerms(n, d)._2.reverse
+    val (first, second) = cs.zipWithIndex.partition(_._2 % 2 == 0)
+    val rows = LazyList
+      .iterate((first.map(_._1), second.map(_._1)))((a, b) => (b, nextRow(a, b)))
+      .map(_._1).take(cs.size).toVector
+    rows.indexWhere(_.forall(_.isZero), 1) match
+      case -1   => rows
+      case stop => rows.take(stop + 1)
   }
 
 /** [[https://en.wikipedia.org/wiki/Frequency_response Frequency response]] of `G` at angular frequency `w`: substitute `v -> i*w`.

@@ -266,6 +266,117 @@ private[leonardo] def exactPolynomialRoots(e: _Expression, v: _Variable): Option
       sequence(parts).map(_.flatten.toVector.distinct)
   }
 
+/** The exact fold of a rational function of `v` into `(numerator, denominator)` over the rationals (F_0487):
+ *  [[rationalCoeffs]]'s twin, structural through `+`, `*`, `/` and integer powers, `None` as soon as a leaf
+ *  free of `v` is not an exact rational, so the caller's `Double` route answers.  An integer exponent may be
+ *  written as a `Double` (`s^2.0`): it is a count, not a coefficient.  Not reduced to lowest terms; see
+ *  [[qLowestTerms]].
+ *  @param e the expression
+ *  @param v the variable
+ *  @return the numerator and denominator, or `None` */
+private[leonardo] def qRationalCoeffs(e: _Expression, v: _Variable): Option[(QPoly, QPoly)] =
+  val one: QPoly = Vector(Q.one)
+  def capped(p: (QPoly, QPoly)): Option[(QPoly, QPoly)] =
+    Option.when(p._1.length <= MaxRationalDegree + 1 && p._2.length <= MaxRationalDegree + 1)(p)
+  def wholeExponent(k: _Expression): Option[Int] = k.eval(EmptyEnv) match
+    case Right(r: _Rational) if r.den == BigInt(1) && r.num.abs <= MaxRationalDegree => Some(r.num.toInt)
+    case Right(_Number(d)) if d.isWhole && math.abs(d) <= MaxRationalDegree          => Some(d.toInt)
+    case _                                                                            => None
+  e match
+    case x: _Variable if x.variable == v.variable => Some((Vector(Q.zero, Q.one), one))
+    case Sum(a, b) =>
+      for (an, ad) <- qRationalCoeffs(a, v); (bn, bd) <- qRationalCoeffs(b, v)
+          r <- capped((qAdd(qMul(an, bd), qMul(bn, ad)), qMul(ad, bd)))
+      yield r
+    case Product(a, b) =>
+      for (an, ad) <- qRationalCoeffs(a, v); (bn, bd) <- qRationalCoeffs(b, v)
+          r <- capped((qMul(an, bn), qMul(ad, bd)))
+      yield r
+    case Ratio(a, b) =>
+      for (an, ad) <- qRationalCoeffs(a, v); (bn, bd) <- qRationalCoeffs(b, v)
+          if bn.nonEmpty
+          r <- capped((qMul(an, bd), qMul(ad, bn)))
+      yield r
+    case Power(b, k) if dependsOn(b, v) =>
+      for k <- wholeExponent(k); (bn, bd) <- qRationalCoeffs(b, v)
+          if k >= 0 || bn.nonEmpty
+          r <- capped {
+            val (num, den) = (1 to math.abs(k)).foldLeft((one, one))((acc, _) => (qMul(acc._1, bn), qMul(acc._2, bd)))
+            if k >= 0 then (num, den) else (den, num)
+          }
+      yield r
+    case _ if !dependsOn(e, v) => e.eval(EmptyEnv) match
+      case Right(r: _Rational) => Some((qTrim(Vector(Q(r.num, r.den))), one))
+      case _                   => None
+    case _ => None
+
+/** A rational function in lowest terms and in its primitive form (F_0487): the common factor divided out by
+ *  [[qGcd]], then both sides scaled together so every coefficient is an integer, their gcd is one and the
+ *  denominator leads positive -- `1/(2*s + 1)`, never `(1/2)/(s + 1/2)`.  The ratio is unchanged.
+ *  @param num the numerator
+ *  @param den the denominator, not zero
+ *  @return the reduced pair */
+private[leonardo] def qLowestTerms(num: QPoly, den: QPoly): (QPoly, QPoly) =
+  val (n, d) = (qTrim(num), qTrim(den))
+  val g      = if n.isEmpty then qMonic(d) else qGcd(n, d)
+  val (n1, d1) = (qDivMod(n, g)._1, qDivMod(d, g)._1)
+  val cs     = n1 ++ d1
+  val lcm    = cs.map(_.denominator.toBigInt).foldLeft(BigInt(1))((a, b) => a / a.gcd(b) * b)
+  val whole  = cs.map(c => (c * Q(lcm)).numerator.toBigInt)
+  val gcd    = whole.foldLeft(BigInt(0))(_ gcd _)
+  val k      = Q(lcm, if gcd == 0 then BigInt(1) else gcd) * (if d1.last.signum < 0 then -Q.one else Q.one)
+  (qScale(n1, k), qScale(d1, k))
+
+/** A polynomial over the rationals as an expression in `v`, **from the highest power down** (F_0487, the owner's
+ *  decision: control texts write `s^2 + 2*s + 1`), each exponent an exact integer and each coefficient exact; a
+ *  unit coefficient is left out.
+ *  @param p the polynomial
+ *  @param v the variable
+ *  @return the expression, `0` for the zero polynomial */
+private[leonardo] def qPolyToExpr(p: QPoly, v: _Variable): _Expression =
+  val terms = qTrim(p).zipWithIndex.reverse.collect {
+    case (c, 0) if !c.isZero => qe(c)
+    case (c, i) if !c.isZero =>
+      val power = if i == 1 then v else Power(v, qe(Q(i)))
+      if c == Q.one then power else Product(qe(c), power)
+  }
+  if terms.isEmpty then qe(Q.zero) else terms.reduce(Sum.apply)
+
+/** The exponent `i` as an exact integer, for a polynomial a control command writes (F_0487): a count, which
+ *  prints `s^2` in every tier.
+ *  @param i the exponent
+ *  @return the exact integer */
+private[leonardo] def exactWhole(i: Int): _Expression = qe(Q(i))
+
+/** The partial fractions of a proper `num/den` over the rationals, when every root of `den` is rational (F_0487):
+ *  `(c, r, j)` for each term `c/(v - r)^j`, `j` from one to the root's multiplicity, the numerators from a linear
+ *  system solved exactly.  `None` when a root is irrational or complex, or `num/den` is not proper, so the
+ *  caller's `Double` route answers.
+ *  @param num the numerator
+ *  @param den the denominator
+ *  @return the terms */
+private[leonardo] def qPartialFractionsRational(num: QPoly, den: QPoly): Option[Vector[(Q, Q, Int)]] =
+  val (n0, d0) = (qTrim(num), qTrim(den))
+  if d0.isEmpty || qDeg(n0) >= qDeg(d0) then None
+  else
+    val (nm, dm) = (qScale(n0, Q.one / d0.last), qMonic(d0))
+    val parts    = qSquareFree(dm).map((f, m) => (f, m, qRationalRoots(f)))
+    val degree   = qDeg(dm)
+    val basis    = parts.toVector.flatMap((_, m, rs) => rs.flatMap(r => (1 to m).map(j => (r, j))))
+    if parts.exists((f, _, rs) => rs.size != math.max(0, qDeg(f))) || basis.size != degree then None
+    else
+      // One column per (root, power): dm / (v - r)^j; the right-hand side is the numerator.
+      val columns = basis.map((r, j) =>
+        qDivMod(dm, (1 to j).foldLeft(Vector(Q.one))((acc, _) => qMul(acc, Vector(-r, Q.one))))._1)
+      val a = Vector.tabulate(degree, degree)((i, k) => columns(k).lift(i).getOrElse(Q.zero))
+      val b = Vector.tabulate(degree)(i => nm.lift(i).getOrElse(Q.zero))
+      qSolve(a, b).map(xs => basis.zip(xs).map { case ((r, j), c) => (c, r, j) })
+
+/** An exact rational as an expression, for the control commands that compute over `QPoly` (F_0487).
+ *  @param q the rational
+ *  @return it as an exact literal */
+private[leonardo] def exactQ(q: Q): _Expression = qe(q)
+
 /** `∫ num/den dv` over the rationals, or `None` (the `Double` tier answers then). */
 private def integrateQRational(num: QPoly, den: QPoly, v: _Variable)(using t: Tier): Option[_Expression] =
   val d = qTrim(den)

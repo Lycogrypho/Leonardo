@@ -4,6 +4,7 @@ package control
 import core.*
 import scalar.*
 import matrix.*
+import spire.math.Rational as Q
 
 
 /** [[https://en.wikipedia.org/wiki/State-space_representation State-space]] models and the discretisation that needs them.
@@ -112,7 +113,8 @@ enum StructureKind(val word: String) extends Keyworded:
  *  prompt and Scala cannot disagree: full row rank by QR of the transpose, never `det(M·Mᵀ)`
  *  (2.11), and observability through the duality.  Operands are read as `dlsim` reads them
  *  (`matrixOperand`): a number is a `1×1` matrix, and `0` the zero block of the conforming
- *  shape.  `ctrb`/`obsv` are capped by the environment's `Limit.MaxMatrixCells`.
+ *  shape.  `ctrb`/`obsv` are capped by the environment's `Limit.MaxMatrixCells`, and answer exact matrices for
+ *  exact operands (F_0487), the Krylov blocks built over the rationals.
  *
  *  @param kind the question
  *  @param a    the state matrix, or the model row when `x` is absent
@@ -129,7 +131,26 @@ case class _Structure(kind: StructureKind, a: _Expression, x: Option[_Expression
       case Some(m) => Some((a.eval(env), m.eval(env)))
       case None    => modelRow(a, env).map(cells => (cells(0), cells(if kind.dual then 2 else 1)))
 
+  /** `ctrb`/`obsv` of exact operands, as a matrix of exact cells (F_0487); `None` sends the call to the `Double`
+   *  route.  The verdicts stay on that route: the rank test is the library's one definition. */
+  private def exactAnswer(env: Environment): Option[_Expression] =
+    for
+      _        <- Option.when(kind == StructureKind.Ctrb || kind == StructureKind.Obsv)(())
+      (ra, rx) <- pair(env)
+      am       <- exactRows(ra) if am.size == am.head.size
+      n         = am.size
+      xm       <- exactRows(rx)
+      if kind.dual && xm.head.size == n || !kind.dual && xm.size == n
+      if n.toLong * n * (if kind.dual then xm.size else xm.head.size) <= env.limits(Limit.MaxMatrixCells)
+    yield qMatrixExpr(if kind.dual then qTransposed(qKrylov(qTransposed(am), qTransposed(xm))) else qKrylov(am, xm))
+
   override def eval(env: Environment): Either[_Expression, _Value] =
+    exactAnswer(env) match
+      case Some(m) => Left(m)
+      case None    => doubleAnswer(env)
+
+  /** The `Double` route: dense operands, the verdicts and the `Double` matrices. */
+  private def doubleAnswer(env: Environment): Either[_Expression, _Value] =
     val answer = for
       (ra, rx) <- pair(env)
       am       <- matrixOperand(ra, None) if am.rows == am.cols
@@ -144,6 +165,54 @@ case class _Structure(kind: StructureKind, a: _Expression, x: Option[_Expression
       case StructureKind.Obsv                                     => m.transpose
     answer.toRight(this)
 
+
+/** The cells of an evaluated operand as exact rows (F_0487): a matrix every cell of which is an exact rational, or
+ *  an exact number read as `1×1`; `None` otherwise. */
+private def exactRows(r: Either[_Expression, _Value]): Option[QMat] = r match
+  case Left(m: _Matrix) =>
+    exactCells(m).map(cs => Vector.tabulate(m.rows, m.cols)((i, j) => Q(cs(i * m.cols + j).num, cs(i * m.cols + j).den)))
+  case Right(q: _Rational) => Some(Vector(Vector(Q(q.num, q.den))))
+  case _                   => None
+
+private def qTransposed(m: QMat): QMat = m.head.indices.toVector.map(j => m.map(_(j)))
+
+/** `[B, A·B, …, Aⁿ⁻¹·B]` over the rationals: [[Dense.krylov]]'s exact twin. */
+private def qKrylov(a: QMat, b: QMat): QMat =
+  val blocks = Iterator.iterate(b)(qMatMul(a, _)).take(a.size).toVector
+  a.indices.toVector.map(i => blocks.flatMap(_(i)))
+
+/** A rational matrix as a `_Matrix` of exact cells. */
+private def qMatrixExpr(m: QMat): _Expression = _Matrix(m.size, m.head.size, m.flatten.map(exactQ))
+
+/** Ackermann's formula over the rationals (F_0487): `K = eₙᵀ·C⁻¹·φ(A)` with `φ`'s coefficients `coeffs`, monic and
+ *  highest power first.  `eₙᵀ·C⁻¹` is the row `r` with `Cᵀ·r = eₙ`, solved exactly; exact, so no certificate is
+ *  needed.  `None` for an uncontrollable pair.
+ *  @param a      the state matrix, `n×n`
+ *  @param b      the input column, `n×1`
+ *  @param coeffs the characteristic polynomial's coefficients, `n + 1` of them
+ *  @return the gain row */
+private def ackerExact(a: QMat, b: QMat, coeffs: Vector[Q]): Option[QMat] =
+  val n        = a.size
+  val identity = qIdentity(n)
+  val ctrbT    = qTransposed(qKrylov(a, b))
+  qSolve(ctrbT.map(_.toArray).toArray, Array.tabulate(n)(i => if i == n - 1 then Q.one else Q.zero)).map { r =>
+    val phi = coeffs.drop(1).foldLeft(identity)((m, c) =>
+      qMatMul(m, a).zip(identity).map((row, e) => row.zip(e).map((x, y) => x + c * y)))
+    qMatMul(Vector(r), phi)
+  }
+
+/** The monic polynomial of `poles` over the rationals, highest power first, when every pole's parts are whole
+ *  numbers (an exact real pole, or a complex one written with integer parts) and the poles are closed under
+ *  conjugation; `None` sends `acker` to its `Double` route. */
+private def exactPolyFromRoots(poles: Vector[(Q, Q)]): Option[Vector[Q]] =
+  val p = poles.foldLeft(Vector((Q.one, Q.zero))) { (p, r) =>
+    Vector.tabulate(p.size + 1) { i =>
+      val (a, b) = if i < p.size then p(i) else (Q.zero, Q.zero)
+      val (c, d) = if i > 0 then p(i - 1) else (Q.zero, Q.zero)
+      (a - (r._1 * c - r._2 * d), b - (r._1 * d + r._2 * c))
+    }
+  }
+  Option.when(p.forall(_._2.isZero))(p.map(_._1))
 
 /** The monic polynomial with the given roots, highest power first, as `(re, im)` pairs. */
 private def polyFromRoots(roots: Vector[(Double, Double)]): Vector[(Double, Double)] =
@@ -163,7 +232,8 @@ private def polyFromRoots(roots: Vector[(Double, Double)]): Vector[(Double, Doub
  *  roots are the poles.  **Certified**: Ackermann's formula is badly conditioned as `n` grows, so
  *  the eigenvalues of `A − B·K` are compared with the requested poles, each within `1e-6` of the
  *  problem's own scale (the largest of `‖A‖` and the poles' moduli), and a gain that misses is
- *  declined rather than returned.  Floating point: an exact operand is demoted, the `expm`
+ *  declined rather than returned.  Floating point: an exact operand is demoted (at the prompt [[_Acker]] answers
+ *  exact operands exactly first, F_0487), the `expm`
  *  precedent.
  *
  *  @param a     the state matrix, `n×n`
@@ -206,6 +276,9 @@ private def polesPlaced(eig: Vector[_Value], poles: Vector[(Double, Double)], a:
  *  formula, rather than `place`: it says which method answers, and it is not a plausible
  *  variable name to reserve.
  *
+ *  **Exact first** (F_0487): exact `A` and `B`, and poles whose parts are whole numbers, give the exact gain by
+ *  Ackermann's formula over the rationals, which needs no certificate; anything else takes [[acker]].
+ *
  *  @param a     the state matrix
  *  @param b     the input column
  *  @param poles the requested closed-loop poles
@@ -225,13 +298,35 @@ case class _Acker(a: _Expression, b: _Expression, poles: _Expression) extends _E
         val parts = m.elems.collect { case v: _Value => _Complex.parts(v) }.flatten
         Option.when(parts.size == m.elems.size)(parts)
       case _ => None
-    val k = for
-      am <- matrixOperand(ra, None)
-      bm <- matrixOperand(rb, None)
-      rs <- roots
-      k  <- acker(am, bm, rs)
-    yield k
-    k.toRight(_Acker(ra.toExpression, rb.toExpression, rp.toExpression))
+    // Exact operands and poles with whole parts give the exact gain (F_0487).
+    def whole(d: Double): Option[Q] = Option.when(d.isWhole && math.abs(d) < 1e15)(Q(BigInt(d.toLong)))
+    val exactPoles: Option[Vector[(Q, Q)]] = rp match
+      case Right(q: _Rational) => Some(Vector((Q(q.num, q.den), Q.zero)))
+      case Left(m: _Matrix) if m.rows == 1 || m.cols == 1 =>
+        val parts = m.elems.map {
+          case q: _Rational => Some((Q(q.num, q.den), Q.zero))
+          case v: _Value    => _Complex.parts(v).flatMap((re, im) => whole(re).zip(whole(im)))
+          case _            => None
+        }
+        Option.when(parts.forall(_.isDefined))(parts.flatten.toVector)
+      case _ => None
+    val exact = for
+      am     <- exactRows(ra) if am.size == am.head.size
+      bm     <- exactRows(rb) if bm.size == am.size && bm.head.size == 1
+      ps     <- exactPoles if ps.size == am.size
+      coeffs <- exactPolyFromRoots(ps)
+      k      <- ackerExact(am, bm, coeffs)
+    yield qMatrixExpr(k)
+    exact match
+      case Some(k) => Left(k)
+      case None =>
+        val k = for
+          am <- matrixOperand(ra, None)
+          bm <- matrixOperand(rb, None)
+          rs <- roots
+          k  <- acker(am, bm, rs)
+        yield k
+        k.toRight(_Acker(ra.toExpression, rb.toExpression, rp.toExpression))
 
 
 /** **Exact** state-space discretisation over one sample period: `A_d = e^(A*Ts)`.

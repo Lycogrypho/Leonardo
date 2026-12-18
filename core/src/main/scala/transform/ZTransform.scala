@@ -52,6 +52,22 @@ private val MaxZPowerN = 20
 def zTransformOf(x: _Expression, n: _Variable, z: _Variable): _Expression =
   zImpl(x, n, z, n.variable)(using tierOf(x))
 
+/** [[zTransformOf]] at the prompt, the tier of an input with no literal to read it from taken from `env` (F_0487):
+ *  `ztrans(n, n, z)` holds no literal, and under `exact on` the constants its rules invent are exact, so it is
+ *  `z/(z - 1)^2`, not `z/(z - 1.0)^2.0`.  An input holding a `Double` keeps the `Double` tier.
+ *  @param x   the sequence
+ *  @param n   the index variable
+ *  @param z   the z-domain variable
+ *  @param env the environment whose mode decides a literal-free input's tier
+ *  @return the transform, or [[_ZTransform]]`(x, n, z)` */
+private[transform] def zTransformIn(x: _Expression, n: _Variable, z: _Variable, env: Environment): _Expression =
+  def holdsDouble(e: _Expression): Boolean = e match
+    case _: _Rational => false
+    case _: _Number   => true
+    case _            => e.children.exists(holdsDouble)
+  val lit: Int => _Value = if env.exactMode && !holdsDouble(x) then k => _Rational(k) else tierOf(x)
+  zImpl(x, n, z, n.variable)(using lit)
+
 /** Recursive implementation of the rule table; carries `nv = n.variable` to avoid re-boxing, and
  *  the whole input's tier for every constant a rule invents (F_0210). */
 private def zImpl(x: _Expression, n: _Variable, z: _Variable, nv: String)(using lit: Int => _Value): _Expression =

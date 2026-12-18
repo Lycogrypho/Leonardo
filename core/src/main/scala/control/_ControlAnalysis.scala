@@ -4,6 +4,7 @@ package control
 import core.*
 import scalar.*
 import matrix._Matrix
+import spire.math.Rational as Q
 
 
 /** The analysis and conversion functions at the prompt (F_0092): `tfpoles`, `tfzeros`,
@@ -107,16 +108,23 @@ case class _Routh(g: _Expression, v: _Variable) extends _Expression:
   override def children: List[_Expression] = List(g)
   override def rebuild(c: List[_Expression]): _Expression = _Routh(c.head, v)
   override def eval(env: Environment): Either[_Expression, _Value] =
-    routhTable(resolved(g, v, env), v).filter(_.nonEmpty).map { rows =>
-      val width = rows.map(_.size).max
-      _MatrixValue(rows.size, width, rows.flatMap(_.padTo(width, 0.0)).toArray)
-    }.toRight(this)
+    val b = resolved(g, v, env)
+    // Exact coefficients give an exact table (F_0487), a matrix of exact cells; else the Double one.
+    routhTableExact(b, v).filter(_.nonEmpty) match
+      case Some(rows) =>
+        val width = rows.map(_.size).max
+        Left(_Matrix(rows.size, width, rows.flatMap(_.padTo(width, Q.zero)).map(exactQ)))
+      case None =>
+        routhTable(b, v).filter(_.nonEmpty).map { rows =>
+          val width = rows.map(_.size).max
+          _MatrixValue(rows.size, width, rows.flatMap(_.padTo(width, 0.0)).toArray)
+        }.toRight(this)
 
   /** Why this call stays unevaluated, or `None` when it answers.
    *  @param env the evaluation environment
    *  @return the reason */
   def declineReason(env: Environment): Option[String] =
-    Option.when(eval(env).isLeft)(rootsDecline(resolved(g, v, env), v))
+    Option.when(eval(env) == Left(this))(rootsDecline(resolved(g, v, env), v))
 
 
 /** `isStable(G, s)` or `isStableDiscrete(G, z)` — [[isStable]] / [[isStableDiscrete]] at the
@@ -154,9 +162,11 @@ case class _IsStable(g: _Expression, v: _Variable, discrete: Boolean = false) ex
  *  @param z       the discrete variable of the result
  *  @param ts      the sample period, a positive number
  *  @param method  the method
- *  @param prewarp the frequency Tustin is prewarped at, when given */
+ *  @param prewarp the frequency Tustin is prewarped at, when given
+ *
+ *  A `core._Rewrites` (F_0487): notation for the rational it evaluates into, so `limit` reads that rational. */
 case class _C2d(g: _Expression, s: _Variable, z: _Variable, ts: _Expression, method: DiscretisationMethod,
-                prewarp: Option[_Expression] = None) extends _Expression:
+                prewarp: Option[_Expression] = None) extends _Rewrites:
   override def toString: String =
     s"c2d($g, $s, $z, $ts, ${DiscretisationMethod.keyword(method)}${prewarp.fold("")(w => s", $w")})"
   override def children: List[_Expression] = List(g, ts) ++ prewarp.toList
@@ -172,7 +182,13 @@ case class _C2d(g: _Expression, s: _Variable, z: _Variable, ts: _Expression, met
   /** The discretisation, or `None`. */
   private def converted(t: Double, env: Environment): Option[_Expression] =
     val plant = resolved(g, s, env)
+    // An exact period substitutes exactly (F_0487): tustin, forward and backward of an exact plant answer exactly.
+    val exactPeriod = ts.eval(env) match
+      case Right(r: _Rational) if r.num.signum > 0 => Some(Q(r.num, r.den))
+      case _                                       => None
     prewarp match
+      case None if exactPeriod.isDefined && substitutes(method) =>
+        Some(c2dBySubstitution(plant, s, z, exactPeriod.get, method))
       case None    => c2d(plant, s, z, t, method)
       case Some(w) => positive(w, env).flatMap(c2dPrewarped(plant, s, z, t, _))
 

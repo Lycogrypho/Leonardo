@@ -110,7 +110,7 @@ case class _ZTransform(x: _Expression, n: _Variable, z: _Variable) extends _Func
   override def children: List[_Expression] = List(x)
   override def rebuild(c: List[_Expression]): _Expression = _ZTransform(c.head, n, z)
   override def eval(env: Environment): Either[_Expression, _Value] =
-    val result = zTransformOf(x, n, z)
+    val result = zTransformIn(x, n, z, env)
     if result == this then Left(this)
     else result.eval(env)
 

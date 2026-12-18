@@ -3,6 +3,7 @@ package transform
 
 import core.*
 import scalar.*
+import spire.math.Rational as Q
 
 
 /** Inverse one-sided z-transform.
@@ -60,7 +61,33 @@ private def invZImpl(f: _Expression, z: _Variable, n: _Variable): _Expression =
       Option.when(!ig.isInstanceOf[_InverseZTransform])(Product(c, ig))
     case _ => None
 
-  byParts.orElse(invRationalZ(f, z, n)).getOrElse(_InverseZTransform(f, z, n))
+  byParts.orElse(invRationalZExact(f, z, n)).orElse(invRationalZ(f, z, n)).getOrElse(_InverseZTransform(f, z, n))
+
+/** [[invRationalZ]] over the rationals (F_0487): when every coefficient of `X(z)` is exact and every pole rational,
+ *  `X(z)/z` decomposed exactly (`scalar.qPartialFractionsRational`), so `invztrans(z/((z - 1/2)*(z - 1/3)), z, n)` is
+ *  `6*(1/2)^n - 6*(1/3)^n`.  `None` sends the caller to the `Double` route; a pole at the origin is declined there
+ *  too, for the reason [[combineTerms]] gives. */
+private def invRationalZExact(f: _Expression, z: _Variable, n: _Variable): Option[_Expression] =
+  for
+    (ns, ds)    <- qRationalCoeffs(f, z)
+    (num, den)   = qLowestTerms(ns, ds)
+    terms       <- qPartialFractionsRational(num, Q.zero +: den)
+    nonZero      = terms.filter(!_._1.isZero)
+    if nonZero.forall(!_._2.isZero)
+  yield
+    if nonZero.isEmpty then exactQ(Q.zero)
+    else simplifyFully(nonZero.map(exactTermToSequence(_, n)).reduce(Sum.apply))
+
+/** [[termToSequence]] for an exact term `(c, r, j)`: `c * C(n, j-1) * r^(n-j+1)`, every constant exact. */
+private def exactTermToSequence(t: (Q, Q, Int), n: _Variable): _Expression =
+  val (c, r, j)  = t
+  val exponent   = if j == 1 then n else Sum(n, exactQ(Q(1 - j)))
+  val geometric  = Power(exactQ(r), exponent)
+  val withBinom  =
+    if j == 1 then geometric
+    else if j == 2 then Product(n, geometric)
+    else Product(Binom(n, exactQ(Q(j - 1))), geometric)
+  if c == Q.one then withBinom else Product(exactQ(c), withBinom)
 
 /** Inverts a rational `X(z)` by decomposing `X(z)/z` over real poles.
  *
