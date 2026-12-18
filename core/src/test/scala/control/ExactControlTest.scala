@@ -127,3 +127,23 @@ class ExactControlTest extends AnyFlatSpec:
       case Right(_Number(d)) => assert(math.abs(d - 0.5) < 1e-9, d)
       case other             => fail(s"the DC gain, not $other")
   }
+
+  // F_0497 (Leonardo_Training/L_0140): arx2tf read its coefficients as Doubles, so an exact model answered in decimals.
+  "arx2tf" should "answer an exact model exactly, and a Double one as before" in {
+    val g = expr("arx2tf([[1/2]], [[1/2]], 1, z)")
+    assert(allExact(g) && exponentsExact(g), g)
+    agrees(g, "0.5/(z - 0.5)", "z", List(2.0, 3.5, -1.5))
+    // two autoregressive terms, two coefficients per input, two inputs: a 1x2 row of exact fractions
+    eval("arx2tf([[3/4], [-1/8]], [[1, 2], [1/3, 0]], 1, z)") match
+      case Left(m: _Matrix) =>
+        assert(m.rows == 1 && m.cols == 2 && m.elems.forall(allExact), m)
+        agrees(m.elems(0), "(z + 1/3)/(z^2 - 3/4*z + 1/8)", "z", List(2.0, 3.5, -1.5))
+        agrees(m.elems(1), "2*z/(z^2 - 3/4*z + 1/8)", "z", List(2.0, 3.5, -1.5))
+      case other => fail(s"gave $other")
+    // no autoregressive part, no delay: a polynomial in 1/z, written over a power of z
+    val fir = expr("arx2tf(0, [[1/2], [1/4]], 0, z)")
+    assert(allExact(fir), fir)
+    agrees(fir, "1/2 + 1/(4*z)", "z", List(2.0, 3.5, -1.5))
+    // a decimal model keeps the Double route
+    assert(!allExact(expr("arx2tf([[0.5]], [[0.5]], 1, z)", exact = false)))
+  }

@@ -5,6 +5,7 @@ import core.*
 import scalar.*
 import matrix.{_Matrix, numericalRank, rankTolerance}
 import statistics.leastSquares
+import spire.math.Rational as Q
 
 
 /** Why an ARX call declined (F_0052 Decision A: the reason travels as data, and the REPL turns
@@ -549,6 +550,30 @@ private def modelOperands(a: _Expression, b: _Expression, nk: _Expression, env: 
     k  <- arxOrder(nk, "nk", 0, env)
   yield (as, Vector.tabulate(bm.cols)(j => Vector.tabulate(bm.rows)(bm(_, j))), k)
 
+/** [[arx2tf]] over the rationals (F_0497): a single-output model whose coefficients are all exact -- `a` a vector,
+ *  or an exact `0` for none, and `b` the `nb×m` matrix -- gives each transfer function in lowest terms, so under
+ *  `exact on` `arx2tf([[1/2]], [[1/2]], 1, z)` is `1/(2*z - 1)`.  The same polynomials as the `Double` route, built
+ *  in `Q`.  `None` sends the node to that route, which also words any refusal.
+ *  @return one rational in `z` per input */
+private def arx2tfExact(a: _Expression, b: _Expression, nk: _Expression, z: _Variable, env: Environment)
+    : Option[Vector[_Expression]] =
+  val exactA = a.eval(env) match
+    case Right(q: _Rational) if Q(q.num, q.den).isZero => Some(Vector.empty[Q])
+    case other => exactRows(other).filter(m => m.size == 1 || m.head.size == 1).map(_.flatten)
+  for
+    av <- exactA
+    bm <- exactRows(b.eval(env))
+    k  <- arxOrder(nk, "nk", 0, env).toOption
+    nb  = bm.size
+    if checkOrders(av.size, nb, k).isRight
+  yield
+    val n   = math.max(av.size, k + nb - 1)
+    // a(i) and b(i) are 1-based in the Double route's `coeff`; `lift` is None past either end.
+    val den = Vector.tabulate(n + 1)(p => if p == n then Q.one else av.lift(n - p - 1).fold(Q.zero)(-_))
+    bm.head.indices.toVector.map { j =>
+      qTfFraction(Vector.tabulate(n + 1)(p => bm.lift(n - k - p).fold(Q.zero)(_(j))), den, z)
+    }
+
 /** The `(model, nk)` operands of the converters when `a` holds **stacked `p×p` blocks** — both
  *  sides at least 2, which no single-output `a` has (F_0093): the converters tell the two
  *  model classes apart by `a`, since a stacked `b` and an `nb×m` one cannot be told apart by
@@ -665,7 +690,8 @@ case class _Arx2Tf(a: _Expression, b: _Expression, nk: _Expression, z: _Variable
    *  @param env the evaluation environment
    *  @return one per input, or the reason */
   def detailed(env: Environment): Either[ArxFailure, Vector[_Expression]] =
-    modelOperands(a, b, nk, env).flatMap((as, bs, k) => arx2tf(as, bs, k, z))
+    arx2tfExact(a, b, nk, z, env).map(Right(_))
+      .getOrElse(modelOperands(a, b, nk, env).flatMap((as, bs, k) => arx2tf(as, bs, k, z)))
 
   /** Why the call stays as written, for one output or several (F_0093) — [[detailed]] keeps its
    *  single-output contract.

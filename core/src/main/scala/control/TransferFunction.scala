@@ -130,11 +130,18 @@ private[control] def normaliseTf(e: _Expression, v: _Variable): _Expression =
  *  `feedback(1/(s*(s+2)), 1, s)` under `exact on` is `1/(s^2 + 2*s + 1)`.  `None` sends the caller to the
  *  `Double` route.  No `simplifyFully`: the form is already canonical, and simplification could reorder it. */
 private[control] def exactTf(e: _Expression, v: _Variable): Option[_Expression] =
-  qRationalCoeffs(e, v).map { (n, d) =>
-    val (num, den) = qLowestTerms(n, d)
-    if den.size == 1 then qPolyToExpr(num.map(_ / den.head), v)
-    else Ratio(qPolyToExpr(num, v), qPolyToExpr(den, v))
-  }
+  qRationalCoeffs(e, v).map((n, d) => qTfFraction(n, d, v))
+
+/** `n/d` over the rationals as [[exactTf]] writes it (F_0487, shared with `arx2tf`'s exact route, F_0497): lowest
+ *  terms, primitive form, from the highest power down; a polynomial when the denominator is a constant.
+ *  @param n the numerator, coefficient `i` of `vⁱ` at index `i`
+ *  @param d the denominator, not zero
+ *  @param v the variable
+ *  @return the fraction */
+private[control] def qTfFraction(n: QPoly, d: QPoly, v: _Variable): _Expression =
+  val (num, den) = qLowestTerms(n, d)
+  if den.size == 1 then qPolyToExpr(num.map(_ / den.head), v)
+  else Ratio(qPolyToExpr(num, v), qPolyToExpr(den, v))
 
 /** Rebuilds a dense coefficient vector into an expression in `v`. */
 private[control] def polyToExpr(cs: Vector[Double], v: _Variable): _Expression =
