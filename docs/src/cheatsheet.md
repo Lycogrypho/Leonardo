@@ -971,6 +971,7 @@ The shape decides: a row or a column is a vector, anything else a matrix.
 |---|---|---|
 | `ztrans(1, n, z)` | `(z / (z + -1.0))` | z/(z − 1).  Constant **sequence**, not `1/z`: `Z{c} = c·z/(z−1)`, because the Laplace `L{c} = c/s` does not carry over — a constant sequence is `c` at every index |
 | `ztrans(2^n, n, z)` | `(z / (z + -2.0))` | |
+| `ztrans(1/2^n, n, z)` | `(z / (z + -0.5))` | Also `2^(-n)`, and any exponent linear in `n`: `2^(n + 1)` is `2·z/(z − 2)`.  A sequence no rule reads stays, with a note saying so |
 | `ztrans(n, n, z)` | `(z / ((z + -1.0) ^ 2.0))` | z/(z − 1)², from `Z{n·x[n]} = −z·dX/dz` |
 | `ztrans(n^2, n, z)` | `(((z ^ 2.0) + z) / ((z + -1.0) ^ 3.0))` | z(z + 1)/(z − 1)³ |
 | `ztrans(n*2^n, n, z)` | `((2.0 * z) / ((z + -2.0) ^ 2.0))` | 2z/(z − 2)² |

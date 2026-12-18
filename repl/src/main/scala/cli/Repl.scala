@@ -1223,6 +1223,8 @@ final class Session:
       // F_0141: a Fourier transform that does not converge on the imaginary axis says where the
       // pole is, rather than echoing the call as though no rule had fired.
       case (f: transform._Fourier, Left(_: transform._Fourier)) => f.declineReason(env).map(w => s"fourier declined: $w")
+      // F_0495: a z-transform no rule reads says so, rather than echoing the call with no word.
+      case (zt: transform._ZTransform, Left(_: transform._ZTransform)) => zt.declineReason(env).map(w => s"ztrans declined: $w")
       case (f: transform._FourierCausal, Left(_: transform._FourierCausal)) =>
         f.declineReason(env).map(w => s"fourierCausal declined: $w")
       // F_0144: a dft or conv refused on its budget says which budget, rather than echoing back.

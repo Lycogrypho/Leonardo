@@ -109,6 +109,20 @@ private def zImpl(x: _Expression, n: _Variable, z: _Variable, nv: String)(using 
     case Power(a, vv: _Variable) if vv.variable == nv && !dependsOn(a, n) =>
       geometric(a)
 
+    // Z{a^(k*n + m)} = a^m * z/(z - a^k) for a base and k, m free of n (F_0495): `2^(-n)`, `2^(n + 1)`.
+    case Power(a, e) if !dependsOn(a, n) && dependsOn(e, n) =>
+      zLinearIndex(e, n) match
+        case Some((k, m)) =>
+          val g = geometric(if isOneLiteral(k) then a else Power(a, k))
+          if isZeroLiteral(m) then g else Product(Power(a, m), g)
+        case None => _ZTransform(x, n, z)
+
+    // Z{c/a^e} = c * Z{a^(-e)} (F_0495): `1/2^n` is the geometric sequence `(1/2)^n` written as a quotient.
+    case Ratio(c, Power(a, e)) if !dependsOn(c, n) && !dependsOn(a, n) && dependsOn(e, n) =>
+      zImpl(Power(a, Product(lit(-1), e)), n, z, nv) match
+        case _: _ZTransform => _ZTransform(x, n, z)
+        case g              => if isOneLiteral(c) then g else Product(c, g)
+
     // Z{exp(c*n)} = z/(z - e^c) -- the geometric rule with a = e^c
     case Exp(inner) => coeffOfT(inner, nv) match
       case Some(c) => geometric(Exp(c))
@@ -133,6 +147,10 @@ private def zImpl(x: _Expression, n: _Variable, z: _Variable, nv: String)(using 
           if G.isInstanceOf[_ZTransform] then _ZTransform(x, n, z)
           else (1 to k).foldLeft(G)((acc, _) => minusZDerivative(acc, z))
         case None => _ZTransform(x, n, z)
+
+/** `(k, m)` when `e = k·n + m` with `k`, `m` free of `n` (F_0495), read from `e`'s polynomial coefficients. */
+private def zLinearIndex(e: _Expression, n: _Variable): Option[(_Expression, _Expression)] =
+  collect(e, n).collect { case Vector(m, k) if !dependsOn(k, n) && !dependsOn(m, n) => (k, m) }
 
 /** `-z · dG/dz`, the multiply-by-`n` operator, in the form a reader would write (F_0275).
  *

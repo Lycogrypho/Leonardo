@@ -36,6 +36,10 @@ and `acker` give exact matrices; `c2d` by `tustin`, `forward` or `backward` with
 from the highest power down**, in every mode.  `limit` reads a `c2d` call as its rational, so
 `limit(c2d(G, s, z, 1/5, zoh), z, 1)` is the DC gain.
 
+**`ztrans` reads every spelling of a geometric sequence.**  `ztrans(1/2^n, n, z)` and `ztrans(2^(-n), n, z)` are
+`z/(z - 1/2)`, as `(1/2)^n` was, and an exponent linear in the index is read too (`2^(n + 1)` is `2*z/(z - 2)`).  A
+sequence no rule reads still stays unevaluated, now with a note saying so.
+
 **An exact step response through a complex pole pair.**  Under `exact on`, `step(1/(s^2 + 2*s + 5), s, t)` is
 `1/5 - exp(-t)*(cos(2*t)/5 + sin(2*t)/10)`, where it was a decimal approximation holding `exp(0.0*t)`; an irrational
 frequency stays a surd.  `invlaplace` answers any exact rational with rational poles and simple irreducible quadratic

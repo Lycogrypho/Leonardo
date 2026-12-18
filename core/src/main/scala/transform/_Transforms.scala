@@ -114,6 +114,16 @@ case class _ZTransform(x: _Expression, n: _Variable, z: _Variable) extends _Func
     if result == this then Left(this)
     else result.eval(env)
 
+  /** Why this call stays unevaluated, or `None` when it answers (F_0495): the REPL appends it, so a sequence the
+   *  table does not read is not refused silently.
+   *  @param env the evaluation environment
+   *  @return the reason */
+  def declineReason(env: Environment): Option[String] =
+    Option.when(eval(env) == Left(this))(
+      s"no rule of the z-transform table reads this sequence: it reads constants, a^(k*${n.variable} + m), " +
+      s"exp, sin and cos of a multiple of ${n.variable}, ${n.variable}^k times one of these, " +
+      "and their sums and constant multiples")
+
 
 /** AST node for the inverse z-transform: `invztrans(X, z, n)` in the grammar.
  *
