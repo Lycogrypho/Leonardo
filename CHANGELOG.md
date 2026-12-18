@@ -36,6 +36,11 @@ and `acker` give exact matrices; `c2d` by `tustin`, `forward` or `backward` with
 from the highest power down**, in every mode.  `limit` reads a `c2d` call as its rational, so
 `limit(c2d(G, s, z, 1/5, zoh), z, 1)` is the DC gain.
 
+**An exact step response through a complex pole pair.**  Under `exact on`, `step(1/(s^2 + 2*s + 5), s, t)` is
+`1/5 - exp(-t)*(cos(2*t)/5 + sin(2*t)/10)`, where it was a decimal approximation holding `exp(0.0*t)`; an irrational
+frequency stays a surd.  `invlaplace` answers any exact rational with rational poles and simple irreducible quadratic
+factors exactly.  Outside exact mode a pole at the origin no longer leaves `exp(0.0*t)` in the answer.
+
 **A control call inside another expression.**  `limit((1 - feedback(G, 1, s))/s, s, 0)` is `2`: a `feedback`,
 `series`, `parallel`, `step` or `impulse` call in a limit's body is read as the rational it evaluates to, where it
 was refused as "outside its real domain" at the limit point.  A gain bound to a number before the call

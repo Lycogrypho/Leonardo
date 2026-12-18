@@ -356,26 +356,57 @@ private[leonardo] def exactWhole(i: Int): _Expression = qe(Q(i))
  *  @param den the denominator
  *  @return the terms */
 private[leonardo] def qPartialFractionsRational(num: QPoly, den: QPoly): Option[Vector[(Q, Q, Int)]] =
+  qPartialFractions(num, den).filter(_._2.isEmpty).map(_._1)
+
+/** The partial fractions of a proper `num/den` over the rationals (F_0489, generalising F_0487's rational-pole
+ *  case): `den` factored by [[qFactor]] into linear factors and irreducible quadratics, one unknown per term, the
+ *  system solved exactly.  The linear terms are `(c, r, j)` for `c/(v - r)^j`; the quadratic ones
+ *  `(p, q, j, b, c)` for `(b*v + c)/(v^2 + p*v + q)^j`.  `None` when `num/den` is not proper or a factor of
+ *  degree three or more is irreducible over the rationals, so the caller's `Double` route answers.
+ *  @param num the numerator
+ *  @param den the denominator
+ *  @return the linear and the quadratic terms */
+private[leonardo] def qPartialFractions(num: QPoly, den: QPoly)
+    : Option[(Vector[(Q, Q, Int)], Vector[(Q, Q, Int, Q, Q)])] =
   val (n0, d0) = (qTrim(num), qTrim(den))
   if d0.isEmpty || qDeg(n0) >= qDeg(d0) then None
   else
     val (nm, dm) = (qScale(n0, Q.one / d0.last), qMonic(d0))
-    val parts    = qSquareFree(dm).map((f, m) => (f, m, qRationalRoots(f)))
     val degree   = qDeg(dm)
-    val basis    = parts.toVector.flatMap((_, m, rs) => rs.flatMap(r => (1 to m).map(j => (r, j))))
-    if parts.exists((f, _, rs) => rs.size != math.max(0, qDeg(f))) || basis.size != degree then None
-    else
-      // One column per (root, power): dm / (v - r)^j; the right-hand side is the numerator.
-      val columns = basis.map((r, j) =>
-        qDivMod(dm, (1 to j).foldLeft(Vector(Q.one))((acc, _) => qMul(acc, Vector(-r, Q.one))))._1)
-      val a = Vector.tabulate(degree, degree)((i, k) => columns(k).lift(i).getOrElse(Q.zero))
-      val b = Vector.tabulate(degree)(i => nm.lift(i).getOrElse(Q.zero))
-      qSolve(a, b).map(xs => basis.zip(xs).map { case ((r, j), c) => (c, r, j) })
+    qFactor(dm).flatMap { factors =>
+      // One column per unknown: dm / f^j, and for a quadratic also v·dm / f^j; the right-hand side is the numerator.
+      val columns: Vector[(QFactor, Int, Boolean, QPoly)] = factors.toVector.flatMap { (f, m) =>
+        (1 to m).toVector.flatMap { j =>
+          val cofactor = qDivMod(dm, (1 to j).foldLeft(Vector(Q.one))((acc, _) => qMul(acc, f.poly)))._1
+          f match
+            case _: QFactor.Linear    => Vector((f, j, false, cofactor))
+            case _: QFactor.Quadratic => Vector((f, j, false, cofactor), (f, j, true, qMul(Vector(Q.zero, Q.one), cofactor)))
+        }
+      }
+      if columns.size != degree then None
+      else
+        val a = Vector.tabulate(degree, degree)((i, k) => columns(k)._4.lift(i).getOrElse(Q.zero))
+        val b = Vector.tabulate(degree)(i => nm.lift(i).getOrElse(Q.zero))
+        qSolve(a, b).map { xs =>
+          val solved = columns.zip(xs)
+          val linear = solved.collect { case ((QFactor.Linear(r), j, _, _), c) => (c, r, j) }
+          val quadratic = solved.collect { case ((QFactor.Quadratic(p, q), j, false, _), c) =>
+            val bOf = solved.collectFirst { case ((QFactor.Quadratic(pp, qq), jj, true, _), x) if pp == p && qq == q && jj == j => x }
+            (p, q, j, bOf.getOrElse(Q.zero), c)
+          }
+          (linear, quadratic)
+        }
+    }
 
 /** An exact rational as an expression, for the control commands that compute over `QPoly` (F_0487).
  *  @param q the rational
  *  @return it as an exact literal */
 private[leonardo] def exactQ(q: Q): _Expression = qe(q)
+
+/** The rational square root of `q`, when it has one (F_0489): the frequency of an exact damped oscillation.
+ *  @param q the rational
+ *  @return its square root, or `None` when it is irrational or `q` is negative */
+private[leonardo] def rationalSqrt(q: Q): Option[Q] = qSqrt(q)
 
 /** `∫ num/den dv` over the rationals, or `None` (the `Double` tier answers then). */
 private def integrateQRational(num: QPoly, den: QPoly, v: _Variable)(using t: Tier): Option[_Expression] =

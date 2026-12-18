@@ -787,7 +787,9 @@ fraction in lowest terms with integer coefficients, written from the highest pow
 1, s)` is `1/(s^2 + 2*s + 1)`.  `routhTable`, `ctrb`, `obsv` and `acker` (with poles whose parts are whole
 numbers) answer exact matrices, and Ackermann's formula needs no check when it is exact.  `c2d` by `tustin`,
 `forward` or `backward` with an exact period is exact, as are `ztrans` and `invztrans` on exact input with rational
-poles.  `zoh`, `foh`, `impulse` and `matched` stay decimal: their coefficients hold `exp(-a*Ts)`.
+poles.  `zoh`, `foh`, `impulse` and `matched` stay decimal: their coefficients hold `exp(-a*Ts)`.  `step` and
+`impulse` of an exact plant whose poles are rational or simple complex pairs are exact too: `step(1/(s^2 + 2*s + 5),
+s, t)` is `1/5 - exp(-t)*(cos(2*t)/5 + sin(2*t)/10)`.
 
 The poles and zeros are **`tfpoles`/`tfzeros`** at the prompt, because `zeros(r, c)` already
 builds a zero matrix and `zeros(G, s)` could not be told from `zeros(3, n)`; in Scala they keep

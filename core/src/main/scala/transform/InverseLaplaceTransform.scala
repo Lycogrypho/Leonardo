@@ -3,6 +3,7 @@ package transform
 
 import core.*
 import scalar.*
+import spire.math.Rational as Q
 
 
 /** Inverse Laplace transform rule set.
@@ -125,7 +126,7 @@ private def numericCoeffs(e: _Expression, s: _Variable): Option[Vector[Double]] 
 
 /** Inverts a strictly proper rational `N(s)/D(s)` (`deg N < deg D`); `None` when unsupported. */
 private def invRational(num: _Expression, den: _Expression, s: _Variable, t: _Variable): Option[_Expression] =
-  for
+  invRationalExact(num, den, s, t).orElse(for
     ns <- numericCoeffs(num, s)
     ds <- numericCoeffs(den, s)
     if ns.size <= ds.size - 1     // strictly proper: deg N < deg D (else poly division needed)
@@ -133,7 +134,48 @@ private def invRational(num: _Expression, den: _Expression, s: _Variable, t: _Va
       case 2 => Some(invLinear(ns, ds, t))
       case 3 => invQuadratic(ns, ds, t)
       case _ => invHigherDegree(ns, ds, s, t)   // deg D >= 3: residue partial fractions
-  yield result
+  yield result)
+
+/** [[invRational]] over the rationals (F_0489): every coefficient exact, the partial fractions taken exactly
+ *  (`scalar.qPartialFractions`) over rational poles and simple irreducible quadratics, so
+ *  `step(1/(s^2 + 2*s + 5), s, t)` is `1/5 - exp(-t)*(cos(2*t)/5 + sin(2*t)/10)`.  An irrational frequency stays a
+ *  surd.  `None` (a repeated quadratic, an irreducible cubic, an inexact coefficient) sends the caller to the
+ *  `Double` route. */
+private def invRationalExact(num: _Expression, den: _Expression, s: _Variable, t: _Variable): Option[_Expression] =
+  for
+    (ns, ds)        <- qRationalCoeffs(Ratio(num, den), s)
+    (n, d)           = qLowestTerms(ns, ds)
+    (linear, quads) <- qPartialFractions(n, d)
+    if quads.forall(_._3 == 1)
+  yield
+    val terms = linear.filter(!_._1.isZero).map(exactRealPower(_, t)) ++ quads.flatMap(exactQuadratic(_, t))
+    if terms.isEmpty then exactQ(Q.zero) else terms.reduce(Sum.apply)
+
+/** [[invRealPower]] for an exact term `(A, r, k)`: `A · t^(k-1) · e^(r t) / (k-1)!`, no exponential at `r = 0`. */
+private def exactRealPower(term: (Q, Q, Int), t: _Variable): _Expression =
+  val (a, r, k) = term
+  val c         = a / Q((1 until k).foldLeft(BigInt(1))(_ * _))
+  val tPow      = Option.when(k > 1)(if k == 2 then t else Power(t, exactQ(Q(k - 1))))
+  val expPart   = Option.when(!r.isZero)(Exp(if r == Q.one then t else Product(exactQ(r), t)))
+  (tPow ++ expPart).reduceOption(Product.apply)
+    .fold(exactQ(c))(body => if c == Q.one then body else Product(exactQ(c), body))
+
+/** [[invQuadPower]] for an exact simple term `(p, q, 1, B, C)`: `(B·s + C)/(s² + p·s + q)` inverts to
+ *  `e^(a t)·(B·cos(w t) + (a₀/w)·sin(w t))`, `a = −p/2`, `w² = q − p²/4`, `a₀ = B·a + C`; `w` exact when rational,
+ *  else the surd `(w²)^(1/2)`.  `None` when both parts vanish. */
+private def exactQuadratic(term: (Q, Q, Int, Q, Q), t: _Variable): Option[_Expression] =
+  val (p, q, _, b, c) = term
+  val a        = -p / Q(2)
+  val w2       = q - p * p / Q(4)
+  val a0       = b * a + c
+  val root     = rationalSqrt(w2)
+  val w        = root.fold(Power(exactQ(w2), exactQ(Q(1, 2))))(exactQ)
+  val wt       = if root.contains(Q.one) then t else Product(w, t)
+  val sinCoeff = root.fold(Ratio(exactQ(a0), w))(r => exactQ(a0 / r))
+  val cosPart  = Option.when(!b.isZero)(Product(exactQ(b), Cos(wt)))
+  val sinPart  = Option.when(!a0.isZero)(Product(sinCoeff, Sin(wt)))
+  (cosPart ++ sinPart).reduceOption(Sum.apply)
+    .map(inner => if a.isZero then inner else Product(Exp(Product(exactQ(a), t)), inner))
 
 /** Inverts `b / (d1*s + d0)` -> `(n0/d1) * exp(a*t)` where `a = -d0/d1`. */
 private def invLinear(ns: Vector[Double], ds: Vector[Double], t: _Variable): _Expression =
@@ -221,8 +263,14 @@ private def invHigherDegree(
 private def partialFractionTerms(ns: Vector[Double], ds: Vector[Double], t: _Variable): Option[Vector[_Expression]] =
   val deg  = degreeOf(ds)            // ds is cut to its magnitude-tracked degree (F_0125)
   val lead = ds(deg)
+  // An exactly zero low coefficient is an exact root at the origin (F_0489): factored out before root finding, which
+  // found the step's pole at 0 as ~1e-17 and answered `0.2*exp(0.0*t)`.  No threshold: only an exact zero counts.
+  val atOrigin = ds.takeWhile(_ == 0.0).size
+  val rest     = ds.drop(atOrigin)
+  val origin   = Vector.fill(math.min(atOrigin, 1))((0.0, atOrigin))
   // Square-free factorisation first: multiplicities arithmetically, roots only per part.
-  val factored = squareFreeFactors(ds).foldLeft(Option((Vector.empty[(Double, Int)], Vector.empty[(Double, Double, Int)]))) {
+  val factored = (if degreeOf(rest) <= 0 then Nil else squareFreeFactors(rest))
+    .foldLeft(Option((origin, Vector.empty[(Double, Double, Int)]))) {
     case (acc, (poly, k)) =>
       acc.zip(rootsOfSquareFree(poly)).map { case ((reals, quads), parts) =>
         // Real at the factor's own root scale (F_0211): the integrator's partial-fraction tier's
