@@ -787,7 +787,9 @@ requested eigenvalues — Ackermann's formula is badly conditioned as the order 
 **Under `exact on` an exact plant gets an exact answer.**  `feedback`, `series` and `parallel` give one
 fraction in lowest terms with integer coefficients, written from the highest power down: `feedback(1/(s*(s+2)),
 1, s)` is `1/(s^2 + 2*s + 1)`; `arx2tf` of a model with exact coefficients likewise (`arx2tf([[1/2]], [[1/2]], 1, z)` is
-`1/(2*z - 1)`).  `routhTable`, `ctrb`, `obsv` and `acker` (with poles whose parts are whole
+`1/(2*z - 1)`).  `kalmanStep` on an exact model takes an exact step, and `arx` on exact data with one output solves
+its least squares exactly, so noise-free data gives back the model that made it; both answer in decimals past
+`Limit.MaxExactMatrixWork`.  `routhTable`, `ctrb`, `obsv` and `acker` (with poles whose parts are whole
 numbers) answer exact matrices, and Ackermann's formula needs no check when it is exact.  `c2d` by `tustin`,
 `forward` or `backward` with an exact period is exact, as are `ztrans` and `invztrans` on exact input with rational
 poles.  `zoh`, `foh`, `impulse` and `matched` stay decimal: their coefficients hold `exp(-a*Ts)`.  `step` and

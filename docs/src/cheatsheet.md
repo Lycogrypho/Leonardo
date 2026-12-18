@@ -1019,7 +1019,7 @@ variable is always an explicit argument. Grammar forms first, then the library A
 | `dlqr(A, B, Q, R)` | `[[K, P]]`, the law `u = −K·x`; `A − B·K` proved stable; declines as `dare` does |
 | `dlyap(A, Q)` | `X` with `A·X·Aᵀ − X + Q = 0`, `A` stable |
 | `kalmanGain(A, C, Qw, Rv)` | `[[M, P]]`: steady update gain, a priori covariance (dual DARE). Noise model for the filter: `x[k+1] = Ax + Bu + w`, `y = Cx + Du + v`, `w ~ N(0, Qw)`, `v ~ N(0, Rv)`. Declines, saying why, when `(A, C)` is not detectable |
-| `kalmanStep(xhat, P, u, y, sys, Qw, Rv)` | `[[xhat', P']]`: update, then predict; the output is the next input |
+| `kalmanStep(xhat, P, u, y, sys, Qw, Rv)` | `[[xhat', P']]`: update, then predict; the output is the next input. Exact under `exact on` when every operand is exact |
 
 | Example | Result | Notes |
 |---|---|---|
@@ -1049,7 +1049,7 @@ Library API (`import it.grypho.scala.leonardo.control.*`; at the prompt `poles`/
 | `linearize(F, G, x, u, x0, u0)` | `[[A, B, C, D]]` | At `(x0, u0)`; `x`, `u` ordered: `[[x1], [x2]]` or a name. Also at the prompt; a point outside the domain is declined |
 | `linearize(..., affine)` | `[[A, B, C, D, F0, G0]]` | Offsets for a non-equilibrium point |
 | `mpcMatrices(A, B, C, Np, Nc)` | `[[Phi, Gamma]]` | `Y = Phi*x + Gamma*U`; last move **held** past `Nc`. Also at the prompt; a number is a 1x1 matrix |
-| `arx(u, y, na, nb, nk)` | `[[a, b]]` | `y[k] = sum a_i y[k-i] + sum b_l u[k-nk-l+1]`. **Predictor** sign: MATLAB's `a` is `-a`. `u` m x N (or N x m), `y` 1 x N; `b` is nb x m, a column per input; `a` is `0` when `na = 0`. Declines a short series and data that does not excite the model. `y` p x N (several outputs): p x p blocks **stacked**, `a` (na·p) x p, `b` (nb·p) x m; `a` is `zeros(p, p)` when `na = 0` |
+| `arx(u, y, na, nb, nk)` | `[[a, b]]` | `y[k] = sum a_i y[k-i] + sum b_l u[k-nk-l+1]`. **Predictor** sign: MATLAB's `a` is `-a`. `u` m x N (or N x m), `y` 1 x N; `b` is nb x m, a column per input; `a` is `0` when `na = 0`. Declines a short series and data that does not excite the model. Exact under `exact on` on exact data with one output (exact least squares: noise-free data gives back its model). `y` p x N (several outputs): p x p blocks **stacked**, `a` (na·p) x p, `b` (nb·p) x m; `a` is `zeros(p, p)` when `na = 0` |
 | `arxMimo(u, y, na, nb, nk, env)` | `ArxMimoModel(a, b)` | The blocks `A_i` (p x p), `B_l` (p x m) |
 | `arxRegressors(u, y, na, nb, nk)` | `[[X, Y]]` | The regression `arx` solves; `Y` p columns |
 | `arx2tf(a, b, nk, z)` | `B(z)/A(z)` | One per input (a 1 x m row for several); `A(z)^-1 B(z)`, p x m, for stacked blocks (p <= 6) |

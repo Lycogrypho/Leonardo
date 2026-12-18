@@ -3,7 +3,7 @@ package control
 
 import core.*
 import scalar.*
-import matrix.{_Matrix, numericalRank, rankTolerance}
+import matrix.{_Matrix, numericalRank, rankTolerance, QMat, qMatMul, qSolve}
 import statistics.leastSquares
 import spire.math.Rational as Q
 
@@ -550,6 +550,45 @@ private def modelOperands(a: _Expression, b: _Expression, nk: _Expression, env: 
     k  <- arxOrder(nk, "nk", 0, env)
   yield (as, Vector.tabulate(bm.cols)(j => Vector.tabulate(bm.rows)(bm(_, j))), k)
 
+/** `arx` over the rationals (F_0498): one output and every sample exact.  The coefficients solve the normal equations
+ *  `XᵀX·θ = Xᵀy` exactly -- the conditioning rule that prefers QR is about rounding, which exact arithmetic has none
+ *  of -- so noise-free data gives back the model that made it.  The regressors are [[layout]]'s at one output: the
+ *  past outputs lag by lag, then each input's lags; the inputs are rows when a row is as long as the output, else
+ *  columns.  Charged for its products, `r·c² + c³` for `r` equations in `c` coefficients, against
+ *  [[core.Limit.MaxExactMatrixWork]].
+ *  @return `a` (the `na×1` column, or `0` for none) and `b` (`nb×m`) as exact matrices, or `None` -- data not exact,
+ *          several outputs, a shape, order or length the `Double` route refuses, a singular `XᵀX`, the work past its
+ *          cap -- for the `Double` route, which words any refusal */
+private def arxExact(u: _Expression, y: _Expression, na: _Expression, nb: _Expression, nk: _Expression,
+                     env: Environment): Option[(_Expression, _Expression)] =
+  for
+    ym <- exactRows(y.eval(env)) if ym.size == 1 || ym.head.size == 1
+    ys  = ym.flatten
+    um <- exactRows(u.eval(env))
+    us <- if um.head.size == ys.size then Some(um) else if um.size == ys.size then Some(qTransposed(um)) else None
+    a  <- arxOrder(na, "na", 0, env).toOption
+    b  <- arxOrder(nb, "nb", 1, env).toOption
+    k  <- arxOrder(nk, "nk", 0, env).toOption
+    k0  = math.max(a, k + b - 1)
+    c   = a + us.size * b
+    r   = ys.size - k0
+    if r >= c && r.toLong * c * c + c.toLong * c * c <= env.limits(Limit.MaxExactMatrixWork)
+    x   = qRegressors(ys, us, a, b, k, k0, r)
+    xt  = qTransposed(x)
+    th <- qSolve(qMatMul(xt, x).map(_.toArray).toArray,
+                 xt.map(row => row.indices.foldLeft(Q.zero)((s, i) => s + row(i) * ys(k0 + i))).toArray)
+  yield
+    val aExpr = if a == 0 then exactQ(Q.zero) else qMatrixExpr(Vector.tabulate(a, 1)((i, _) => th(i)))
+    (aExpr, qMatrixExpr(Vector.tabulate(b, us.size)((i, j) => th(a + j * b + i))))
+
+/** The exact regressor rows of one output, [[layout]]'s columns: row `t` (sample `k0 + t`) holds `y` at lags
+ *  `1 … na`, then each input's samples at lags `nk … nk + nb − 1`. */
+private def qRegressors(ys: Vector[Q], us: QMat, na: Int, nb: Int, nk: Int, k0: Int, rows: Int): QMat =
+  Vector.tabulate(rows, na + us.size * nb) { (t, col) =>
+    val s = k0 + t
+    if col < na then ys(s - 1 - col) else us((col - na) / nb)(s - nk - (col - na) % nb)
+  }
+
 /** [[arx2tf]] over the rationals (F_0497): a single-output model whose coefficients are all exact -- `a` a vector,
  *  or an exact `0` for none, and `b` the `nb×m` matrix -- gives each transfer function in lowest terms, so under
  *  `exact on` `arx2tf([[1/2]], [[1/2]], 1, z)` is `1/(2*z - 1)`.  The same polynomials as the `Double` route, built
@@ -659,7 +698,9 @@ case class _Arx(u: _Expression, y: _Expression, na: _Expression, nb: _Expression
   def declineReason(env: Environment): Option[ArxFailure] = fitted(env).left.toOption
 
   override def eval(env: Environment): Either[_Expression, _Value] =
-    fitted(env).fold(_ => Left(this), model => Left(_Matrix(1, 2, Vector(aOf(model), stacked(model.b)))))
+    arxExact(u, y, na, nb, nk, env) match
+      case Some((ae, be)) => Left(_Matrix(1, 2, Vector(ae, be)))
+      case None           => fitted(env).fold(_ => Left(this), model => Left(_Matrix(1, 2, Vector(aOf(model), stacked(model.b)))))
 
   /** The model at any number of outputs: at one, [[arx]] itself is [[arxMimo]]. */
   private def fitted(env: Environment): Either[ArxFailure, ArxMimoModel] =

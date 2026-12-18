@@ -2,7 +2,8 @@ package it.grypho.scala.leonardo
 package control
 
 import core.*
-import matrix._Matrix
+import matrix.{_Matrix, QMat, qIdentity, qMatMul, qSolve}
+import spire.math.Rational as Q
 
 
 /** Why a Riccati-family call declined (F_0052 Decision A: the reason travels as data, the REPL
@@ -338,6 +339,51 @@ def kalmanStep(xhat: _MatrixValue, p: _MatrixValue, u: _MatrixValue, y: _MatrixV
       yield (xNext, pNext)
 
 
+// --- the exact step (F_0498) ---
+
+private def qPlus(a: QMat, b: QMat): QMat  = a.zip(b).map((r, s) => r.zip(s).map(_ + _))
+private def qMinus(a: QMat, b: QMat): QMat = a.zip(b).map((r, s) => r.zip(s).map(_ - _))
+
+/** `(X + Xᵀ)/2`, the `Double` route's symmetrising, so both routes answer the same for an unsymmetric prior `P`. */
+private def qSymmetrised(x: QMat): QMat = qPlus(x, qTransposed(x)).map(_.map(_ / Q(2)))
+
+/** The inverse of a square rational matrix, a column at a time through [[matrix.qSolve]]; `None` when singular. */
+private def qInverseOf(m: QMat): Option[QMat] =
+  val n    = m.size
+  val cols = Vector.tabulate(n)(j => qSolve(m.map(_.toArray).toArray, Array.tabulate(n)(i => if i == j then Q.one else Q.zero)))
+  Option.when(cols.forall(_.isDefined))(qTransposed(cols.map(_.get)))
+
+/** A Riccati-family operand over the rationals, [[matrixOperand]]'s exact twin (F_0498): an exact `0` is the zero
+ *  block of `zeroShape`, another exact number `1×1`, a matrix of exact cells itself; `None` otherwise. */
+private def qOperand(r: Either[_Expression, _Value], zeroShape: => Option[(Int, Int)]): Option[QMat] = r match
+  case Right(q: _Rational) if Q(q.num, q.den).isZero => zeroShape.map((rows, cols) => Vector.fill(rows, cols)(Q.zero))
+  case other                                         => exactRows(other)
+
+/** [[kalmanStep]] over the rationals (F_0498): the same update, Joseph form and symmetrising included, then the same
+ *  prediction, with every operand exact, so a step on an exact model answers `10/11` where the `Double` route
+ *  answers `0.90909`.  Charged before it starts for its products, `4n³ + 4n²q + 2nq² + q⁴` (the inverse is solved
+ *  a column at a time), against [[core.Limit.MaxExactMatrixWork]].
+ *  @return `(x̂', P')`, or `None` -- a shape the `Double` route refuses, a singular `C·P·Cᵀ + Rv`, the work past
+ *          its cap -- for the `Double` route, which words any refusal */
+private def kalmanStepExact(x: QMat, p: QMat, u: QMat, y: QMat, a: QMat, b: QMat, c: QMat, d: QMat,
+                            qw: QMat, rv: QMat, maxWork: Long): Option[(QMat, QMat)] =
+  val (n, m, q) = (a.size, b.head.size, c.size)
+  val shapes    = List((a, n, n), (b, n, m), (c, q, n), (d, q, m), (x, n, 1), (p, n, n), (u, m, 1), (y, q, 1), (qw, n, n), (rv, q, q))
+  val (nl, ql)  = (n.toLong, q.toLong)
+  val work      = 4 * nl * nl * nl + 4 * nl * nl * ql + 2 * nl * ql * ql + ql * ql * ql * ql
+  if !shapes.forall((mat, rows, cols) => mat.size == rows && mat.forall(_.size == cols)) || work > maxWork then None
+  else
+    val ct = qTransposed(c)
+    qInverseOf(qPlus(qMatMul(qMatMul(c, p), ct), rv)).map { s =>
+      val gain  = qMatMul(qMatMul(p, ct), s)
+      val innov = qMinus(qMinus(y, qMatMul(c, x)), qMatMul(d, u))
+      val xPost = qPlus(x, qMatMul(gain, innov))
+      val imc   = qMinus(qIdentity(n), qMatMul(gain, c))
+      val pPost = qSymmetrised(qPlus(qMatMul(qMatMul(imc, p), qTransposed(imc)), qMatMul(qMatMul(gain, rv), qTransposed(gain))))
+      (qPlus(qMatMul(a, xPost), qMatMul(b, u)), qSymmetrised(qPlus(qMatMul(qMatMul(a, pPost), qTransposed(a)), qw)))
+    }
+
+
 /** Which Riccati-family function a [[_Riccati]] node is. */
 enum RiccatiKind extends Keyworded:
   /** The grammar keyword (F_0148); the table is the companion's. */
@@ -434,7 +480,28 @@ case class _Riccati(kind: RiccatiKind, args: List[_Expression]) extends _Express
           case _ => Left(NotNumeric("sys is not the [[A, B, C, D]] row stateSpace builds"))
 
   override def eval(env: Environment): Either[_Expression, _Value] =
-    detailed(env) match
+    exactStep(env).getOrElse(detailed(env) match
       case Right(Left(m))       => Right(m)
       case Right(Right((x, y))) => Left(_Matrix(1, 2, Vector(x, y)))
-      case Left(_)              => Left(this)
+      case Left(_)              => Left(this))
+
+  /** `kalmanStep` over the rationals when every operand is exact (F_0498), the row `[[x̂', P']]` of exact matrices;
+   *  `None` sends the call to [[detailed]].  The operands are read as [[detailed]] reads them, a bare `0` included. */
+  private def exactStep(env: Environment): Option[Either[_Expression, _Value]] =
+    if kind != RiccatiKind.KalmanStep || args.size != RiccatiKind.arity(kind) then None
+    else
+      val ev = args.map(_.eval(env))
+      for
+        cells <- modelRow(args(4), env)
+        a     <- qOperand(cells(0), None)
+        b     <- qOperand(cells(1), None)
+        c     <- qOperand(cells(2), None)
+        d     <- qOperand(cells(3), Some((c.size, b.head.size)))
+        x     <- qOperand(ev(0), Some((a.size, 1)))
+        p     <- qOperand(ev(1), None)
+        u     <- qOperand(ev(2), Some((b.head.size, 1)))
+        y     <- qOperand(ev(3), Some((c.size, 1)))
+        qw    <- qOperand(ev(5), Some((a.size, a.size)))
+        rv    <- qOperand(ev(6), None)
+        step  <- kalmanStepExact(x, p, u, y, a, b, c, d, qw, rv, env.limits(Limit.MaxExactMatrixWork))
+      yield Left(_Matrix(1, 2, Vector(qMatrixExpr(step._1), qMatrixExpr(step._2))))

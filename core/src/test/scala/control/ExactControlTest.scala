@@ -147,3 +147,57 @@ class ExactControlTest extends AnyFlatSpec:
     // a decimal model keeps the Double route
     assert(!allExact(expr("arx2tf([[0.5]], [[0.5]], 1, z)", exact = false)))
   }
+
+  // F_0498 (Leonardo_Training/L_0140): kalmanStep and arx answered exact data in decimals.
+
+  /** The exact matrices of a `[[X, Y]]` row answer, each as `(numerator, denominator)` cells, row by row. */
+  private def rowCells(s: String, env: Environment = exactEnv): Vector[Vector[Vector[(BigInt, BigInt)]]] =
+    val r = Parser.parse(s, Some(30))
+    assert(r.successful, s"parse failed: $s")
+    r.get.eval(env) match
+      case Left(row: _Matrix) if row.rows == 1 =>
+        row.elems.map {
+          case m: _Matrix =>
+            Vector.tabulate(m.rows, m.cols)((i, j) => m.elems(i * m.cols + j) match
+              case q: _Rational => (q.num, q.den)
+              case other        => fail(s"$s: cell $other is not exact"))
+          case q: _Rational => Vector(Vector((q.num, q.den)))
+          case other        => fail(s"$s: $other is not an exact matrix")
+        }
+      case other => fail(s"$s gave $other")
+
+  private val lt0140Step =
+    "kalmanStep([[0], [0]], eye(2), [[0]], [[1]], stateSpace([[1, 1/10], [0, 1]], [[1/200], [1/10]], [[1, 0]], [[0]]), " +
+      "eye(2)/100, [[1/10]])"
+
+  "kalmanStep" should "take an exact step on an exact model" in {
+    // S = C·P·Cᵀ + Rv = 11/10, M = [10/11, 0]ᵀ; the Joseph posterior is diag(1/11, 1), predicted through A plus Qw.
+    val step   = rowCells(lt0140Step)
+    val (x, p) = (step(0), step(1))
+    assert(x == Vector(Vector((BigInt(10), BigInt(11))), Vector((BigInt(0), BigInt(1)))), x)
+    assert(p == Vector(Vector((BigInt(61), BigInt(550)), (BigInt(1), BigInt(10))),
+                       Vector((BigInt(1), BigInt(10)), (BigInt(101), BigInt(100)))), p)
+  }
+
+  it should "keep the Double route past its work cap, and for a decimal model" in {
+    val capped = new Environment(exactMode = true, limits = Limits.Default.withLimit(Limit.MaxExactMatrixWork, 1))
+    assert(Parser.parse(lt0140Step, Some(30)).get.eval(capped).toExpression.toString.contains("0.9090"))
+    // a dense Double matrix has no leaves for allExact to read, so the decimal point is the evidence
+    val decimal = expr("kalmanStep(0, 1, 0, 2, stateSpace(1, 0, 1, 0), 0, 1)", exact = false).toString
+    assert(decimal.contains("1.0"), decimal)
+  }
+
+  "arx" should "give back the exact model that made noise-free exact data" in {
+    // y[k] = 1/2·y[k-1] + 1/2·u[k-1]
+    val call = "arx([[1, 0, 1, 1, 0, 0, 1, 0]], [[0, 1/2, 1/4, 5/8, 13/16, 13/32, 13/64, 77/128]], 1, 1, 1)"
+    assert(rowCells(call) == Vector(Vector(Vector((BigInt(1), BigInt(2)))), Vector(Vector((BigInt(1), BigInt(2))))))
+    // two inputs, nb = 2, na = 0: a is the exact 0 and b the 2×2 matrix of the generating coefficients,
+    // y[k] = 1/2·u1[k-1] + 1/3·u1[k-2] + 1/3·u2[k-1] + 1/2·u2[k-2] (the first two samples are not fitted)
+    val two = "arx([[1, 0, 2, 1, 0, 3, 1, 1, 0, 2], [0, 1, 1, 0, 2, 1, 0, 1, 3, 0]], " +
+      "[[0, 0, 2/3, 11/6, 5/3, 1, 17/6, 2, 7/6, 11/6]], 0, 2, 1)"
+    val model  = rowCells(two)
+    val (a, b) = (model(0), model(1))
+    assert(a == Vector(Vector((BigInt(0), BigInt(1)))), a)
+    assert(b == Vector(Vector((BigInt(1), BigInt(2)), (BigInt(1), BigInt(3))),
+                       Vector((BigInt(1), BigInt(3)), (BigInt(1), BigInt(2)))), b)
+  }
