@@ -195,12 +195,17 @@ case class _Complex private (re: Double, im: Double) extends _Value:
 
   /** Renders this complex number at `precision` decimal places for REPL display, or both parts in significant
    *  digits when rounding would show this non-zero value as `0.0` (F_0470).  **The value, not each part**: a part
-   *  negligible beside the other is rounding noise (`exp(i * pi)` is `-1.0`, not `(-1.0 + 1.2246E-16i)`).
+   *  negligible beside the other is rounding noise (`exp(i * pi)` is `-1.0`, not `(-1.0 + 1.2246E-16i)`), and stays
+   *  so at any scale (F_0508: `1e-10 * exp(i * pi)` is `-1.0E-10`): a part that rounds to zero relative to the
+   *  larger one is dropped before the significant digits.
    *  @param precision number of decimal places to show
    */
   def display(precision: Int): String =
     val roundsToZero = _Number.round(re, precision) == 0.0 && _Number.round(im, precision) == 0.0
-    if roundsToZero then rendered(_Number.displayed(_, precision)) else rendered(_Number.round(_, precision))
+    if !roundsToZero then rendered(_Number.round(_, precision))
+    else
+      val scale = math.max(math.abs(re), math.abs(im))
+      rendered(x => if _Number.round(x / scale, precision) == 0.0 then 0.0 else _Number.displayed(x, precision))
 
   /** The text, each part read through `shown`: [[display]]'s rule, or `toString`'s fixed rounding. */
   private def rendered(shown: Double => Double): String =

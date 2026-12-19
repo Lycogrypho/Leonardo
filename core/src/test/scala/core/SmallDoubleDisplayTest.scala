@@ -23,12 +23,20 @@ class SmallDoubleDisplayTest extends AnyFlatSpec:
   }
 
   it should "show a small complex value, but not a part negligible beside the other" in {
-    def complex(re: Double, im: Double): _Complex = _Complex.of(re, im) match
-      case c: _Complex => c
-      case other       => fail(s"not complex: $other")
     assert(complex(1e-9, 2e-10).display(5) == "(1.0E-9 + 2.0E-10i)")
     assert(complex(0.0, -3e-12).display(5) == "-3.0E-12i")
     assert(complex(-1.0, 1.2246467991473532e-16).display(5) == "-1.0")
     assert(complex(1e-9, 1.0).display(5) == "i")
     assert(complex(1e-9, 2e-10).toString == "0.0")
   }
+
+  it should "drop a negligible part of a value that rounds to zero too" in {
+    // F_0508: 1e-10*exp(i*pi) at precision 5, its noise relative to the value as in exp(i*pi)
+    assert(complex(-1e-10, 1.2246467991473532e-26).display(5) == "-1.0E-10")
+    assert(complex(1e-27, -3e-10).display(5) == "-3.0E-10i")
+    assert(complex(1e-9, 2e-10).display(5) == "(1.0E-9 + 2.0E-10i)")
+  }
+
+  private def complex(re: Double, im: Double): _Complex = _Complex.of(re, im) match
+    case c: _Complex => c
+    case other       => fail(s"not complex: $other")

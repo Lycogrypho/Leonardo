@@ -79,7 +79,8 @@ shows in significant digits, as an exact value already did: at `precision 5`, `1
 `precision 15`, `0.1 + 0.2 - 0.3` prints `5.55111512312578E-17`.  This holds for a matrix's cells and inside a
 larger expression too, so a rounding residual that printed `0.0` now shows (`regress` on an exact line gives an
 intercept of `2.8866E-15`).  A complex number shows this way only when the whole value would print `0.0`: a part
-negligible beside the other is still dropped, so `exp(i * pi)` is `-1.0`.  Display only: `:save` writes the full
+negligible beside the other is still dropped, at any scale, so `exp(i * pi)` is `-1.0` and `1e-10 * exp(i * pi)` is
+`-1.0E-10`.  Display only: `:save` writes the full
 value, as before.
 
 **A stiff `ode` answers its value.**  `ode(-1000*(y - cos(t)), y, t, 0, 1, 1)` answered an expression holding
