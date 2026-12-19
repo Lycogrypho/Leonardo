@@ -49,8 +49,8 @@ sequence no rule reads still stays unevaluated, now with a note saying so.
 
 **An exact step response through a complex pole pair.**  Under `exact on`, `step(1/(s^2 + 2*s + 5), s, t)` is
 `1/5 - exp(-t)*(cos(2*t)/5 + sin(2*t)/10)`, where it was a decimal approximation holding `exp(0.0*t)`; an irrational
-frequency stays a surd.  `invlaplace` answers any exact rational with rational poles and simple irreducible quadratic
-factors exactly.  Outside exact mode a pole at the origin no longer leaves `exp(0.0*t)` in the answer.
+frequency stays a surd.  `invlaplace` answers any exact rational with rational poles and simple complex pole pairs
+exactly; a quadratic whose roots are real but irrational keeps the decimal route's real exponentials.  Outside exact mode a pole at the origin no longer leaves `exp(0.0*t)` in the answer.
 
 **A control call inside another expression.**  `limit((1 - feedback(G, 1, s))/s, s, 0)` is `2`: a `feedback`,
 `series`, `parallel`, `step` or `impulse` call in a limit's body is read as the rational it evaluates to, where it

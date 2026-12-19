@@ -139,14 +139,17 @@ private def invRational(num: _Expression, den: _Expression, s: _Variable, t: _Va
 /** [[invRational]] over the rationals (F_0489): every coefficient exact, the partial fractions taken exactly
  *  (`scalar.qPartialFractions`) over rational poles and simple irreducible quadratics, so
  *  `step(1/(s^2 + 2*s + 5), s, t)` is `1/5 - exp(-t)*(cos(2*t)/5 + sin(2*t)/10)`.  An irrational frequency stays a
- *  surd.  `None` (a repeated quadratic, an irreducible cubic, an inexact coefficient) sends the caller to the
- *  `Double` route. */
+ *  surd.  `None` (a repeated quadratic, a quadratic whose roots are real though irrational, an irreducible cubic,
+ *  an inexact coefficient) sends the caller to the `Double` route. */
 private def invRationalExact(num: _Expression, den: _Expression, s: _Variable, t: _Variable): Option[_Expression] =
   for
     (ns, ds)        <- qRationalCoeffs(Ratio(num, den), s)
     (n, d)           = qLowestTerms(ns, ds)
     (linear, quads) <- qPartialFractions(n, d)
-    if quads.forall(_._3 == 1)
+    // F_0503: irreducible over the rationals is not complex -- `s^2 + 4*s + 2` has the real roots -2 ± √2, which
+    // exactQuadratic's cos/sin form would write with an imaginary frequency; the Double route's real exponentials
+    // answer those.
+    if quads.forall((p, q, mult, _, _) => mult == 1 && q - p * p / Q(4) > Q.zero)
   yield
     val terms = linear.filter(!_._1.isZero).map(exactRealPower(_, t)) ++ quads.flatMap(exactQuadratic(_, t))
     if terms.isEmpty then exactQ(Q.zero) else terms.reduce(Sum.apply)

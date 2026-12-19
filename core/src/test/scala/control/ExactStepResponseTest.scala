@@ -55,6 +55,17 @@ class ExactStepResponseTest extends AnyFlatSpec:
     agrees(y, t => 0.2 - math.exp(-t) * (math.cos(2 * t) / 5 + math.sin(2 * t) / 10))
   }
 
+  // F_0503 (the 2026-12-19 audit): a quadratic irreducible over the rationals may still have real roots.
+  "a quadratic with irrational real roots" should "answer real exponentials, never an imaginary frequency" in {
+    // 1/(s·(s² + 4s + 2)): poles 0 and -2 ± √2, residues 1/2 and 1/(r·(r - r')) at each real root r
+    val (r1, r2) = (-2 + math.sqrt(2.0), -2 - math.sqrt(2.0))
+    val y = expr("step(1/(s^2 + 4*s + 2), s, t)", exact = true)
+    agrees(y, t => 0.5 + math.exp(r1 * t) / (r1 * (r1 - r2)) + math.exp(r2 * t) / (r2 * (r2 - r1)))
+    // 1/(s² - 2): sinh(√2·t)/√2
+    val g = expr("impulse(1/(s^2 - 2), s, t)", exact = true)
+    agrees(g, t => math.sinh(math.sqrt(2.0) * t) / math.sqrt(2.0))
+  }
+
   "invlaplace with a pole pair and a real pole" should "be exact and agree with the Double route" in {
     val f = expr("invlaplace((s + 3)/((s + 1)*(s^2 + 4)), s, t)", exact = true)
     assert(allExact(f), f)
