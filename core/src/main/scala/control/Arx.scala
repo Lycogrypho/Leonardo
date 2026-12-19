@@ -569,10 +569,15 @@ private def arxExact(u: _Expression, y: _Expression, na: _Expression, nb: _Expre
     a  <- arxOrder(na, "na", 0, env).toOption
     b  <- arxOrder(nb, "nb", 1, env).toOption
     k  <- arxOrder(nk, "nk", 0, env).toOption
-    k0  = math.max(a, k + b - 1)
-    c   = a + us.size * b
-    r   = ys.size - k0
-    if r >= c && r.toLong * c * c + c.toLong * c * c <= env.limits(Limit.MaxExactMatrixWork)
+    // F_0504: counted in Long, as `layout` counts, so a lag past Int.MaxValue declines instead of wrapping; each
+    // count is bounded by the cap before the products, which cannot then overflow
+    cap = env.limits(Limit.MaxExactMatrixWork)
+    k0L = math.max(a.toLong, k.toLong + b - 1)
+    cL  = a.toLong + us.size.toLong * b
+    rL  = ys.size - k0L
+    if rL >= cL && rL <= cap && rL * cL * cL + cL * cL * cL <= cap
+    k0  = k0L.toInt
+    r   = rL.toInt
     x   = qRegressors(ys, us, a, b, k, k0, r)
     xt  = qTransposed(x)
     th <- qSolve(qMatMul(xt, x).map(_.toArray).toArray,

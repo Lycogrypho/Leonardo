@@ -201,3 +201,9 @@ class ExactControlTest extends AnyFlatSpec:
     assert(b == Vector(Vector((BigInt(1), BigInt(2)), (BigInt(1), BigInt(3))),
                        Vector((BigInt(1), BigInt(3)), (BigInt(1), BigInt(2)))), b)
   }
+
+  it should "decline, never crash, when a lag count overflows an Int" in {
+    // F_0504: nk + nb − 1 wrapped to a negative Int, so the sample count looked long enough
+    assert(eval("arx([[1, 2, 3]], [[1, 2, 3]], 0, 2, 2147483647)").isLeft)
+    assert(eval("arx([[1, 2, 3]], [[1, 2, 3]], 2147483647, 1, 0)").isLeft)
+  }
