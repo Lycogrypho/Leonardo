@@ -19,7 +19,8 @@ enum RiccatiFailure:
    *  semidefinite. */
   case NotDefinite(what: String)
   /** No stabilising solution exists: `(A, B)` is not stabilisable, `(A, Q^½)` has an unobservable
-   *  mode on the unit circle, or (for `dlyap`) `A` is not stable. For [[kalmanGain]], which solves
+   *  mode on the unit circle, or (for `dlyap`) `A` is not stable or its stability could not be
+   *  proved (F_0507: the proof gives up on powers past `1e150`). For [[kalmanGain]], which solves
    *  the dual equation, the same failure reads `(A, C)` not detectable, or `(A, Qw^½)` with an
    *  uncontrollable mode on the unit circle (F_0496). Only the stabilising solution is answered,
    *  so a solution of the equation that leaves `A − B·K` unstable lands here too. */

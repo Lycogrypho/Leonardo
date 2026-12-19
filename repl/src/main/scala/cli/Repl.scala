@@ -1415,8 +1415,9 @@ final class Session:
       s"the simulation left the finite numbers at step $k: the model is unstable over this horizon"
 
   /** A [[control.RiccatiFailure]] in prose, in the terms of the call that failed (F_0496): `kalmanGain` solves the
-   *  regulator's equation for the dual pair `(Aᵀ, Cᵀ)`, so its missing solution is an estimator's, and `dlyap`
-   *  has only the one cause. */
+   *  regulator's equation for the dual pair `(Aᵀ, Cᵀ)`, so its missing solution is an estimator's.  `dlyap`'s
+   *  decline is an unstable `A` or a stability proof that ran out (F_0507: `schurStable` gives up on powers past
+   *  `1e150`), so it never claims an eigenvalue it did not find. */
   private def describeRiccati(why: control.RiccatiFailure, kind: control.RiccatiKind): String = why match
     case control.RiccatiFailure.ShapeMismatch(detail) => detail
     case control.RiccatiFailure.NotNumeric(what)      => what
@@ -1426,7 +1427,7 @@ final class Session:
     case control.RiccatiFailure.NoStabilisingSolution => kind match
       case control.RiccatiKind.KalmanGain | control.RiccatiKind.KalmanStep =>
         "no stabilising solution exists: (A, C) is not detectable, or (A, Qw^1/2) has an uncontrollable mode on the unit circle"
-      case control.RiccatiKind.Dlyap => "A is not stable: an eigenvalue lies on or outside the unit circle"
+      case control.RiccatiKind.Dlyap => "A is not stable, or its stability could not be proved"
       case control.RiccatiKind.Dare | control.RiccatiKind.Dlqr =>
         "no stabilising solution exists: (A, B) is not stabilisable, or (A, Q^1/2) has an unobservable mode on the unit circle"
     case control.RiccatiFailure.Uncertified(r) =>

@@ -56,3 +56,12 @@ class RiccatiReplTest extends AnyFlatSpec:
     assert(note.contains("dlyap declined:") && note.contains("A is not stable"), note)
     assert(!note.contains("(A, B)") && !note.contains("(A, C)"), note)
   }
+
+  // F_0507: the decline also comes from a stability proof that ran out, so it must not assert an eigenvalue
+  it should "not claim an eigenvalue outside the circle when stability was only not proved" in
+  {
+    // eigenvalues 1/2 and 1/2, but the powers pass 1e150 before they shrink
+    val note = Session().execute("dlyap([[1/2, 10^151], [0, 1/2]], eye(2))")
+    assert(note.contains("dlyap declined:") && note.contains("could not be proved"), note)
+    assert(!note.contains("on or outside"), note)
+  }
