@@ -282,6 +282,12 @@ lesson.show("qp([[1, -1], [-1, 2]], [[-2], [-6]], [[1, 1], [-1, 2], [2, 1]], [[2
 The note names the constraints holding with equality at the answer — which input is saturated,
 which limit binds — the information an experimenter wants from the active set.
 
+**On exact data the answer is exact.** Under `exact on`, with every operand exact and `H` positive definite, the
+active set the solver found is taken as a hypothesis: its KKT system is solved over the rationals and certified
+exactly (each inequality multiplier non-negative, every constraint satisfied) before it replaces the decimal
+answer, so `qp([[2, 0], [0, 2]], [[-2], [-5]], [[1, 2]], [[3]], 0, 10)` is `[[2/5], [13/10]]`. A certificate that
+fails, a semidefinite `H`, or work past `Limit.MaxExactMatrixWork` keeps the decimal answer.
+
 For a **positive definite** `H` — every MPC Hessian `ΓᵀQΓ + R` with `R` definite — the solver
 is the **Goldfarb–Idnani dual [active-set method](https://en.wikipedia.org/wiki/Active-set_method)**:
 it starts from the unconstrained minimum, needs no feasible starting point, and finds infeasibility

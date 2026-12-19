@@ -158,11 +158,13 @@ class QPTest extends AnyFlatSpec:
     assert(parse("qp(eye(2), [[a], [0]], 0, 0, -inf, inf)").eval(env).isLeft)
   }
 
-  it should "accept exact input, demoting it" in {
+  it should "accept exact input, and answer it exactly (F_0499)" in {
     val exact = Parser.parse("qp([[1, -1], [-1, 2]], [[-2], [-6]], 0, 0, -inf, inf)", Some(30)).get
     exact.eval(env) match
-      case Right(m: _MatrixValue) => assert(near(m.toVector, Seq(10.0, 8.0)))
-      case other                  => fail(s"$other")
+      case Left(m: matrix._Matrix) =>
+        assert(m.elems.map(_.toString) == Vector("10", "8"), m)
+        assert(m.elems.forall(_.isInstanceOf[_Rational]), m)
+      case other => fail(s"$other")
   }
 
   it should "not certify a point that violates a bound below unit scale (F_0102)" in {

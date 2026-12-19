@@ -195,8 +195,11 @@ case class _QP(h: _Expression, f: _Expression, a: _Expression, b: _Expression,
     if eq.isDefined then _QP(c.head, c(1), c(2), c(3), Some((c(4), c(5))), c(6), c(7))
     else _QP(c.head, c(1), c(2), c(3), None, c(4), c(5))
 
+  /** The minimiser: exact cells when every operand is exact and the active set the solver found certifies exactly
+   *  (F_0499, [[qpExact]]), else the `Double` column. */
   override def eval(env: Environment): Either[_Expression, _Value] =
-    detailed(env).fold(_ => Left(this), r => Right(_MatrixValue(r.z.size, 1, r.z.toArray)))
+    detailed(env).fold(_ => Left(this), r =>
+      qpExact(h, f, a, b, eq, lb, ub, r.active, env).map(Left(_)).getOrElse(Right(_MatrixValue(r.z.size, 1, r.z.toArray))))
 
   private val answers = LastAnswer[Either[QpFailure, QpResult]]()
 

@@ -36,7 +36,8 @@ regulator's reason about `(A, B)`.  `dlyap` says only that `A` is not stable.
 is `1/(s^2 + 2*s + 1)`, where it was `1.0/(1.0 + 2.0*s + s^2.0)` with an offer to rationalize.  `feedback`,
 `series`, `parallel` and `arx2tf` (of a model with exact coefficients) give one fraction in lowest terms with integer
 coefficients; `kalmanStep` on an exact model takes an exact step; `arx` on exact single-output data solves its least
-squares exactly (a new budget, `Limit.MaxExactMatrixWork`, holds both); `routhTable`, `ctrb`, `obsv`
+squares exactly; `qp` on exact data with a positive definite `H` answers the exact minimiser, its active set's KKT
+system solved and certified over the rationals (a new budget, `Limit.MaxExactMatrixWork`, holds all three); `routhTable`, `ctrb`, `obsv`
 and `acker` give exact matrices; `c2d` by `tustin`, `forward` or `backward` with an exact period, `ztrans` and
 `invztrans` with rational poles answer exactly.  **A transfer function a control command builds is now written
 from the highest power down**, in every mode.  `limit` reads a `c2d` call as its rational, so

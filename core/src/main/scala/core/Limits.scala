@@ -304,8 +304,8 @@ enum Limit(val default: Long):
    *  there (F_0041: one `pi*e` 0.1 s at 100 digits, 2 s at 1000); the ten guard digits past it cost no more. */
   case MaxDecimalPlaces extends Limit(1000)
 
-  /** The rational products one exact matrix kernel of the control package may form (F_0498): `kalmanStep`'s exact
-   *  step and `arx`'s exact least squares, each charged for its products before it starts.  Past it the
+  /** The rational products one exact matrix kernel may form (F_0498): `kalmanStep`'s exact step, `arx`'s exact
+   *  least squares and `qp`'s exact KKT solve (F_0499), each charged for its products before it starts.  Past it the
    *  `Double` route answers.  The unit is [[MaxConvExactWork]]'s, a product of rationals whose denominators
    *  grow, and so is the default.  Measured (2026-12-18) at the cap on dense random fractions, operands' evaluation
    *  included: a 21-state step 1.6 s on Node and 1.1–1.2 s on the JVM; `arx` with 4 coefficients over 2478
