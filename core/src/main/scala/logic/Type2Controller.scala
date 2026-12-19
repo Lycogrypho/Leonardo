@@ -299,12 +299,18 @@ def type2Controller(
     case FuzzyInference.Mamdani(_, n) if n >= 2 => outputs.map(_.variable.terms.size.toLong).sum * n
     case _                                      => 0L
 
-  fuzzyController(inputs.map(upper), outputs.map(o => FuzzyOutput(upper(o.variable), o.default)), rules, inference,
-      semantics, limits.withLimit(Limit.MaxFuzzyWork, (limit - math.min(nestingWork, limit)) / 2))
-    .left.map {
-      case FuzzyFailure.TooLarge(work, _) => Structure(FuzzyFailure.TooLarge(2 * work + nestingWork, limit))
-      case f                              => Structure(f)
-    }
+  // the type-1 run gets half of what the nesting check leaves; under two units it cannot run at all (F_0505),
+  // and a step costs at least the nesting check plus twice one unit
+  val typeOneBudget = (limit - math.min(nestingWork, limit)) / 2
+  val typeOne: Either[Type2Failure, FuzzyController] =
+    if typeOneBudget < 1 then Left(Structure(FuzzyFailure.TooLarge(nestingWork + 2, limit)))
+    else fuzzyController(inputs.map(upper), outputs.map(o => FuzzyOutput(upper(o.variable), o.default)), rules,
+        inference, semantics, limits.withLimit(Limit.MaxFuzzyWork, typeOneBudget))
+      .left.map {
+        case FuzzyFailure.TooLarge(work, _) => Structure(FuzzyFailure.TooLarge(2 * work + nestingWork, limit))
+        case f                              => Structure(f)
+      }
+  typeOne
     .flatMap(_ => typeTwo.toLeft(()))
     .map { _ =>
       // every name is known now: fuzzyController resolved each one

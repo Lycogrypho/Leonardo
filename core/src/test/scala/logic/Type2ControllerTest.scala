@@ -131,6 +131,16 @@ class Type2ControllerTest extends AnyFlatSpec:
       case other                                                       => fail(other.toString)
   }
 
+  it should "decline, never throw, when the nesting check leaves under two units of budget" in {
+    // F_0505: three output terms on a 5000-point grid cost the nesting check 15000 units
+    for limit <- List(15000L, 15001L) do
+      val tight = new Environment(limits = Limits.Default.withLimit(Limit.MaxFuzzyWork, limit))
+      type2Controller(Vector(e, de), Vector(Type2Output(u, None)), rules,
+          FuzzyInference.Mamdani(DefuzzMethod.Centroid, 5000), tight) match
+        case Left(Type2Failure.Structure(FuzzyFailure.TooLarge(work, l))) => assert(l == limit && work > limit, work)
+        case other                                                       => fail(other.toString)
+  }
+
   "A step" should "refuse an input where a lower curve rises above its upper one" in {
     val crossing = e.copy(terms = e.terms.updated(1, e.terms(1).copy(lower = Gaussian(0, 6))))
     val two = type2Controller(Vector(crossing, de), Vector(Type2Output(u, None)), rules,
