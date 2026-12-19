@@ -148,6 +148,15 @@ class ExactControlTest extends AnyFlatSpec:
     assert(!allExact(expr("arx2tf([[0.5]], [[0.5]], 1, z)", exact = false)))
   }
 
+  // F_0506: the exact readers took a bare number as 1x1, which the Double readers refuse
+  "the exact arx and arx2tf routes" should "decline a bare number, as the Double routes do" in {
+    for call <- List("arx2tf(1/2, 1/2, 1, z)", "arx2tf([[1/2]], 1/2, 1, z)", "arx(2, 4, 0, 1, 0)",
+                     "arx([[1, 0, 1, 1]], 4, 0, 1, 0)") do
+      // both stay the unevaluated call (the literals print in each mode's own tier)
+      val (exact, decimal) = (expr(call).toString, expr(call, exact = false).toString)
+      assert(exact.startsWith("arx") && decimal.startsWith("arx"), s"$call: exact $exact, decimal $decimal")
+  }
+
   // F_0498 (Leonardo_Training/L_0140): kalmanStep and arx answered exact data in decimals.
 
   /** The exact matrices of a `[[X, Y]]` row answer, each as `(numerator, denominator)` cells, row by row. */

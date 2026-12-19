@@ -562,9 +562,9 @@ private def modelOperands(a: _Expression, b: _Expression, nk: _Expression, env: 
 private def arxExact(u: _Expression, y: _Expression, na: _Expression, nb: _Expression, nk: _Expression,
                      env: Environment): Option[(_Expression, _Expression)] =
   for
-    ym <- exactRows(y.eval(env)) if ym.size == 1 || ym.head.size == 1
+    ym <- arxExactRows(y.eval(env)) if ym.size == 1 || ym.head.size == 1
     ys  = ym.flatten
-    um <- exactRows(u.eval(env))
+    um <- arxExactRows(u.eval(env))
     us <- if um.head.size == ys.size then Some(um) else if um.size == ys.size then Some(qTransposed(um)) else None
     a  <- arxOrder(na, "na", 0, env).toOption
     b  <- arxOrder(nb, "nb", 1, env).toOption
@@ -586,6 +586,12 @@ private def arxExact(u: _Expression, y: _Expression, na: _Expression, nb: _Expre
     val aExpr = if a == 0 then exactQ(Q.zero) else qMatrixExpr(Vector.tabulate(a, 1)((i, _) => th(i)))
     (aExpr, qMatrixExpr(Vector.tabulate(b, us.size)((i, j) => th(a + j * b + i))))
 
+/** [[exactRows]] for the ARX operands (F_0506): a matrix only, as the `Double` readers take, never a bare number
+ *  read as `1×1`, so the exact routes answer only what the `Double` routes answer. */
+private def arxExactRows(r: Either[_Expression, _Value]): Option[QMat] = r match
+  case Left(_: _Matrix) => exactRows(r)
+  case _                => None
+
 /** The exact regressor rows of one output, [[layout]]'s columns: row `t` (sample `k0 + t`) holds `y` at lags
  *  `1 … na`, then each input's samples at lags `nk … nk + nb − 1`. */
 private def qRegressors(ys: Vector[Q], us: QMat, na: Int, nb: Int, nk: Int, k0: Int, rows: Int): QMat =
@@ -603,10 +609,10 @@ private def arx2tfExact(a: _Expression, b: _Expression, nk: _Expression, z: _Var
     : Option[Vector[_Expression]] =
   val exactA = a.eval(env) match
     case Right(q: _Rational) if Q(q.num, q.den).isZero => Some(Vector.empty[Q])
-    case other => exactRows(other).filter(m => m.size == 1 || m.head.size == 1).map(_.flatten)
+    case other => arxExactRows(other).filter(m => m.size == 1 || m.head.size == 1).map(_.flatten)
   for
     av <- exactA
-    bm <- exactRows(b.eval(env))
+    bm <- arxExactRows(b.eval(env))
     k  <- arxOrder(nk, "nk", 0, env).toOption
     nb  = bm.size
     if checkOrders(av.size, nb, k).isRight
