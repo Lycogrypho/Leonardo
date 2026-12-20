@@ -299,18 +299,16 @@ def type2Controller(
     case FuzzyInference.Mamdani(_, n) if n >= 2 => outputs.map(_.variable.terms.size.toLong).sum * n
     case _                                      => 0L
 
-  // the type-1 run gets half of what the nesting check leaves; under two units it cannot run at all (F_0505),
-  // and a step costs at least the nesting check plus twice one unit
-  val typeOneBudget = (limit - math.min(nestingWork, limit)) / 2
-  val typeOne: Either[Type2Failure, FuzzyController] =
-    if typeOneBudget < 1 then Left(Structure(FuzzyFailure.TooLarge(nestingWork + 2, limit)))
-    else fuzzyController(inputs.map(upper), outputs.map(o => FuzzyOutput(upper(o.variable), o.default)), rules,
-        inference, semantics, limits.withLimit(Limit.MaxFuzzyWork, typeOneBudget))
-      .left.map {
-        case FuzzyFailure.TooLarge(work, _) => Structure(FuzzyFailure.TooLarge(2 * work + nestingWork, limit))
-        case f                              => Structure(f)
-      }
-  typeOne
+  // the type-1 run gets half of what the nesting check leaves, and at least one unit (withLimit needs one, F_0505):
+  // its structural checks then still come first, and its budget refusal reports the true cost (F_0513).  When the
+  // nesting check leaves under two units, a type-1 run that costs one may still pass, at most two units over.
+  val typeOneBudget = math.max(1L, (limit - math.min(nestingWork, limit)) / 2)
+  fuzzyController(inputs.map(upper), outputs.map(o => FuzzyOutput(upper(o.variable), o.default)), rules, inference,
+      semantics, limits.withLimit(Limit.MaxFuzzyWork, typeOneBudget))
+    .left.map {
+      case FuzzyFailure.TooLarge(work, _) => Structure(FuzzyFailure.TooLarge(2 * work + nestingWork, limit))
+      case f                              => Structure(f)
+    }
     .flatMap(_ => typeTwo.toLeft(()))
     .map { _ =>
       // every name is known now: fuzzyController resolved each one

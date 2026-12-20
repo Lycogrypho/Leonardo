@@ -141,6 +141,14 @@ class Type2ControllerTest extends AnyFlatSpec:
         case other                                                       => fail(other.toString)
   }
 
+  it should "report the first thing wrong, the structure, even on a spent budget" in {
+    // F_0513: F_0505's early decline answered TooLarge before fuzzyController read the names
+    val tight = new Environment(limits = Limits.Default.withLimit(Limit.MaxFuzzyWork, 15001L))
+    val twice = type2Controller(Vector(e, e), Vector(Type2Output(u, None)), rules,
+      FuzzyInference.Mamdani(DefuzzMethod.Centroid, 5000), tight)
+    assert(twice == Left(Type2Failure.Structure(FuzzyFailure.DuplicateName("e"))), twice)
+  }
+
   "A step" should "refuse an input where a lower curve rises above its upper one" in {
     val crossing = e.copy(terms = e.terms.updated(1, e.terms(1).copy(lower = Gaussian(0, 6))))
     val two = type2Controller(Vector(crossing, de), Vector(Type2Output(u, None)), rules,
