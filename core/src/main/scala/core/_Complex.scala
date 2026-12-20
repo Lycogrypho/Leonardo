@@ -195,9 +195,13 @@ case class _Complex private (re: Double, im: Double) extends _Value:
 
   /** Renders this complex number at `precision` decimal places for REPL display, or both parts in significant
    *  digits when rounding would show this non-zero value as `0.0` (F_0470).  **The value, not each part**: a part
-   *  negligible beside the other is rounding noise (`exp(i * pi)` is `-1.0`, not `(-1.0 + 1.2246E-16i)`), and stays
-   *  so at any scale (F_0508: `1e-10 * exp(i * pi)` is `-1.0E-10`): a part that rounds to zero relative to the
-   *  larger one is dropped before the significant digits.
+   *  negligible beside the other is rounding noise (`exp(i * pi)` is `-1.0`, not `(-1.0 + 1.2246E-16i)`).  The test
+   *  differs between the two branches (F_0515):
+   *  - When the whole value rounds to zero, a part that rounds to zero *relative to the larger one* is dropped
+   *    before the significant digits (F_0508: `1e-10 * exp(i * pi)` is `-1.0E-10`).
+   *  - Otherwise each part is rounded to `precision` decimal places, an absolute test.
+   *  So the two agree only when the larger part is about 1: at precision 5, `(1e-3, 4e-6)` shows `0.001`, while
+   *  `(1e-8, 4e-11)`, the same ratio, keeps both parts.
    *  @param precision number of decimal places to show
    */
   def display(precision: Int): String =

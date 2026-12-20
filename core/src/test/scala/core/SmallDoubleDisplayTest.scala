@@ -37,6 +37,13 @@ class SmallDoubleDisplayTest extends AnyFlatSpec:
     assert(complex(1e-9, 2e-10).display(5) == "(1.0E-9 + 2.0E-10i)")
   }
 
+  // F_0515: the relative test applies only when the whole value rounds to zero; otherwise each part is rounded
+  // to the precision, so one ratio of parts keeps both at one scale and drops one at another
+  it should "drop a part by its own rounding when the value does not round to zero" in {
+    assert(complex(1e-3, 4e-6).display(5) == "0.001")
+    assert(complex(1e-8, 4e-11).display(5) == "(1.0E-8 + 4.0E-11i)")
+  }
+
   private def complex(re: Double, im: Double): _Complex = _Complex.of(re, im) match
     case c: _Complex => c
     case other       => fail(s"not complex: $other")
