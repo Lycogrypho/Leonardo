@@ -20,7 +20,8 @@ enum RiccatiFailure:
   case NotDefinite(what: String)
   /** No stabilising solution exists: `(A, B)` is not stabilisable, `(A, Q^½)` has an unobservable
    *  mode on the unit circle, or (for `dlyap`) `A` is not stable or its stability could not be
-   *  proved (F_0507: the proof gives up on powers past `1e150`). For [[kalmanGain]], which solves
+   *  proved (F_0507, F_0514: the proof gives up when a power passes `1e150` or stops being finite,
+   *  or when 64 squarings leave its norm at or above 1). For [[kalmanGain]], which solves
    *  the dual equation, the same failure reads `(A, C)` not detectable, or `(A, Qw^½)` with an
    *  uncontrollable mode on the unit circle (F_0496). Only the stabilising solution is answered,
    *  so a solution of the equation that leaves `A − B·K` unstable lands here too. */
@@ -30,6 +31,10 @@ enum RiccatiFailure:
   /** The state dimension `n` — or, for [[kalmanStep]], the output count — is past
    *  [[MaxRiccatiOrder]]. */
   case TooLarge(n: Int)
+  /** `dlyap`'s `A` was proved stable, but the doubling left the finite numbers: the solution, or a
+   *  step towards it, is past the `Double` range (F_0514). Declared last, so the earlier cases keep
+   *  their ordinals. */
+  case Overflow
 
 import RiccatiFailure.*
 
@@ -72,8 +77,9 @@ private def isSymmetric(a: _MatrixValue): Boolean =
  *  `ρ(A) < 1`. Repeated squaring reaches `2⁶⁴` steps in 64 products, and it is a *proof*:
  *  reading `|λ| < 1` off computed eigenvalues needs a tolerance at the unit circle, which a
  *  norm below 1 does not. (It was chosen while `eigenDecompose` still declined random dense
- *  matrices, F_0100, since fixed; the reason to keep it is the proof.) A matrix it cannot prove stable — the powers grow past `1e150`, or 64
- *  squarings leave the norm at or above 1 — answers `false`, so a refusal follows, never a guess.
+ *  matrices, F_0100, since fixed; the reason to keep it is the proof.) A matrix it cannot prove
+ *  stable — a power grows past `1e150` or stops being finite, or 64 squarings leave the norm at or
+ *  above 1 — answers `false`, so a refusal follows, never a guess.
  */
 private def schurStable(a: _MatrixValue): Boolean =
   @annotation.tailrec
@@ -220,7 +226,8 @@ private def certified(a: _MatrixValue, b: _MatrixValue, q: _MatrixValue, r: _Mat
  *  Solved by the same doubling with `G = 0` (Smith's method), so its cost is `log` of the decay
  *  rather than `n²`-sized vectorisation. Requires `A` **stable** (every eigenvalue strictly inside
  *  the unit circle), the condition for the series `Σ AᵏQ(Aᵀ)ᵏ` to converge; declined otherwise.
- *  `Q` need only be square: the equation is linear in it.
+ *  `Q` need only be square: the equation is linear in it. A stable `A` whose solution is past the
+ *  `Double` range declines with `Overflow`, not as unstable (F_0514).
  *
  *  @param a   the matrix, `n×n`
  *  @param q   the right-hand side, `n×n`
@@ -236,7 +243,8 @@ def dlyap(a: _MatrixValue, q: _MatrixValue, env: Environment): Either[RiccatiFai
     _ <- Either.cond(a.isFinite && q.isFinite, (), NotNumeric("an entry is not finite"))
     _ <- Either.cond(schurStable(a), (), NoStabilisingSolution)
     // doubling solves X = AᵀXA + H; the Stein equation in A is that equation in Aᵀ.
-    x <- doubling(a.transpose, _MatrixValue(n, n, new Array[Double](n * n)), q, isSymmetric(q)).toRight(NoStabilisingSolution)
+    // With G = 0 no step is singular, so a None here is a step that left the finite numbers (F_0514).
+    x <- doubling(a.transpose, _MatrixValue(n, n, new Array[Double](n * n)), q, isSymmetric(q)).toRight(Overflow)
     res  = a.multiply(x).multiply(a.transpose).add(q).add(x.scale(-1))
     rel  = frobenius(res) / math.max(math.max(frobenius(x), frobenius(q)), Double.MinPositiveValue)
     _ <- Either.cond(rel <= 0.5 * math.pow(10, -env.precision), (), Uncertified(rel))

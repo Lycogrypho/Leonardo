@@ -65,3 +65,11 @@ class RiccatiReplTest extends AnyFlatSpec:
     assert(note.contains("dlyap declined:") && note.contains("could not be proved"), note)
     assert(!note.contains("on or outside"), note)
   }
+
+  // F_0514: A is proved stable, but the solution 2e308 is past the Double range
+  it should "say the solution left the finite numbers when A is stable and the doubling overflows" in
+  {
+    val note = Session().execute("dlyap([[0.5]], [[1.5e308]])")
+    assert(note.contains("dlyap declined:") && note.contains("finite numbers"), note)
+    assert(!note.contains("not stable") && !note.contains("could not be proved"), note)
+  }

@@ -1416,8 +1416,9 @@ final class Session:
 
   /** A [[control.RiccatiFailure]] in prose, in the terms of the call that failed (F_0496): `kalmanGain` solves the
    *  regulator's equation for the dual pair `(Aᵀ, Cᵀ)`, so its missing solution is an estimator's.  `dlyap`'s
-   *  decline is an unstable `A` or a stability proof that ran out (F_0507: `schurStable` gives up on powers past
-   *  `1e150`), so it never claims an eigenvalue it did not find. */
+   *  decline is an unstable `A` or a stability proof that ran out (F_0507: `schurStable` gives up when a power passes
+   *  `1e150` or stops being finite, or after 64 squarings), so it never claims an eigenvalue it did not find; a stable
+   *  `A` whose solution is past the `Double` range is said so (F_0514). */
   private def describeRiccati(why: control.RiccatiFailure, kind: control.RiccatiKind): String = why match
     case control.RiccatiFailure.ShapeMismatch(detail) => detail
     case control.RiccatiFailure.NotNumeric(what)      => what
@@ -1433,6 +1434,8 @@ final class Session:
     case control.RiccatiFailure.Uncertified(r) =>
       s"the solution failed its residual certificate (relative residual ${_Number.render(r)})"
     case control.RiccatiFailure.TooLarge(n) => s"the state dimension $n is past the cap of ${control.MaxRiccatiOrder}"
+    case control.RiccatiFailure.Overflow =>
+      "A is stable, but the solution left the finite numbers: it is past the Double range"
 
   /** A [[probability.SamplingFailure]] in prose. */
   private def describeSampling(why: probability.SamplingFailure): String = why match

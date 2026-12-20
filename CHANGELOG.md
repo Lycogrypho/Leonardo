@@ -43,7 +43,8 @@ The Scala converters gain `limits` overloads; the existing signatures keep the d
 **`kalmanGain` says why in the filter's terms.**  An estimator with no stabilising solution is now declined with
 "(A, C) is not detectable, or (A, Qw^1/2) has an uncontrollable mode on the unit circle", where it was given the
 regulator's reason about `(A, B)`.  `dlyap` says only that `A` is not stable, or that its stability could not be
-proved.
+proved.  When `A` is proved stable but the solution is past the `Double` range (`dlyap([[0.5]], [[1.5e308]])`),
+`dlyap` now says so, with the new `RiccatiFailure.Overflow`, where it called `A` unstable.
 
 **Exact control answers under `exact on`.**  An exact plant gets an exact answer: `feedback(1/(s*(s+2)), 1, s)`
 is `1/(s^2 + 2*s + 1)`, where it was `1.0/(1.0 + 2.0*s + s^2.0)` with an offer to rationalize.  `feedback`,

@@ -134,6 +134,12 @@ class RiccatiTest extends AnyFlatSpec:
     assert(dlyap(m(1, 1, 1.5), m(1, 1, 1), env) == Left(RiccatiFailure.NoStabilisingSolution))
   }
 
+  // F_0514: A = 0.5 is proved stable; the solution Q/(1 − 0.25) = 2e308 is past the Double range
+  it should "report a solution past the finite numbers as an overflow, not an unstable A" in
+  {
+    assert(dlyap(m(1, 1, 0.5), m(1, 1, 1.5e308), env) == Left(RiccatiFailure.Overflow))
+  }
+
   // ── the Kalman filter ──
 
   "kalmanStep" should "converge to a constant state under noise (T3-01's acceptance)" in
