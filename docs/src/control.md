@@ -541,6 +541,12 @@ simple, simulates identically, and `controllable` / `observable` show what is re
 Scala the model is `arxMimo(u, y, na, nb, nk, env)`, an `ArxMimoModel` of blocks, which `arx2tf`
 and `arx2ss` also take.
 
+**The order `max(na, nk + nb − 1)` comes from the delay, which no data bounds**, so the converters
+hold it: a realisation to `Limit.MaxArxModelOrder` (1000 states), and `arx2tf` to a fraction within
+the expression depth limit, one level per power of `z` (degree about 196, or the determinant's
+`p·n` for several outputs). Past them the call declines and says why; `arx2ss` realises what
+`arx2tf` cannot write.
+
 **Choosing the orders.** `arxOrderSelection(u, y, nas, nbs, nks, criterion, validation, env)` (Scala
 only) fits every `(na, nb, nk)` of a grid and ranks them by the
 [Akaike](https://en.wikipedia.org/wiki/Akaike_information_criterion) or
@@ -787,7 +793,7 @@ requested eigenvalues — Ackermann's formula is badly conditioned as the order 
 **Under `exact on` an exact plant gets an exact answer.**  `feedback`, `series` and `parallel` give one
 fraction in lowest terms with integer coefficients, written from the highest power down: `feedback(1/(s*(s+2)),
 1, s)` is `1/(s^2 + 2*s + 1)`; `arx2tf` of a model with exact coefficients likewise (`arx2tf([[1/2]], [[1/2]], 1, z)` is
-`1/(2*z - 1)`).  `kalmanStep` on an exact model takes an exact step, and `arx` on exact data with one output solves
+`1/(2*z - 1)`), in decimals past `Limit.MaxExactTfWork` (one input to order 24).  `kalmanStep` on an exact model takes an exact step, and `arx` on exact data with one output solves
 its least squares exactly, so noise-free data gives back the model that made it; both answer in decimals past
 `Limit.MaxExactMatrixWork`.  `routhTable`, `ctrb`, `obsv` and `acker` (with poles whose parts are whole
 numbers) answer exact matrices, and Ackermann's formula needs no check when it is exact.  `c2d` by `tustin`,

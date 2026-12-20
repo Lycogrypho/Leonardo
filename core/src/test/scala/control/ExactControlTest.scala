@@ -157,6 +157,13 @@ class ExactControlTest extends AnyFlatSpec:
       assert(exact.startsWith("arx") && decimal.startsWith("arx"), s"$call: exact $exact, decimal $decimal")
   }
 
+  // F_0512: nk + nb − 1 wrapped, and the exact route answered a transfer function with a zero numerator
+  it should "decline an order that overflows an Int, as the Double route does" in {
+    for call <- List("arx2tf([[1/2]], [[1/2], [1/3]], 2147483647, z)", "arx2tf([[1/2]], [[1/2]], 2147483647, z)") do
+      val (exact, decimal) = (expr(call).toString, expr(call, exact = false).toString)
+      assert(exact.startsWith("arx2tf") && decimal.startsWith("arx2tf"), s"$call: exact $exact, decimal $decimal")
+  }
+
   // F_0498 (Leonardo_Training/L_0140): kalmanStep and arx answered exact data in decimals.
 
   /** The exact matrices of a `[[X, Y]]` row answer, each as `(numerator, denominator)` cells, row by row. */

@@ -28,6 +28,18 @@ the form `## <version>` or `## <version> - <date>` so the extractor finds it.
 *Gathered for the next release; set its version and date before tagging.  Its number is decided at
 release time from MiMa's report.*
 
+**The ARX converters hold the model order.**  The order `max(na, nk + nb − 1)` comes from the delay, which no
+data bounds:
+- A delay near the largest integer wrapped and gave a wrong transfer function; it now declines.
+- A large delay built a polynomial, or a matrix, of any size.  `arx2ss` and `arx2nmss` now stop at
+  `Limit.MaxArxModelOrder` (1000 states).
+- `arx2tf` stops at a fraction within the expression depth limit, a term per power (degree about 196).  Past that
+  it overflowed the stack; it now declines and names `arx2ss`.
+- Under `exact on`, `arx2tf` answers in decimals past `Limit.MaxExactTfWork` (one input to order 24), where a dense
+  model of high order ran for hours.
+
+The Scala converters gain `limits` overloads; the existing signatures keep the defaults.
+
 **`kalmanGain` says why in the filter's terms.**  An estimator with no stabilising solution is now declined with
 "(A, C) is not detectable, or (A, Qw^1/2) has an uncontrollable mode on the unit circle", where it was given the
 regulator's reason about `(A, B)`.  `dlyap` says only that `A` is not stable, or that its stability could not be

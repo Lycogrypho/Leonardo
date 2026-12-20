@@ -312,6 +312,22 @@ enum Limit(val default: Long):
    *  equations 1.6 s on Node and 0.5–0.8 s on the JVM. */
   case MaxExactMatrixWork extends Limit(40000)
 
+  /** The states an ARX realisation may reach (F_0512): `p·max(na, nk + nb − 1)` for `arx2tf` and `arx2ss`
+   *  (`p = 1` for one output), `p·max(na, 1) + m·(nk + nb − 2)` for `arx2nmss` (`+ p` incremental).  The order
+   *  comes from the delay, which no data bounds, so without it a large `nk` built a polynomial or an `n×n`
+   *  matrix of any size.  The default keeps `arx2ss`'s `A` within [[MaxMatrixCells]].  Measured (2026-12-20) at the
+   *  cap, Node / JVM: `arx2ss` with two inputs 0.19 / 0.03 s, six outputs 0.04 / 0.13 s, `arx2nmss` 0.07 / 0.21 s.
+   *  `arx2tf` is held tighter by [[MaxExpressionDepth]], a term per power (degree about 196): its costliest, six
+   *  outputs at `n = 32`, 1.4 / 1.1 s. */
+  case MaxArxModelOrder extends Limit(1000)
+
+  /** The work of an exact transfer function in lowest terms (F_0512): `arx2tf`'s exact route charges `(n + 1)⁴` per
+   *  input for its order `n`, the Euclidean gcd over the rationals whose coefficients grow (measured growth about
+   *  `n^4.6`).  Past it the `Double` route answers.  Measured (2026-12-20) on dense fractions, one input: Node 0.56 s
+   *  at `n = 20` and 3.7 s at 30, the JVM 0.18 s and 0.69 s; cost is linear in the inputs.  At the cap, Node / JVM:
+   *  one input at `n = 24` 1.3 / 1.6 s, two at `n = 20` 0.7 / 0.1 s; one past it answers in decimals. */
+  case MaxExactTfWork extends Limit(400000)
+
 
 /** The budgets an evaluation runs under (F_0124): each [[Limit]]'s default, unless overridden.
  *

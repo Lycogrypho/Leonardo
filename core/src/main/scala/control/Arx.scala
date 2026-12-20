@@ -180,13 +180,24 @@ def arxMimo(u: _MatrixValue, y: _MatrixValue, na: Int, nb: Int, nk: Int, env: En
  *  @return one rational in `z` per input, or the reason the model is malformed
  */
 def arx2tf(a: Vector[Double], b: Vector[Vector[Double]], nk: Int, z: _Variable): Either[ArxFailure, Vector[_Expression]] =
-  checkModel(a, b, nk).map { nb =>
+  arx2tf(a, b, nk, z, Limits.Default)
+
+/** [[arx2tf]] under `limits` (F_0512): the order `max(na, nk + nb − 1)` is held to
+ *  [[core.Limit.MaxArxModelOrder]].  An overload rather than a defaulted parameter, which would be a binary break.
+ *
+ *  @param a      the autoregressive coefficients, predictor sign; empty for none
+ *  @param b      per input, its `nb` coefficients
+ *  @param nk     the input delay
+ *  @param z      the discrete frequency variable to write the result in
+ *  @param limits the budgets
+ *  @return one rational in `z` per input, or the reason the model is malformed or too large
+ */
+def arx2tf(a: Vector[Double], b: Vector[Vector[Double]], nk: Int, z: _Variable,
+           limits: Limits): Either[ArxFailure, Vector[_Expression]] =
+  realisedModel(a, b, nk, limits).flatMap { nb =>
     val n   = math.max(a.size, nk + nb - 1)
     val den = Vector.tabulate(n + 1)(p => if p == n then 1.0 else coeff(a, n - p).fold(0.0)(-_))
-    b.map { bj =>
-      val num = Vector.tabulate(n + 1)(p => coeff(bj, n - nk - p + 1).getOrElse(0.0))
-      normaliseTf(Ratio(polyToExpr(num, z), polyToExpr(den, z)), z)
-    }
+    arxTraverse(b)(bj => arxTf(Vector.tabulate(n + 1)(p => coeff(bj, n - nk - p + 1).getOrElse(0.0)), den, z))
   }
 
 /** A state-space realisation `[A, B, C, D]` of an ARX model (F_0060), discrete-time.
@@ -204,7 +215,20 @@ def arx2tf(a: Vector[Double], b: Vector[Vector[Double]], nk: Int, z: _Variable):
  *  @return `(A, B, C, D)`, or the reason — [[ArxFailure.NoState]] for a static gain
  */
 def arx2ss(a: Vector[Double], b: Vector[Vector[Double]], nk: Int): Either[ArxFailure, (_MatrixValue, _MatrixValue, _MatrixValue, _MatrixValue)] =
-  checkModel(a, b, nk).flatMap { nb =>
+  arx2ss(a, b, nk, Limits.Default)
+
+/** [[arx2ss]] under `limits` (F_0512): at most [[core.Limit.MaxArxModelOrder]] states.  An overload rather than a
+ *  defaulted parameter, which would be a binary break.
+ *
+ *  @param a      the autoregressive coefficients, predictor sign; empty for none
+ *  @param b      per input, its `nb` coefficients
+ *  @param nk     the input delay
+ *  @param limits the budgets
+ *  @return `(A, B, C, D)`, or the reason — [[ArxFailure.NoState]] for a static gain
+ */
+def arx2ss(a: Vector[Double], b: Vector[Vector[Double]], nk: Int,
+           limits: Limits): Either[ArxFailure, (_MatrixValue, _MatrixValue, _MatrixValue, _MatrixValue)] =
+  realisedModel(a, b, nk, limits).flatMap { nb =>
     val n = math.max(a.size, nk + nb - 1)
     val m = b.size
     if n == 0 then Left(NoState)
@@ -251,10 +275,13 @@ def arx2tf(model: ArxMimoModel, nk: Int, z: _Variable): Either[ArxFailure, Vecto
  *  @return the transfer matrix as `p` rows of `m` rationals, or the reason it is malformed
  */
 def arx2tf(model: ArxMimoModel, nk: Int, z: _Variable, limits: Limits): Either[ArxFailure, Vector[Vector[_Expression]]] =
-  checkMimo(model, nk).flatMap { (p, m, nb) =>
+  realisedMimo(model, nk, limits).flatMap { (p, m, nb) =>
     val maxP = limits(Limit.MaxSymbolicDim)
     if p > maxP then Left(ShapeMismatch(
       s"arx2tf writes the transfer matrix for at most $maxP outputs, by cofactor expansion: this model has $p (arx2ss realises it)"))
+    // det A(z) has degree p·n exactly (its leading coefficient is det I), a term per power: past MaxExpressionDepth
+    // it is refused before the cofactor expansion is paid for (F_0512)
+    else if p.toLong * math.max(model.a.size, nk + nb - 1) + 1 > MaxExpressionDepth then Left(arxTooDeep)
     else
       val n = math.max(model.a.size, nk + nb - 1)
       // A(z) and B(z) as matrices of coefficient vectors, ascending powers of z.
@@ -265,11 +292,25 @@ def arx2tf(model: ArxMimoModel, nk: Int, z: _Variable, limits: Limits): Either[A
       val det = polyDet(am)
       // adj(A)(r, k) = (-1)^(r + k) det(A without row k and column r).
       val adj = Vector.tabulate(p, p)((r, k) => polyScale(polyDet(minor(am, k, r)), if (r + k) % 2 == 0 then 1.0 else -1.0))
-      Right(Vector.tabulate(p, m) { (r, j) =>
-        val num = (0 until p).map(k => polyMul(adj(r)(k), bm(k)(j))).foldLeft(Vector(0.0))(polySum)
-        normaliseTf(Ratio(polyToExpr(num, z), polyToExpr(det, z)), z)
+      arxTraverse(Vector.range(0, p))(r => arxTraverse(Vector.range(0, m)) { j =>
+        arxTf((0 until p).map(k => polyMul(adj(r)(k), bm(k)(j))).foldLeft(Vector(0.0))(polySum), det, z)
       })
   }
+
+/** One transfer function `num/den` in lowest terms, or the refusal of one deeper than [[core.MaxExpressionDepth]]
+ *  (F_0512): a polynomial is a `Sum` spine one level per term, which any recursive walk would follow off the stack.
+ *  Checked before [[normaliseTf]] walks the fraction, and on what it answers. */
+private def arxTf(num: Vector[Double], den: Vector[Double], z: _Variable): Either[ArxFailure, _Expression] =
+  val ratio = Ratio(polyToExpr(num, z), polyToExpr(den, z))
+  if tooDeep(ratio) then Left(arxTooDeep)
+  else Some(normaliseTf(ratio, z)).filterNot(tooDeep).toRight(arxTooDeep)
+
+private def arxTooDeep: ArxFailure =
+  InvalidOrders(s"the transfer function would be deeper than $MaxExpressionDepth levels, one per term: arx2ss realises the model")
+
+/** `f` over `as`, or the first refusal. */
+private def arxTraverse[A, B](as: Vector[A])(f: A => Either[ArxFailure, B]): Either[ArxFailure, Vector[B]] =
+  as.foldLeft[Either[ArxFailure, Vector[B]]](Right(Vector.empty))((acc, a) => acc.flatMap(bs => f(a).map(bs :+ _)))
 
 /** A state-space realisation `[A, B, C, D]` of a MIMO ARX model (F_0093), discrete-time.
  *
@@ -286,7 +327,19 @@ def arx2tf(model: ArxMimoModel, nk: Int, z: _Variable, limits: Limits): Either[A
  *  @return `(A, B, C, D)`, or the reason — [[ArxFailure.NoState]] for a static gain
  */
 def arx2ss(model: ArxMimoModel, nk: Int): Either[ArxFailure, (_MatrixValue, _MatrixValue, _MatrixValue, _MatrixValue)] =
-  checkMimo(model, nk).flatMap { (p, m, nb) =>
+  arx2ss(model, nk, Limits.Default)
+
+/** [[arx2ss]] for a MIMO model under `limits` (F_0512): at most [[core.Limit.MaxArxModelOrder]] states, `p` per
+ *  step of the order.  An overload rather than a defaulted parameter, which would be a binary break.
+ *
+ *  @param model  the identified model
+ *  @param nk     the input delay
+ *  @param limits the budgets
+ *  @return `(A, B, C, D)`, or the reason — [[ArxFailure.NoState]] for a static gain
+ */
+def arx2ss(model: ArxMimoModel, nk: Int,
+           limits: Limits): Either[ArxFailure, (_MatrixValue, _MatrixValue, _MatrixValue, _MatrixValue)] =
+  realisedMimo(model, nk, limits).flatMap { (p, m, nb) =>
     val n = math.max(model.a.size, nk + nb - 1)
     if n == 0 then Left(NoState)
     else
@@ -321,7 +374,19 @@ def arx2ss(model: ArxMimoModel, nk: Int): Either[ArxFailure, (_MatrixValue, _Mat
  *  @return `(A, B, C, D)`, `p·nᵧ + m·nᵤ` states, or the reason
  */
 def arx2nmss(model: ArxMimoModel, nk: Int): Either[ArxFailure, (_MatrixValue, _MatrixValue, _MatrixValue, _MatrixValue)] =
-  nmssCore(model, nk).map { core =>
+  arx2nmss(model, nk, Limits.Default)
+
+/** [[arx2nmss]] under `limits` (F_0512): at most [[core.Limit.MaxArxModelOrder]] states.  An overload rather than
+ *  a defaulted parameter, which would be a binary break.
+ *
+ *  @param model  the identified model
+ *  @param nk     the input delay, `≥ 1`
+ *  @param limits the budgets
+ *  @return `(A, B, C, D)`, `p·nᵧ + m·nᵤ` states, or the reason
+ */
+def arx2nmss(model: ArxMimoModel, nk: Int,
+             limits: Limits): Either[ArxFailure, (_MatrixValue, _MatrixValue, _MatrixValue, _MatrixValue)] =
+  nmssCore(model, nk, incremental = false, limits).map { core =>
     val ns = core.a.rows
     val cm = _MatrixValue(core.p, ns, Array.tabulate(core.p * ns)(idx => if idx % ns == idx / ns then 1.0 else 0.0))
     (core.a, core.b, cm, _MatrixValue(core.p, core.m, new Array[Double](core.p * core.m)))
@@ -340,7 +405,19 @@ def arx2nmss(model: ArxMimoModel, nk: Int): Either[ArxFailure, (_MatrixValue, _M
  */
 def arx2nmssIncremental(model: ArxMimoModel, nk: Int)
     : Either[ArxFailure, (_MatrixValue, _MatrixValue, _MatrixValue, _MatrixValue)] =
-  nmssCore(model, nk).map { core =>
+  arx2nmssIncremental(model, nk, Limits.Default)
+
+/** [[arx2nmssIncremental]] under `limits` (F_0512): at most [[core.Limit.MaxArxModelOrder]] states.  An overload
+ *  rather than a defaulted parameter, which would be a binary break.
+ *
+ *  @param model  the identified model
+ *  @param nk     the input delay, `≥ 1`
+ *  @param limits the budgets
+ *  @return `(A, B, C, D)`, `p·nᵧ + m·nᵤ + p` states, or the reason
+ */
+def arx2nmssIncremental(model: ArxMimoModel, nk: Int, limits: Limits)
+    : Either[ArxFailure, (_MatrixValue, _MatrixValue, _MatrixValue, _MatrixValue)] =
+  nmssCore(model, nk, incremental = true, limits).map { core =>
     val (nd, p, m) = (core.a.rows, core.p, core.m)
     val ns = nd + p
     // the last block row is the first one plus y(k): y(k+1) = y(k) + Δy(k+1)
@@ -361,12 +438,14 @@ def arx2nmssIncremental(model: ArxMimoModel, nk: Int)
 /** The NMSS state matrix and input matrix over the measured past, before the output is chosen. */
 private final case class NmssCore(a: _MatrixValue, b: _MatrixValue, p: Int, m: Int)
 
-private def nmssCore(model: ArxMimoModel, nk: Int): Either[ArxFailure, NmssCore] =
+private def nmssCore(model: ArxMimoModel, nk: Int, incremental: Boolean, limits: Limits): Either[ArxFailure, NmssCore] =
   checkMimo(model, nk).flatMap { (p, m, nb) =>
+    val (ny, nu) = (math.max(model.a.size, 1), nk + nb - 2)
+    // counted in Long before any Int product (F_0512): the incremental form appends y(k), p more states
+    val states   = p.toLong * ny + m.toLong * nu + (if incremental then p else 0)
     if nk < 1 then Left(InvalidOrders("nk must be >= 1 for an NMSS realisation: with nk = 0, y(k+1) depends on u(k+1)"))
+    else if states > limits(Limit.MaxArxModelOrder) then Left(arxOrderPast(states, limits))
     else
-      val ny = math.max(model.a.size, 1)
-      val nu = nk + nb - 2
       val ns = p * ny + m * nu
       val uAt = p * ny                       // the first u block's column
       val am = new Array[Double](ns * ns)
@@ -435,7 +514,30 @@ private def checkOrders(na: Int, nb: Int, nk: Int): Either[ArxFailure, Unit] =
   if na < 0 then Left(InvalidOrders(s"na must be a whole number >= 0, got $na"))
   else if nb < 1 then Left(InvalidOrders(s"nb must be a whole number >= 1, got $nb"))
   else if nk < 0 then Left(InvalidOrders(s"nk must be a whole number >= 0, got $nk"))
+  // F_0512: every site counts the order max(na, nk + nb − 1) in Int, and one past it (n + 1 coefficients)
+  else if math.max(na.toLong, nk.toLong + nb - 1) >= Int.MaxValue then
+    Left(InvalidOrders(s"the order max(na, nk + nb - 1) = ${math.max(na.toLong, nk.toLong + nb - 1)} is too large"))
   else Right(())
+
+/** The refusal of a realisation with `states` states, past [[core.Limit.MaxArxModelOrder]] (F_0512). */
+private def arxOrderPast(states: Long, limits: Limits): ArxFailure =
+  InvalidOrders(s"the realisation would have $states states, past the cap of ${limits(Limit.MaxArxModelOrder)}")
+
+/** [[checkModel]], then the realisation's `max(na, nk + nb − 1)` states against [[core.Limit.MaxArxModelOrder]].
+ *  @return `nb` */
+private def realisedModel(a: Vector[Double], b: Vector[Vector[Double]], nk: Int, limits: Limits): Either[ArxFailure, Int] =
+  checkModel(a, b, nk).flatMap { nb =>
+    val states = math.max(a.size.toLong, nk.toLong + nb - 1)
+    Either.cond(states <= limits(Limit.MaxArxModelOrder), nb, arxOrderPast(states, limits))
+  }
+
+/** [[checkMimo]], then the realisation's `p·max(na, nk + nb − 1)` states against [[core.Limit.MaxArxModelOrder]].
+ *  @return `(p, m, nb)` */
+private def realisedMimo(model: ArxMimoModel, nk: Int, limits: Limits): Either[ArxFailure, (Int, Int, Int)] =
+  checkMimo(model, nk).flatMap { (p, m, nb) =>
+    val states = p.toLong * math.max(model.a.size.toLong, nk.toLong + nb - 1)
+    Either.cond(states <= limits(Limit.MaxArxModelOrder), (p, m, nb), arxOrderPast(states, limits))
+  }
 
 /** A model's shape: every input with the same `nb ≥ 1` coefficients, `nk ≥ 0`, all finite.
  *  @return `nb` */
@@ -569,13 +671,13 @@ private def arxExact(u: _Expression, y: _Expression, na: _Expression, nb: _Expre
     a  <- arxOrder(na, "na", 0, env).toOption
     b  <- arxOrder(nb, "nb", 1, env).toOption
     k  <- arxOrder(nk, "nk", 0, env).toOption
-    // F_0504: counted in Long, as `layout` counts, so a lag past Int.MaxValue declines instead of wrapping; each
-    // count is bounded by the cap before the products, which cannot then overflow
+    // F_0504: counted in Long, as `layout` counts, so a lag past Int.MaxValue declines instead of wrapping; the
+    // work is checked without overflow at any cap (F_0512)
     cap = env.limits(Limit.MaxExactMatrixWork)
     k0L = math.max(a.toLong, k.toLong + b - 1)
     cL  = a.toLong + us.size.toLong * b
     rL  = ys.size - k0L
-    if rL >= cL && rL <= cap && rL * cL * cL + cL * cL * cL <= cap
+    if rL >= cL && arxExactWorkFits(rL, cL, cap)
     k0  = k0L.toInt
     r   = rL.toInt
     x   = qRegressors(ys, us, a, b, k, k0, r)
@@ -585,6 +687,12 @@ private def arxExact(u: _Expression, y: _Expression, na: _Expression, nb: _Expre
   yield
     val aExpr = if a == 0 then exactQ(Q.zero) else qMatrixExpr(Vector.tabulate(a, 1)((i, _) => th(i)))
     (aExpr, qMatrixExpr(Vector.tabulate(b, us.size)((i, j) => th(a + j * b + i))))
+
+/** Whether `arxExact`'s `r·c² + c³` rational products fit `cap`, for any cap (F_0512): a product past `Long`
+ *  does not fit, where it used to wrap and pass under a raised cap. */
+private[control] def arxExactWorkFits(r: Long, c: Long, cap: Long): Boolean =
+  try Math.addExact(Math.multiplyExact(Math.multiplyExact(r, c), c), Math.multiplyExact(Math.multiplyExact(c, c), c)) <= cap
+  catch case _: ArithmeticException => false
 
 /** [[exactRows]] for the ARX operands (F_0506): a matrix only, as the `Double` readers take, never a bare number
  *  read as `1×1`, so the exact routes answer only what the `Double` routes answer. */
@@ -610,12 +718,17 @@ private def arx2tfExact(a: _Expression, b: _Expression, nk: _Expression, z: _Var
   val exactA = a.eval(env) match
     case Right(q: _Rational) if Q(q.num, q.den).isZero => Some(Vector.empty[Q])
     case other => arxExactRows(other).filter(m => m.size == 1 || m.head.size == 1).map(_.flatten)
-  for
+  val answer = for
     av <- exactA
     bm <- arxExactRows(b.eval(env))
     k  <- arxOrder(nk, "nk", 0, env).toOption
     nb  = bm.size
+    // the Double route's order checks (F_0512), so a delay that would wrap declines there too; each fraction's
+    // lowest terms, a Euclidean gcd over the rationals, is charged (n + 1)⁴ per input against MaxExactTfWork
     if checkOrders(av.size, nb, k).isRight
+    nL  = math.max(av.size.toLong, k.toLong + nb - 1)
+    if nL <= env.limits(Limit.MaxArxModelOrder) &&
+       bm.head.size * (nL + 1) * (nL + 1) * (nL + 1) * (nL + 1) <= env.limits(Limit.MaxExactTfWork)
   yield
     val n   = math.max(av.size, k + nb - 1)
     // a(i) and b(i) are 1-based in the Double route's `coeff`; `lift` is None past either end.
@@ -623,6 +736,8 @@ private def arx2tfExact(a: _Expression, b: _Expression, nk: _Expression, z: _Var
     bm.head.indices.toVector.map { j =>
       qTfFraction(Vector.tabulate(n + 1)(p => bm.lift(n - k - p).fold(Q.zero)(_(j))), den, z)
     }
+  // F_0512: a fraction deeper than MaxExpressionDepth goes to the Double route, which words the refusal
+  answer.filterNot(_.exists(tooDeep))
 
 /** The `(model, nk)` operands of the converters when `a` holds **stacked `p×p` blocks** — both
  *  sides at least 2, which no single-output `a` has (F_0093): the converters tell the two
@@ -743,7 +858,7 @@ case class _Arx2Tf(a: _Expression, b: _Expression, nk: _Expression, z: _Variable
    *  @return one per input, or the reason */
   def detailed(env: Environment): Either[ArxFailure, Vector[_Expression]] =
     arx2tfExact(a, b, nk, z, env).map(Right(_))
-      .getOrElse(modelOperands(a, b, nk, env).flatMap((as, bs, k) => arx2tf(as, bs, k, z)))
+      .getOrElse(modelOperands(a, b, nk, env).flatMap((as, bs, k) => arx2tf(as, bs, k, z, env.limits)))
 
   /** Why the call stays as written, for one output or several (F_0093) — [[detailed]] keeps its
    *  single-output contract.
@@ -782,8 +897,8 @@ case class _Arx2Ss(a: _Expression, b: _Expression, nk: _Expression) extends _Exp
    *  @return `(A, B, C, D)` or the reason */
   def detailed(env: Environment): Either[ArxFailure, (_MatrixValue, _MatrixValue, _MatrixValue, _MatrixValue)] =
     mimoOperands(a, b, nk, env) match
-      case Some(ops) => ops.flatMap((m, k) => arx2ss(m, k))
-      case None      => modelOperands(a, b, nk, env).flatMap((as, bs, k) => arx2ss(as, bs, k))
+      case Some(ops) => ops.flatMap((m, k) => arx2ss(m, k, env.limits))
+      case None      => modelOperands(a, b, nk, env).flatMap((as, bs, k) => arx2ss(as, bs, k, env.limits))
 
   override def eval(env: Environment): Either[_Expression, _Value] =
     detailed(env).fold(_ => Left(this), (am, bm, cm, dm) => Left(stateSpace(am, bm, cm, dm)))

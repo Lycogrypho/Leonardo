@@ -224,6 +224,50 @@ class ArxTest extends AnyFlatSpec:
     assert(arx2ss(Vector.empty, Vector(Vector(3.0)), 0).left.exists(_ == ArxFailure.NoState))
   }
 
+  // F_0512: the order max(na, nk + nb − 1) was an unchecked Int, so a large delay wrapped or allocated without limit.
+  private def invalidOrders[A](r: Either[ArxFailure, A]): Boolean = r.left.exists(_.isInstanceOf[ArxFailure.InvalidOrders])
+  private def cell(x: Double): _MatrixValue = _MatrixValue(1, 1, Array(x))
+  private val siso2 = ArxMimoModel(Vector(cell(0.5)), Vector(cell(0.5), cell(0.25)))
+
+  "the ARX realisations" should "decline an order that overflows an Int, never wrap" in
+  {
+    val big = Int.MaxValue
+    assert(invalidOrders(arx2tf(Vector(0.5), Vector(Vector(0.5, 0.25)), big, z)))
+    assert(invalidOrders(arx2tf(Vector(0.5), Vector(Vector(0.5)), big, z)))
+    assert(invalidOrders(arx2ss(Vector(0.5), Vector(Vector(0.5, 0.25)), big)))
+    assert(invalidOrders(arx2tf(siso2, big, z)))
+    assert(invalidOrders(arx2ss(siso2, big)))
+    assert(invalidOrders(arx2nmss(siso2, big)))
+    assert(invalidOrders(arx2nmssIncremental(siso2, big)))
+  }
+
+  it should "decline past MaxArxModelOrder states, and answer at it" in
+  {
+    val tight = Limits.Default.withLimit(Limit.MaxArxModelOrder, 10)
+    // nb = 1, so the order is max(na, nk): 10 states at nk = 10, 11 at nk = 11
+    assert(arx2tf(Vector(0.5), Vector(Vector(0.5)), 10, z, tight).isRight)
+    assert(invalidOrders(arx2tf(Vector(0.5), Vector(Vector(0.5)), 11, z, tight)))
+    assert(arx2ss(Vector(0.5), Vector(Vector(0.5)), 10, tight).isRight)
+    assert(invalidOrders(arx2ss(Vector(0.5), Vector(Vector(0.5)), 11, tight)))
+    // two outputs: p·n states, 2·5 = 10 answers and 2·6 = 12 declines
+    val two = ArxMimoModel(Vector(_MatrixValue(2, 2, Array(0.5, 0.0, 0.0, 0.5))), Vector(_MatrixValue(2, 1, Array(1.0, 0.5))))
+    assert(arx2ss(two, 5, tight).isRight && invalidOrders(arx2ss(two, 6, tight)))
+    assert(arx2tf(two, 5, z, tight).isRight && invalidOrders(arx2tf(two, 6, z, tight)))
+    // NMSS: p·max(na, 1) + m·(nk + nb − 2) states, 1 + 9 = 10 at nk = 9 with nb = 2
+    assert(arx2nmss(siso2, 9, tight).isRight && invalidOrders(arx2nmss(siso2, 10, tight)))
+    assert(arx2nmssIncremental(siso2, 8, tight).isRight && invalidOrders(arx2nmssIncremental(siso2, 9, tight)))
+    // the nodes read the session's limits
+    val node = _Arx2Ss(_MatrixValue(1, 1, Array(0.8)), _MatrixValue(1, 1, Array(0.5)), _Number(11))
+    assert(node.eval(new Environment(limits = tight)) == Left(node))
+    assert(node.eval(env).isLeft && node.eval(env) != Left(node))
+  }
+
+  "arxExact's work check" should "refuse a product that would overflow a Long under a raised cap" in
+  {
+    assert(arxExactWorkFits(10, 2, 48) && !arxExactWorkFits(10, 2, 47))      // 10·2² + 2³ = 48
+    assert(!arxExactWorkFits(3000000L, 3000000L, Long.MaxValue))
+  }
+
   "the converter nodes" should "read a and b as arx returns them, and decline a b of the wrong shape" in
   {
     val aV = _MatrixValue(1, 1, Array(0.8))
