@@ -3,7 +3,7 @@ package control
 
 import core.*
 import scalar.*
-import matrix.{QMatrix, _Matrix, qMatrixOf, exactResolvent}
+import matrix.{_Matrix, qMatrixOf, exactResolvent}
 import spire.math.Rational as Q
 
 
@@ -51,30 +51,31 @@ private def realisationDoubleFraction(num: QPoly, den: QPoly, s: _Variable): _Ex
 private[control] def ss2tfOf(sys: _Expression, s: _Variable, env: Environment): Either[String, _Expression] =
   for
     cells <- modelRow(sys, env).toRight("the model must be the [[A, B, C, D]] row stateSpace builds")
-    a     <- qMatrixOf(cells(0)).filter(m => m.rows == m.cols).toRight("A must be a square numeric matrix")
-    b     <- qMatrixOf(cells(1)).filter(_.rows == a.rows).toRight("B must be a numeric matrix with as many rows as A")
-    c     <- qMatrixOf(cells(2)).filter(_.cols == a.rows).toRight("C must be a numeric matrix with as many columns as A")
-    d     <- qMatrixOf(cells(3)).map(d =>
+    aq    <- qMatrixOf(cells(0)).filter((m, _) => m.size == m.head.size).toRight("A must be a square numeric matrix")
+    bq    <- qMatrixOf(cells(1)).filter((m, _) => m.size == aq._1.size).toRight("B must be a numeric matrix with as many rows as A")
+    cq    <- qMatrixOf(cells(2)).filter((m, _) => m.head.size == aq._1.size).toRight("C must be a numeric matrix with as many columns as A")
+    dq    <- qMatrixOf(cells(3)).map((d, e) =>
                // A bare 0 is the zero block of whatever shape C and B give it.
-               if d.rows == 1 && d.cols == 1 && d.cells.head.isZero then QMatrix(c.rows, b.cols, Vector.fill(c.rows * b.cols)(Q.zero), d.exact)
-               else d).filter(d => d.rows == c.rows && d.cols == b.cols)
+               if d.size == 1 && d.head.size == 1 && d.head.head.isZero then (Vector.fill(cq._1.size, bq._1.head.size)(Q.zero), e)
+               else (d, e)).filter((d, _) => d.size == cq._1.size && d.head.size == bq._1.head.size)
                .toRight("D must be a numeric matrix with as many rows as C and as many columns as B")
   yield
-    val n          = a.rows
+    val ((a, aExact), (b, bExact), (c, cExact), (d, dExact)) = (aq, bq, cq, dq)
+    val n          = a.size
     val (adj, det) = exactResolvent(a)
-    val exact      = a.exact && b.exact && c.exact && d.exact
+    val exact      = aExact && bExact && cExact && dExact
     val zero       = if exact then exactQ(Q.zero) else _Number(0)
-    val transfer = Vector.tabulate(c.rows, b.cols) { (i, j) =>
-      val viaStates = (for k <- 0 until n; l <- 0 until n yield adj(k * n + l).map(_ * c(i, k) * b(l, j)))
+    val transfer = Vector.tabulate(c.size, b.head.size) { (i, j) =>
+      val viaStates = (for k <- 0 until n; l <- 0 until n yield adj(k * n + l).map(_ * c(i)(k) * b(l)(j)))
         .foldLeft(Vector.empty[Q])(realisationAdd)
-      val num = realisationTrim(realisationAdd(viaStates, det.map(_ * d(i, j))))
+      val num = realisationTrim(realisationAdd(viaStates, det.map(_ * d(i)(j))))
       if num.isEmpty then zero
       else if exact then qTfFraction(num, det, s)
       else
         val (lowNum, lowDen) = qLowestTerms(num, det)
         realisationDoubleFraction(lowNum, lowDen, s)
     }.flatten
-    if transfer.size == 1 then transfer.head else _Matrix(c.rows, b.cols, transfer)
+    if transfer.size == 1 then transfer.head else _Matrix(c.size, b.head.size, transfer)
 
 /** [[tf2ss]] with its reason (F_0492).
  *  @param g the transfer function, its session bindings already substituted

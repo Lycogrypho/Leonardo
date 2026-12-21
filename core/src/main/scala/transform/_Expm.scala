@@ -33,7 +33,7 @@ case class _Expm(m: _Expression) extends _MatrixOperation:
       for
         factors <- expmFactors(x, t).toRight(s"the operand is not A*$name with a constant matrix A")
         a       <- expmMatrixOf(factors, env).toRight(s"A in A*$name is not a numeric matrix")
-        answer  <- expmClosedOf(a, t, env.limits(Limit.MaxSymbolicDim))
+        answer  <- expmClosedOf(a._1, a._2, t, env.limits(Limit.MaxSymbolicDim))
       yield answer
     }
 

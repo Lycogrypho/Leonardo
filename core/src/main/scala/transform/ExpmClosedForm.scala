@@ -3,7 +3,7 @@ package transform
 
 import core.*
 import scalar.*
-import matrix.{MatScale, QMatrix, _Matrix, qMatrixOf, exactResolvent}
+import matrix.{MatScale, QMat, _Matrix, qMatrixOf, qMul, exactResolvent}
 import spire.math.Rational as Q
 
 
@@ -21,24 +21,25 @@ def expmAt(a: _Expression, t: _Variable): Option[_Expression] =
   val env = new Environment()
   a.eval(env) match
     case r @ (Right(_: _MatrixValue) | Left(_: _Matrix)) =>
-      qMatrixOf(r).flatMap(q => expmClosedOf(q, t, env.limits(Limit.MaxSymbolicDim)).toOption)
+      qMatrixOf(r).flatMap((q, exact) => expmClosedOf(q, exact, t, env.limits(Limit.MaxSymbolicDim)).toOption)
     case _ => None
 
 /** [[expmAt]] with its reason (F_0492).
  *  @param a      the matrix over the rationals
+ *  @param exact  whether `a` was exact, the tier of the answer
  *  @param t      the time variable
  *  @param maxDim the largest order written in closed form
  *  @return the closed form or why there is none */
-private[transform] def expmClosedOf(a: QMatrix, t: _Variable, maxDim: Long): Either[String, _Expression] =
-  val n = a.rows
-  if a.cols != n then Left(s"A must be square, and it is ${a.rows}×${a.cols}")
+private[transform] def expmClosedOf(a: QMat, exact: Boolean, t: _Variable, maxDim: Long): Either[String, _Expression] =
+  val n = a.size
+  if a.head.size != n then Left(s"A must be square, and it is ${a.size}×${a.head.size}")
   else if n > maxDim then Left(s"the closed form is written for at most $maxDim states (Limit.MaxSymbolicDim), and A has $n")
   else
     // The frequency variable only lives inside the transform: any name but t's.
     val s              = _Variable(if t.variable == "s" then "p" else "s")
     val (adj, det)     = exactResolvent(a)
-    val zero           = if a.exact then exactQ(Q.zero) else _Number(0)
-    def poly(p: QPoly) = if a.exact then qPolyToExpr(p, s) else expmDoublePoly(p, s)
+    val zero           = if exact then exactQ(Q.zero) else _Number(0)
+    def poly(p: QPoly) = if exact then qPolyToExpr(p, s) else expmDoublePoly(p, s)
     val cells = adj.zipWithIndex.map { (num, k) =>
       if num.forall(_.isZero) then Right(zero)
       else
@@ -90,24 +91,20 @@ private[transform] def expmFactors(x: _Expression, t: _Variable): Option[Vector[
  *  so an exact product stays exact: each matrix factor read by `qMatrixOf`, each scalar as a number.
  *  @param factors the factors, in product order
  *  @param env     the evaluation environment
- *  @return `A`, or `None` when a factor is not numeric, the matrices do not conform, or there is no matrix */
-private[transform] def expmMatrixOf(factors: Vector[_Expression], env: Environment): Option[QMatrix] =
+ *  @return `A` and whether it is exact, or `None` when a factor is not numeric, the matrices do not conform, or
+ *          there is no matrix */
+private[transform] def expmMatrixOf(factors: Vector[_Expression], env: Environment): Option[(QMat, Boolean)] =
   val read = factors.map(f => f.eval(env) match
     case r @ (Right(_: _MatrixValue) | Left(_: _Matrix)) => qMatrixOf(r).map(Right(_))
-    case r                                               => qMatrixOf(r).map(q => Left((q.cells.head, q.exact))))
+    case r                                               => qMatrixOf(r).map((q, exact) => Left((q.head.head, exact))))
   if read.exists(_.isEmpty) then None
   else
     val items    = read.flatten
     val matrices = items.collect { case Right(m) => m }
     val scalars  = items.collect { case Left(k) => k }
     val product  = matrices.headOption.flatMap(first =>
-      matrices.tail.foldLeft(Option(first))((acc, m) => acc.filter(_.cols == m.rows).map(expmTimes(_, m))))
-    product.map { m =>
+      matrices.tail.foldLeft(Option(first))((acc, m) => acc.flatMap((x, e) => qMul(x, m._1).map((_, e && m._2)))))
+    product.map { (m, exact) =>
       val k = scalars.foldLeft(Q.one)(_ * _._1)
-      QMatrix(m.rows, m.cols, m.cells.map(_ * k), m.exact && scalars.forall(_._2))
+      (m.map(_.map(_ * k)), exact && scalars.forall(_._2))
     }
-
-/** The product of two conforming rational matrices. */
-private def expmTimes(a: QMatrix, b: QMatrix): QMatrix =
-  QMatrix(a.rows, b.cols, Vector.tabulate(a.rows * b.cols)(k =>
-    (0 until a.cols).foldLeft(Q.zero)((acc, l) => acc + a(k / b.cols, l) * b(l, k % b.cols))), a.exact && b.exact)
