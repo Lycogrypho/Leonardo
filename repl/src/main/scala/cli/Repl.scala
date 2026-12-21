@@ -1279,6 +1279,9 @@ final class Session:
       // F_0092: the control analysis at the prompt says why it could not answer.
       case (n: control._TfPoles, Left(_: control._TfPoles)) => n.declineReason(env).map(w => s"tfpoles declined: $w")
       case (n: control._TfZeros, Left(_: control._TfZeros)) => n.declineReason(env).map(w => s"tfzeros declined: $w")
+      // F_0501: damp at a pole at the origin, and arg(0), say why they stay as written.
+      case (n: control._Damp, Left(_: control._Damp)) => n.declineReason(env).map(w => s"damp declined: $w")
+      case (a: scalar.Arg, Left(_: scalar.Arg))       => a.declined(env).map(w => s"arg declined: $w")
       case (n: control._IsStable, Left(_: control._IsStable)) =>
         n.declineReason(env).map(w => s"${if n.discrete then "isStableDiscrete" else "isStable"} declined: $w")
       case (n: control._C2d, Left(_: control._C2d)) => n.declineReason(env).map(w => s"c2d declined: $w")
@@ -2997,12 +3000,13 @@ object Session:
       |equivalent(f, g)     true when two formulas agree on every row of the truth table
       |floor( ceil( round( mod(   integer parts and the remainder with the divisor's sign;
       |                     round sends a tie away from zero
+      |re( im( arg( conj(   the parts of a complex number, element-wise on a matrix
       |matrices             det( inv( lu( qr( eig( jordan( chol( svd( pinv( rank( norm(
       |                     dot( cross( trace( size( expm( hcat( vcat( kron( submatrix(
       |statistics           mean( variance( median( sort( quantile( regress( ttest( proptest(
       |                     chisqtest( vartest( anova( bincounts( bayes( posterior( draw(
       |control              tfpoles( tfzeros( isStable( c2d( stateSpace( dlsim( routhTable(
-      |                     acker( controllable( ctrb( linearize( arx( dlqr( kalmanStep(
+      |                     damp( acker( controllable( ctrb( linearize( arx( dlqr( kalmanStep(
       |optimization         stationary( convex( lagrange( kkt( minimize( qp( lsqfit( nlp( lp(
       |                     nsolve(
       |transforms           laplace( fourier( fourierCausal( invlaplace( ztrans( dft( conv(

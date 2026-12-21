@@ -86,6 +86,9 @@ object Parser extends JavaTokenParsers:
                                                          // production needs it -- before it,
                                                          // abs(x) was a silent product with
                                                          // a free variable named abs
+    "re", "im", "arg", "conj",                           // F_0501 the parts of a complex number;
+                                                         // `re`/`im` were free names until 3.9.2,
+                                                         // the owner's decision (textbook names)
     "pow", "transpose", "at", "det", "inv", "eye", "zeros", "lu", "qr", "eigen", "eig", "jordan", "step",  // functions
     "expm",                                                                                 // matrix exponential
     "chol",                                                                                 // F_0054 Cholesky factor
@@ -103,6 +106,7 @@ object Parser extends JavaTokenParsers:
     "linearize",                                                                            // F_0059; `affine` is a slot word
     "arx", "arxRegressors", "arx2tf", "arx2ss",                                           // F_0060 ARX identification
     "tfpoles", "tfzeros", "isStable", "isStableDiscrete", "stateSpace", "c2d",           // F_0092 control analysis;
+    "damp",                                                                                 // F_0501 damping ratio, ωn
     "controllable", "observable", "ctrb", "obsv",                                           // F_0134 structural tests
     "acker",                                                                                // F_0138; NOT "place"
                                                          // `zoh`/`tustin` are slot words, NOT reserved
@@ -769,6 +773,7 @@ object Parser extends JavaTokenParsers:
     // "isStable(" cannot match "isStableDiscrete(": the literal needs the parenthesis next.
     "tfpoles(" ~> guardedExpr ~ ("," ~> variable) <~ ")" ^^ { case g ~ v => _TfPoles(g, v) }               |
     "tfzeros(" ~> guardedExpr ~ ("," ~> variable) <~ ")" ^^ { case g ~ v => _TfZeros(g, v) }               |
+    "damp(" ~> guardedExpr ~ ("," ~> variable) <~ ")" ^^ { case g ~ v => _Damp(g, v) }                     |   // F_0501
     "routhTable(" ~> guardedExpr ~ ("," ~> variable) <~ ")" ^^ { case g ~ v => _Routh(g, v) }              |
     "isStable(" ~> guardedExpr ~ ("," ~> variable) <~ ")" ^^ { case g ~ v => _IsStable(g, v) }             |
     "isStableDiscrete(" ~> guardedExpr ~ ("," ~> variable) <~ ")" ^^ {
@@ -904,6 +909,11 @@ object Parser extends JavaTokenParsers:
     // a distribution delegates back to `probability.Moments`, a matrix is a sample.  The
     // two-argument form above stays the linearity rule table and is untouched.
     "variance(" ~> guardedExpr <~ ")"        ^^ { e => _Statistic(StatKind.Variance, e) }        |    "abs("     ~> guardedExpr <~ ")"                                     ^^ Abs.apply                     |
+    // F_0501: the parts of a complex number.
+    "re("      ~> guardedExpr <~ ")"                                     ^^ Re.apply                      |
+    "im("      ~> guardedExpr <~ ")"                                     ^^ Im.apply                      |
+    "arg("     ~> guardedExpr <~ ")"                                     ^^ Arg.apply                     |
+    "conj("    ~> guardedExpr <~ ")"                                     ^^ Conj.apply                    |
     // F_0324: the integer parts, and the remainder with the divisor's sign.
     "floor("   ~> guardedExpr <~ ")"                                     ^^ Floor.apply                   |
     "ceil("    ~> guardedExpr <~ ")"                                     ^^ Ceil.apply                    |
@@ -1395,7 +1405,8 @@ object Parser extends JavaTokenParsers:
    *  word-boundary guarded.
    *
    *  `i` is the imaginary unit (`_Complex(0, 1)`); `3i` is implicit multiplication
-   *  yielding `_Complex(0, 3)`, while `im` or `i1` stay ordinary variables.
+   *  yielding `_Complex(0, 3)`, while `i1` or `idx` stay ordinary variables (`im` is the
+   *  imaginary part since 3.9.2, F_0501).
    *  `true`/`false` are the boolean literals (`_Bool`) and `unknown` is the third Kleene
    *  truth value (`_Truth.Unknown`); the guard keeps `truex` an ordinary variable.
    */

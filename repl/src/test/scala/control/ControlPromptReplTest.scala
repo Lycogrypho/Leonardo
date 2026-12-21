@@ -31,3 +31,14 @@ class ControlPromptReplTest extends AnyFlatSpec:
     assert(s.execute("isStable(1/(s^2 + a*s + 1), s)").contains("note: isStable declined:"))
     assert(s.execute("c2d(1/(s + 1), s, z, 0, tustin)").contains("note: c2d declined:"))
   }
+
+  it should "answer damp and the parts of a pole, and say why damp or arg declined (F_0501)" in
+  {
+    val s = Session()
+    s.execute("G := 1/((s + 1)*(s + 3))")
+    assert(s.execute("damp(G, s)") == s.execute("[[-3, 1, 3], [-1, 1, 1]]"))
+    assert(s.execute("re(-1 + 2*i)") == "-1.0" && s.execute("im(-1 + 2*i)") == "2.0")
+    val origin = s.execute("damp(1/(s*(s + 1)), s)")
+    assert(origin.contains("note: damp declined:") && origin.contains("origin"), origin)
+    assert(s.execute("arg(0)").contains("note: arg declined:"))
+  }

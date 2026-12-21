@@ -46,7 +46,9 @@ class ComplexTest extends AnyFlatSpec:
 
   "identifiers merely starting with i" should "stay ordinary variables" in
   {
-    assert(parse("im") == _Variable("im"))
+    // `im` stopped being one in 3.9.2: it is the imaginary part (F_0501).
+    assert(Parser.ReservedWords.contains("im"))
+    assert(parse("imag") == _Variable("imag"))
     assert(parse("i1") == _Variable("i1"))
     assert(parse("idx") == _Variable("idx"))
   }

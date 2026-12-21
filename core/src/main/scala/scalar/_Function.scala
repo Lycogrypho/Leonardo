@@ -455,6 +455,101 @@ case class Abs(e: _Expression) extends _Function with NamedFunction:
     case s                                  => Right(s)
 
 
+/** The real part `re(e)` (F_0501).
+ *
+ *  On a real argument it is the argument itself, **in its tier**: an exact rational or surd comes
+ *  back exact, as `abs` does, since taking the real part of a real loses nothing.  On a complex one
+ *  it is the real component.  A dense matrix maps through the real arm, a symbolic matrix (a row of
+ *  poles) cell by cell.
+ *
+ *  @param e the argument expression
+ */
+case class Re(e: _Expression) extends _Function with NamedFunction:
+  override def name: String = "re"
+  override def children: List[_Expression] = List(e)
+  override def rebuild(c: List[_Expression]): _Expression = Re(c.head)
+
+  override def eval(env: Environment): Either[_Expression, _Value] =
+    evalUnary(e, env)(realAny, c => realAny(c.re), { case r => Right(r) })
+
+  override protected def surdKernel: PartialFunction[_Surd, Either[_Expression, _Value]] =
+    case s => Right(s)
+
+
+/** The imaginary part `im(e)` (F_0501): `0` on a real argument, in its tier (an exact `0` for an
+ *  exact rational or surd), and the imaginary component of a complex one.
+ *
+ *  @param e the argument expression
+ */
+case class Im(e: _Expression) extends _Function with NamedFunction:
+  override def name: String = "im"
+  override def children: List[_Expression] = List(e)
+  override def rebuild(c: List[_Expression]): _Expression = Im(c.head)
+
+  override def eval(env: Environment): Either[_Expression, _Value] =
+    evalUnary(e, env)(x => Option.when(!x.isNaN)(_Number(0.0)), c => realAny(c.im), { case _ => Right(_Rational.Zero) })
+
+  override protected def surdKernel: PartialFunction[_Surd, Either[_Expression, _Value]] =
+    case _ => Right(_Rational.Zero)
+
+
+/** The complex conjugate `conj(e)` (F_0501): a real argument is itself, in its tier, and a complex
+ *  one has its imaginary part negated.
+ *
+ *  @param e the argument expression
+ */
+case class Conj(e: _Expression) extends _Function with NamedFunction:
+  override def name: String = "conj"
+  override def children: List[_Expression] = List(e)
+  override def rebuild(c: List[_Expression]): _Expression = Conj(c.head)
+
+  override def eval(env: Environment): Either[_Expression, _Value] =
+    evalUnary(e, env)(realAny, c => Some(_Complex.of(c.re, -c.im)), { case r => Right(r) })
+
+  override protected def surdKernel: PartialFunction[_Surd, Either[_Expression, _Value]] =
+    case s => Right(s)
+
+
+/** The argument `arg(e)`, the principal angle in `(-π, π]` (F_0501).
+ *
+ *  A complex value gives `atan2(im, re)`.  A positive real gives `0` and a negative one `π`, both in
+ *  the argument's tier: an exact `0`, and for an exact negative the named constant `pi` rather than
+ *  its reading, as `pi` itself evaluates in exact mode.
+ *
+ *  **`arg(0)` stays unevaluated**: the angle of zero is undefined, and MATLAB's `angle(0) = 0` is
+ *  a convention of `atan2`, not a value.  [[declined]] says so.
+ *
+ *  @param e the argument expression
+ */
+case class Arg(e: _Expression) extends _Function with NamedFunction:
+  override def name: String = "arg"
+  override def children: List[_Expression] = List(e)
+  override def rebuild(c: List[_Expression]): _Expression = Arg(c.head)
+
+  /** The exact argument of a real whose sign is `sign`: `0`, the named `pi`, or undefined at `0`. */
+  private def ofSign(sign: Int): Either[_Expression, _Value] =
+    if sign > 0 then Right(_Rational.Zero)
+    else if sign < 0 then Left(_Constant(ConstantKind.Pi, exact = true))
+    else Left(this)
+
+  override def eval(env: Environment): Either[_Expression, _Value] =
+    evalUnary(e, env)(
+      x => if x > 0 then Some(_Number(0.0)) else if x < 0 then Some(_Number(math.Pi)) else None,
+      c => realAny(math.atan2(c.im, c.re)),
+      { case r => ofSign(r.signum) })
+
+  override protected def surdKernel: PartialFunction[_Surd, Either[_Expression, _Value]] =
+    case s if _Surd.signum(s).isDefined => ofSign(_Surd.signum(s).getOrElse(0))
+
+  /** Why this call stays unevaluated at a zero argument, or `None` otherwise.
+   *  @param env the evaluation environment
+   *  @return the reason */
+  def declined(env: Environment): Option[String] =
+    e.eval(env) match
+      case Right(v) if _Complex.parts(v).contains((0.0, 0.0)) => Some("the argument of 0 is undefined")
+      case _                                                    => None
+
+
 /** The sine function `sin(e)`.
  *
  *  Accepts `_Number`, `_MatrixValue` (element-wise), and `_Complex` arguments.

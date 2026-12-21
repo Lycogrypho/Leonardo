@@ -114,7 +114,7 @@ Outside exact mode each evaluates to its `Double`; in exact mode it stays symbol
 | `e` | [Euler's number](https://en.wikipedia.org/wiki/E_(mathematical_constant)) ≈ 2.71828 |
 | `eulergamma`, `γ` | the [Euler–Mascheroni constant](https://en.wikipedia.org/wiki/Euler%27s_constant) ≈ 0.57722 (`gamma` stays a free name) |
 | `goldenratio`, `φ` | the [golden ratio](https://en.wikipedia.org/wiki/Golden_ratio) (1 + √5)/2 ≈ 1.61803, the exact surd `(1/2 + √5/2)` in exact mode (`phi` stays a free name) |
-| `i` | [Imaginary unit](https://en.wikipedia.org/wiki/Imaginary_unit) (√−1); `im`, `i1` stay names |
+| `i` | [Imaginary unit](https://en.wikipedia.org/wiki/Imaginary_unit) (√−1); `i1`, `idx` stay names, `im` is the imaginary part |
 | `inf` | +∞ |
 | `-inf` | −∞ |
 | `true`, `false`, `unknown` | The truth values (see *Logic*); `unknown` is the third, Kleene, value |
@@ -166,6 +166,9 @@ The [floor and ceiling](https://en.wikipedia.org/wiki/Floor_and_ceiling_function
 | Expression | Meaning |
 |---|---|
 | `abs(x)` | [Absolute value](https://en.wikipedia.org/wiki/Absolute_value); on a complex value, the modulus (`abs(3 + 4i)` is `5.0`); exact on exact input |
+| `re(z)` / `im(z)` | The [real and imaginary parts](https://en.wikipedia.org/wiki/Complex_number); on a real, the value itself and `0`, both in its tier (exact on exact input); element-wise on a matrix, so `re(tfpoles(G, s))` reads a row of poles. Reserved since 3.9.2: `re` and `im` are no longer variable names |
+| `arg(z)` | The [argument](https://en.wikipedia.org/wiki/Argument_(complex_analysis)), in (−π, π]; `0` on a positive real, `pi` on a negative one (the named `pi` on exact input); **`arg(0)` stays as written**, with a note: the angle of zero is undefined |
+| `conj(z)` | The [complex conjugate](https://en.wikipedia.org/wiki/Complex_conjugate); a real is itself |
 | `floor(x)` / `ceil(x)` | The greatest integer not above `x` / the least not below it. **Exact on exact input** (`floor(7/2)` is `3` in exact mode; a surd is decided by integer arithmetic, `floor((10^80 - 1)^(1/2))` is `10^40 - 1`); **a value that is an integer only as a working-precision reading is that integer** (`floor((3^(1/3))^3)` is `3`, `floor(log(10^15))` is `15`: read again at twice the precision, a reading converges to the integer), while a true exact value beside one keeps its side (`floor(3 - 1/10^40)` is `2`); the same for `round` at its half-integer jumps and for `step`; **outside exact mode a `Double` beside a jump is read as it is**, as in every language (`floor(125^(1/3))` is `4.0`, the cube root being `4.999999999999999`), except a logarithm of an exact power, which is its exponent (`floor(log(1000))` is `3.0`); element-wise on a matrix; a complex or interval argument stays as written. `derive` is `0` between the jumps and `differentiable` excludes them — infinitely many, so the answer stays symbolic, like `tan`'s |
 | `round(x)` | The nearest integer, **a tie going away from zero**: `round(2.5)` is `3`, `round(-2.5)` is `-3` (Python and numpy go half to even; MATLAB and Excel agree with this) |
 | `round(x, mode)` | The integer `x` rounds to in `mode`: a tie goes `away` from zero (the default), to the `even` neighbour, `up` towards +∞ or `down` towards −∞; **`zero` truncates** towards zero (`round(-2.7, zero)` is `-2`). The words are read only in this slot and are not reserved. Exact on exact input, as `round` |
@@ -1003,6 +1006,7 @@ variable is always an explicit argument. Grammar forms first, then the library A
 | `step(g, s, t)` | Step response = `invlaplace(G/s, s, t)`. Arity-overloaded: `step(x)` is the Heaviside unit step, `step(G, s, t)` the response |
 | `impulse(g, s, t)` | Impulse response = `invlaplace(G, s, t)` |
 | `tfpoles(g, s)` / `tfzeros(g, s)` | Roots as a row, sorted; `false` for provably none. `tfzeros`, not `zeros`: `zeros(r, c)` is the zero matrix. The analysis words read `G` with the session's bound parameters but never with a binding of the frequency variable itself; where they cannot answer, the call stays as written with a note |
+| `damp(g, s)` | One row `[p, ζ, ωn]` per pole, in `tfpoles`'s order: the damping ratio `ζ = −Re(p)/abs(p)` and the natural frequency `ωn = abs(p)`; `false` for no poles. **A pole at the origin declines the call**, with a note: its ratio is `0/0` (MATLAB's `−1` there is an artefact). Continuous time only |
 | `isStable(g, s)` | Every pole strictly in the **left half-plane**; marginal stability is **not** stability: poles on the imaginary axis give `false` |
 | `isStableDiscrete(g, z)` | Every pole strictly **inside the unit circle** |
 | `routhTable(g, s)` | The Routh array of the denominator as a matrix, rows padded with zeros; `routh` itself stays a legal variable name |
@@ -1027,6 +1031,9 @@ variable is always an explicit argument. Grammar forms first, then the library A
 | `step(1/(s+1), s, t)` | `1 - exp(-t)` | |
 | `impulse(2/(s+3), s, t)` | `2*exp(-3*t)` | |
 | `tfpoles(1/(s^2 + 3*s + 2), s)` | `[[-2, -1]]` | |
+| `damp(1/((s + 1)*(s + 3)), s)` | `[[-3, 1, 3], [-1, 1, 1]]` | A real stable pole has `ζ = 1` |
+| `re(tfpoles(1/(s^2 + 2*s + 5), s))` | `[[-1, -1]]` | Element-wise on the row of poles |
+| `abs(tfpoles(1/(s^2 + 2*s + 5), s))` | `[[2.23606797749979, 2.23606797749979]]` | The natural frequencies, `√5` |
 | `isStable(1/(s^2 + 1), s)` | `false` | Marginal is not stable |
 
 Library API (`import it.grypho.scala.leonardo.control.*`; at the prompt `poles`/`zeros` are

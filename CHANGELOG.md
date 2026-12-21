@@ -28,6 +28,13 @@ the form `## <version>` or `## <version> - <date>` so the extractor finds it.
 *Gathered for the next release; set its version and date before tagging.  Its number is decided at
 release time from MiMa's report.*
 
+**The parts of a complex number, and `damp`.**  `re`, `im`, `arg` and `conj` are new functions, element-wise on a
+matrix, so `re(tfpoles(G, s))` reads a row of poles.  On a real they keep its tier: `re(-1/3)` is `-1/3` and
+`im` of it an exact `0` under `exact on`.  `arg(0)` stays as written with a note, since the angle of zero is
+undefined.  `damp(G, s)` gives each pole with its damping ratio and natural frequency, one row `[p, ζ, ωn]` per
+pole; a pole at the origin declines the call with a note.  **`re`, `im`, `arg`, `conj` and `damp` are now reserved
+words**: a saved script that used `re` or `im` as a variable must rename it.
+
 **The ARX converters hold the model order.**  The order `max(na, nk + nb − 1)` comes from the delay, which no
 data bounds:
 - A delay near the largest integer wrapped and gave a wrong transfer function; it now declines.

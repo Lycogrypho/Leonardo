@@ -772,6 +772,8 @@ formula), and a discrete [Kronecker delta](https://en.wikipedia.org/wiki/Kroneck
 > a2, b2 := arx(u, Y, 1, 1, 1)                 (Y 2 x N, two outputs: stacked blocks)
 > arx2tf(a2, b2, 1, z)                          (the 2 x m transfer matrix)
 > tfpoles(1/(s^2 + 3*s + 2), s)
+> damp(1/(s^2 + 2*s + 5), s)                    (each pole with its ζ and ωn)
+> re(tfpoles(1/(s^2 + 2*s + 5), s))              (re, im, arg, conj, abs: element-wise)
 > isStable(1/(s^2 + 3*s + 2), s)
 > isStableDiscrete(arx2tf(a, b, 1, z), z)
 > c2d(1/(s+1), s, z, 0.1, zoh)
@@ -811,6 +813,12 @@ a note when it cannot answer. The `c2d` method is a word in that slot only — `
 `foh`, `impulse`, `matched`, `forward` and `backward` — and all but `impulse` stay free as names
 (`impulse` is reserved, since `impulse(G, s, t)` is the impulse response). `tustin` may be followed by a prewarp
 frequency: `c2d(G, s, z, Ts, tustin, w)`.
+
+**`damp(G, s)`** answers one row `[p, ζ, ωn]` per pole, in `tfpoles`'s order: the damping ratio
+`ζ = −Re(p)/|p|` and the natural frequency `ωn = |p|`, so a real stable pole has `ζ = 1` and an undamped pair
+`ζ = 0`.  A pole at the origin declines the call with a note, because its ratio is `0/0`; MATLAB's `−1` there is
+an artefact of `−cos(angle(0))`.  The parts of one pole, or of the whole row, are `re`, `im`, `arg`, `conj` and
+`abs`, which map element by element: `abs(tfpoles(G, s))` is the natural frequencies.
 
 Note that `step` is **arity-overloaded**: `step(x)` is the
 [Heaviside unit step](https://en.wikipedia.org/wiki/Heaviside_step_function), while

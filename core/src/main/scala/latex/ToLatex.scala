@@ -263,6 +263,12 @@ object ToLatex:
     // Atomic for the same reason a matrix is.  Must precede the generic NamedFunction arm,
     // which would otherwise render the grammar's spelling instead of the notation.
     case Abs(e) => (s"\\left|${at(e, Grouped)}\\right|", Atomic)
+    // F_0501: the parts of a complex number in the textbook notation; the conjugate is a bar,
+    // which groups its content as the absolute value's bars do.
+    case Re(e)   => (s"\\operatorname{Re}\\left(${at(e, Grouped)}\\right)", Atomic)
+    case Im(e)   => (s"\\operatorname{Im}\\left(${at(e, Grouped)}\\right)", Atomic)
+    case Arg(e)  => (s"\\arg\\left(${at(e, Grouped)}\\right)", Atomic)
+    case Conj(e) => (s"\\overline{${at(e, Grouped)}}", Atomic)
 
     // F_0324: the floor and the ceiling are their own delimiters too; the remainder is the infix
     // `\bmod`, at product level.  `round` has no bracket notation and takes the generic arm.

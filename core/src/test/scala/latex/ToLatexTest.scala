@@ -343,6 +343,15 @@ class ToLatexTest extends AnyFlatSpec:
     assert(tex("abs(x + 1)") == "\\left|x + 1.0\\right|")
   }
 
+  it should "render the parts of a complex number in their notation (F_0501)" in
+  {
+    assert(tex("re(z)") == "\\operatorname{Re}\\left(z\\right)")
+    assert(tex("im(z)") == "\\operatorname{Im}\\left(z\\right)")
+    assert(tex("arg(z)") == "\\arg\\left(z\\right)")
+    assert(tex("conj(z)") == "\\overline{z}")
+    assert(tex("conj(x + 1)") == "\\overline{x + 1.0}")
+  }
+
   it should "render the linear-algebra functions in their notation (F_0039, F_0160-F_0162)" in
   {
     // A norm is its own delimiter like abs, its order a subscript; a whole order prints as an

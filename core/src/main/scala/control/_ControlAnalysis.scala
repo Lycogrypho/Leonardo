@@ -92,6 +92,62 @@ case class _TfZeros(g: _Expression, v: _Variable) extends _Expression:
     Option.when(eval(env) == Left(this))(rootsDecline(resolved(g, v, env), v))
 
 
+/** `damp(G, s)` -- each pole of `G` with its damping ratio and natural frequency (F_0501), MATLAB's
+ *  `damp` at the prompt.
+ *
+ *  An `n×3` matrix whose rows are `[p, ζ, ωn]`, the poles in [[_TfPoles]]'s order, with
+ *  `ζ = −Re(p)/|p|` and `ωn = |p|` computed by the `re` and `abs` nodes, so a pole keeps its tier.
+ *  No poles is `false`, `tfpoles`'s convention.  **A pole at the origin declines the whole call**:
+ *  its ratio is `0/0`, and MATLAB's `−1` there is an artefact of `−cos(angle(0))`, not a value.
+ *  Continuous time only: a discrete pole's ratio needs the sample time.
+ *
+ *  @param g the transfer function
+ *  @param v the frequency variable, excluded from `children` (the `_Series` convention) */
+case class _Damp(g: _Expression, v: _Variable) extends _Expression:
+  override def toString: String = s"damp($g, $v)"
+  override def children: List[_Expression] = List(g)
+  override def rebuild(c: List[_Expression]): _Expression = _Damp(c.head, v)
+
+  /** The poles of the resolved `G`: `Some(empty)` for provably none, `None` when unavailable. */
+  private def polesOf(env: Environment): Option[Vector[_Value]] =
+    val b = resolved(g, v, env)
+    if provablyNone(b, v, denominator = true) then Some(Vector.empty)
+    else poles(b, v).map(_.sortBy(rootOrder))
+
+  private def atOrigin(p: _Value): Boolean = _Complex.parts(p).contains((0.0, 0.0))
+
+  /** `[p, ζ, ωn]` for one pole off the origin, or `None` when a part does not evaluate. */
+  private def row(p: _Value, env: Environment): Option[Vector[_Expression]] =
+    (Re(p).eval(env), Abs(p).eval(env)) match
+      case (Right(re: _Rational), Right(wn: _Rational)) => re.negate.divide(wn).map(z => Vector(p, z, wn))
+      case (Right(re), Right(wn)) =>
+        for (x, _) <- _Complex.parts(re); (w, _) <- _Complex.parts(wn) yield
+          Vector(p, _Number(-x / w + 0.0), wn)   // + 0.0: an undamped pair's ratio is 0, never -0
+      case _ => None
+
+  override def eval(env: Environment): Either[_Expression, _Value] =
+    polesOf(env) match
+      case Some(ps) if ps.isEmpty          => Right(_Bool(false))
+      case Some(ps) if ps.exists(atOrigin) => Left(this)
+      case Some(ps) =>
+        val rows = ps.map(row(_, env))
+        if rows.forall(_.isDefined) then Left(_Matrix(ps.size, 3, rows.flatten.flatten))
+        else Left(this)
+      case None => Left(this)
+
+  /** Why this call stays unevaluated, or `None` when it answers.
+   *  @param env the evaluation environment
+   *  @return the reason */
+  def declineReason(env: Environment): Option[String] =
+    Option.when(eval(env) == Left(this)) {
+      polesOf(env) match
+        case Some(ps) if ps.exists(atOrigin) =>
+          "a pole at the origin has no damping ratio: its ratio is 0/0"
+        case Some(_) => "a pole's damping ratio could not be computed"
+        case None    => rootsDecline(resolved(g, v, env), v)
+    }
+
+
 /** `routhTable(G, s)` -- the Routh array of `G`'s denominator, [[routhTable]] at the prompt
  *  (F_0139), under the Scala name: `routh` shipped as a free variable name in 3.8 and stays one.
  *
