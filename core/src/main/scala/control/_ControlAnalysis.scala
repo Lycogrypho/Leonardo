@@ -436,3 +436,35 @@ case class _C2dModel(sys: _Expression, ts: _Expression, method: DiscretisationMe
    *  @param env the evaluation environment
    *  @return the reason */
   def declineReason(env: Environment): Option[String] = detailed(env).left.toOption
+
+/** `margin(G, s)` -- [[margin]] at the prompt (F_0491): the row `[[Gm, wpc, Pm, wgc]]`, MATLAB's order, the gain
+ *  margin as a ratio and the phase margin in degrees.  **A margin that does not exist is `inf` in both of its
+ *  cells**, with a [[note]] saying so: the row keeps its shape, and the grammar has `inf` but no NaN.  A row
+ *  holding `inf` is a symbolic `_Matrix`, since a dense matrix holds finite numbers only.
+ *  @param g the open-loop transfer function
+ *  @param v the frequency variable, excluded from `children` */
+case class _Margin(g: _Expression, v: _Variable) extends _Expression:
+  override def toString: String = s"margin($g, $v)"
+  override def children: List[_Expression] = List(g)
+  override def rebuild(c: List[_Expression]): _Expression = _Margin(c.head, v)
+
+  private def margins(env: Environment): Either[String, Margins] = marginOf(resolved(g, v, env), v)
+
+  override def eval(env: Environment): Either[_Expression, _Value] =
+    margins(env).fold(_ => Left(this), m =>
+      Left(_Matrix(1, 4, Vector(m.gain, m.phaseCrossover, m.phase, m.gainCrossover).map(d => _Number(d)))))
+
+  /** Why this call stays unevaluated, or `None` when it answers.
+   *  @param env the evaluation environment
+   *  @return the reason */
+  def declineReason(env: Environment): Option[String] = margins(env).left.toOption
+
+  /** What an answer's `inf` cells mean, or `None` when both margins are finite.
+   *  @param env the evaluation environment
+   *  @return the note */
+  def note(env: Environment): Option[String] = margins(env).toOption.flatMap { m =>
+    val parts = Seq(
+      Option.when(m.gain.isPosInfinity)("no phase crossover, so the gain margin is infinite"),
+      Option.when(m.phase.isPosInfinity)("no gain crossover, so the phase margin is infinite")).flatten
+    Option.when(parts.nonEmpty)(s"margin: ${parts.mkString("; ")}")
+  }

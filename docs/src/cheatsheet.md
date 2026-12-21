@@ -1007,6 +1007,7 @@ variable is always an explicit argument. Grammar forms first, then the library A
 | `impulse(g, s, t)` | Impulse response = `invlaplace(G, s, t)` |
 | `tfpoles(g, s)` / `tfzeros(g, s)` | Roots as a row, sorted; `false` for provably none. `tfzeros`, not `zeros`: `zeros(r, c)` is the zero matrix. The analysis words read `G` with the session's bound parameters but never with a binding of the frequency variable itself; where they cannot answer, the call stays as written with a note |
 | `damp(g, s)` | One row `[p, ζ, ωn]` per pole, in `tfpoles`'s order: the damping ratio `ζ = −Re(p)/abs(p)` and the natural frequency `ωn = abs(p)`; `false` for no poles. **A pole at the origin declines the call**, with a note: its ratio is `0/0` (MATLAB's `−1` there is an artefact). Continuous time only |
+| `margin(g, s)` | The gain and phase margins of the open loop, `[[Gm, wpc, Pm, wgc]]` (MATLAB's order): `Gm` as a ratio at the phase crossover `wpc`, `Pm` in degrees at the gain crossover `wgc`; the crossovers are polynomial roots, never a sweep. A margin that does not exist is `inf` in both its cells, with a note |
 | `dcgain(g, s)` | `G(0)`, after cancelling a common factor (`dcgain(s/(s*(s + 1)), s)` is `1`); exact on an exact plant; a pole at the origin declines with a note |
 | `bode(g, s, w)` / `nyquist(g, s, w)` | At **one** frequency: `[[magnitude, phase]]`, the phase in radians, or `[[re, im]]` of `G(iw)`. The bracket tells them from the browser's drawing commands `bode g s lo hi` |
 | `d2c(g, z, s, Ts, method)` | The continuous plant a discrete one came from; `tustin`, `forward` and `backward` only, the others need a logarithm and decline |
@@ -1056,6 +1057,7 @@ Library API (`import it.grypho.scala.leonardo.control.*`; at the prompt `poles`/
 | `rootLocus(g, s, gains)` | `Option[branches]` | Closed-loop poles per gain, matched into branches |
 | `bode(g, s, w)` | `Option[(magnitude, phase-radians)]` | One frequency |
 | `nyquist(g, s, w)` | `Option[(real, imaginary)]` | One frequency |
+| `margin(g, s)` | `Option[Margins]` | `Margins(gain, phaseCrossover, phase, gainCrossover)`: the ratio, the degrees, `+∞` where a margin does not exist |
 | `frequencyResponse(g, s, wMin, wMax, n, env)` | `Vector[(omega, dB, degrees)]` | **Geometric** grid, phase **unwrapped** past -180; `wMin > 0`: `log(0)` is not a number |
 | `nyquistSweep(g, s, wMin, wMax, n, env)` | `Vector[(real, imaginary)]` | The same grid |
 | `stateSpace(a, b, c, d)` | 1x4 `_Matrix` of matrices | The `lu`/`qr`/`eig` shape |

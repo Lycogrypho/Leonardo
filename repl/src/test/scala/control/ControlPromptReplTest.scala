@@ -56,3 +56,13 @@ class ControlPromptReplTest extends AnyFlatSpec:
     assert(s.execute("c2d(sys, 0.1, tustin)").contains("note: c2d declined:"))
     assert(!s.execute("c2d(sys, 0.1, zoh)").contains("note"))
   }
+
+  it should "answer margin with a note for an infinite margin, and say why it declined (F_0491)" in
+  {
+    val s = Session()
+    val finite = s.execute("margin(1/(s*(s + 1)*(s + 2)), s)")
+    assert(finite.startsWith("[[6.0") && !finite.contains("note"), finite)
+    val open = s.execute("margin(2/(s + 1), s)")
+    assert(open.contains("note: margin: no phase crossover, so the gain margin is infinite"), open)
+    assert(s.execute("margin(exp(-s)/(s + 1), s)").contains("note: margin declined:"))
+  }

@@ -1284,6 +1284,9 @@ final class Session:
       case (a: scalar.Arg, Left(_: scalar.Arg))       => a.declined(env).map(w => s"arg declined: $w")
       // F_0094: the rest of the analysis words say why they stay as written.
       case (n: control._DcGain, Left(_: control._DcGain))     => n.declineReason(env).map(w => s"dcgain declined: $w")
+      // F_0491: a declined margin says why, and an answer says what its inf cells mean.
+      case (n: control._Margin, Left(_: control._Margin))     => n.declineReason(env).map(w => s"margin declined: $w")
+      case (n: control._Margin, _)                            => n.note(env)
       case (n: control._Bode, Left(_: control._Bode))         => n.declineReason(env).map(w => s"bode declined: $w")
       case (n: control._Nyquist, Left(_: control._Nyquist))   => n.declineReason(env).map(w => s"nyquist declined: $w")
       case (n: control._D2c, Left(_: control._D2c))           => n.declineReason(env).map(w => s"d2c declined: $w")
@@ -3012,7 +3015,7 @@ object Session:
       |statistics           mean( variance( median( sort( quantile( regress( ttest( proptest(
       |                     chisqtest( vartest( anova( bincounts( bayes( posterior( draw(
       |control              tfpoles( tfzeros( isStable( c2d( stateSpace( dlsim( routhTable(
-      |                     damp( dcgain( bode( nyquist( d2c( acker( controllable( ctrb(
+      |                     damp( margin( dcgain( bode( nyquist( d2c( acker( controllable( ctrb(
       |                     linearize( arx( dlqr( kalmanStep(
       |optimization         stationary( convex( lagrange( kkt( minimize( qp( lsqfit( nlp( lp(
       |                     nsolve(

@@ -107,6 +107,7 @@ object Parser extends JavaTokenParsers:
     "arx", "arxRegressors", "arx2tf", "arx2ss",                                           // F_0060 ARX identification
     "tfpoles", "tfzeros", "isStable", "isStableDiscrete", "stateSpace", "c2d",           // F_0092 control analysis;
     "damp",                                                                                 // F_0501 damping ratio, ωn
+    "margin",                                                                               // F_0491 gain/phase margins
     "dcgain", "d2c", "bode", "nyquist",                                                     // F_0094; the browser's
                                                          // `bode G s lo hi` drawing has no bracket
     "controllable", "observable", "ctrb", "obsv",                                           // F_0134 structural tests
@@ -778,6 +779,7 @@ object Parser extends JavaTokenParsers:
     "damp(" ~> guardedExpr ~ ("," ~> variable) <~ ")" ^^ { case g ~ v => _Damp(g, v) }                     |   // F_0501
     // F_0094: the rest of the analysis at the prompt.
     "dcgain(" ~> guardedExpr ~ ("," ~> variable) <~ ")" ^^ { case g ~ v => _DcGain(g, v) }                 |
+    "margin(" ~> guardedExpr ~ ("," ~> variable) <~ ")" ^^ { case g ~ v => _Margin(g, v) }                 |   // F_0491
     "bode(" ~> guardedExpr ~ ("," ~> variable) ~ ("," ~> guardedExpr) <~ ")" ^^ { case g ~ v ~ w => _Bode(g, v, w) } |
     "nyquist(" ~> guardedExpr ~ ("," ~> variable) ~ ("," ~> guardedExpr) <~ ")" ^^ {
       case g ~ v ~ w => _Nyquist(g, v, w) }                                                               |

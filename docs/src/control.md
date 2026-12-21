@@ -827,6 +827,19 @@ w)` answer one frequency, as the Scala functions do: `[[magnitude, phase]]` with
 `tustin`, `forward` and `backward`.  `c2d(sys, Ts, zoh)` discretises a model row exactly, so
 `dlsim(c2d(stateSpace(A, B, C, D), 0.1, zoh), u, x0)` simulates a continuous model.
 
+**`margin(G, s)`** answers the gain and phase margins of the open loop `G` as the row `[[Gm, wpc, Pm, wgc]]`,
+MATLAB's order: the gain margin as a ratio, not in dB, at the phase-crossover frequency `wpc`, and the phase
+margin in degrees at the gain-crossover frequency `wgc`.  The crossovers are the positive real roots of two
+polynomials in `w`, `Im(N(iw)·conj D(iw)) = 0` and `|N(iw)|² = |D(iw)|²`, so no crossover between two grid
+points is missed.  With several crossovers, the margin closest to instability is reported.  A margin that does not
+exist, because the phase never reaches −180° or `|G|` never reaches 1, is `inf` in both its cells, with a note.
+In Scala it is `margin(g, s): Option[Margins]`.
+
+```
+> margin(1/(s*(s + 1)*(s + 2)), s)      (Gm = 6 at √2 rad/s, Pm ≈ 53.4° at 0.446 rad/s)
+> margin(2/(s + 1), s)                  ([[inf, inf, 120, 1.732]]: the phase never reaches -180°)
+```
+
 Note that `step` is **arity-overloaded**: `step(x)` is the
 [Heaviside unit step](https://en.wikipedia.org/wiki/Heaviside_step_function), while
 `step(G, s, t)` is the [step response](https://en.wikipedia.org/wiki/Step_response) of a

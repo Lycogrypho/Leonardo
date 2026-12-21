@@ -35,6 +35,11 @@ undefined.  `damp(G, s)` gives each pole with its damping ratio and natural freq
 pole; a pole at the origin declines the call with a note.  **`re`, `im`, `arg`, `conj` and `damp` are now reserved
 words**: a saved script that used `re` or `im` as a variable must rename it.
 
+**Gain and phase margins.**  `margin(G, s)` gives `[[Gm, wpc, Pm, wgc]]`, MATLAB's order: the gain margin as a
+ratio, the phase margin in degrees, and their crossover frequencies.  The crossovers are found as polynomial roots,
+so none is missed between grid points.  A margin that does not exist is `inf` in both its cells, with a note.  In
+Scala it is `control.margin(g, s): Option[Margins]`.  **`margin` is now a reserved word.**
+
 **The rest of the control analysis at the prompt.**  `dcgain(G, s)`, `bode(G, s, w)` and `nyquist(G, s, w)` at one
 frequency, and `d2c(G, z, s, Ts, method)`, each over the Scala function of the same name.  `c2d(sys, Ts, zoh)`
 discretises a state-space model row, the shape `dlsim` reads.  Each says why when it declines.  **`dcgain`, `d2c`,
