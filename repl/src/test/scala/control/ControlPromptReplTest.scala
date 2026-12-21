@@ -42,3 +42,17 @@ class ControlPromptReplTest extends AnyFlatSpec:
     assert(origin.contains("note: damp declined:") && origin.contains("origin"), origin)
     assert(s.execute("arg(0)").contains("note: arg declined:"))
   }
+
+  it should "answer dcgain, bode and a model row's c2d, and say why each declined (F_0094)" in
+  {
+    val s = Session()
+    s.execute("G := 5/(s + 2)")
+    assert(s.execute("dcgain(G, s)") == "2.5")
+    assert(s.execute("dcgain(1/(s*(s + 1)), s)").contains("note: dcgain declined:"))
+    assert(s.execute("bode(1/s, s, 0)").contains("note: bode declined:"))
+    assert(s.execute("nyquist(1/s, s, 0)").contains("note: nyquist declined:"))
+    assert(s.execute("d2c(1/(z - 0.5), z, s, 0.1, zoh)").contains("note: d2c declined:"))
+    s.execute("sys := stateSpace([[0, 1], [0, 0]], [[0], [1]], [[1, 0]], [[0]])")
+    assert(s.execute("c2d(sys, 0.1, tustin)").contains("note: c2d declined:"))
+    assert(!s.execute("c2d(sys, 0.1, zoh)").contains("note"))
+  }

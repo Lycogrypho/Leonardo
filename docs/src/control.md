@@ -820,6 +820,13 @@ frequency: `c2d(G, s, z, Ts, tustin, w)`.
 an artefact of `−cos(angle(0))`.  The parts of one pole, or of the whole row, are `re`, `im`, `arg`, `conj` and
 `abs`, which map element by element: `abs(tfpoles(G, s))` is the natural frequencies.
 
+The rest of the library's analysis has prompt forms too.  `dcgain(G, s)` reads `G(0)` after cancelling a common
+factor, so `dcgain(s/(s*(s + 1)), s)` is `1`; a pole at the origin declines.  `bode(G, s, w)` and `nyquist(G, s,
+w)` answer one frequency, as the Scala functions do: `[[magnitude, phase]]` with the phase in radians, and
+`[[re, im]]`.  The bracket tells them from the browser's drawing commands.  `d2c(G, z, s, Ts, method)` inverts
+`tustin`, `forward` and `backward`.  `c2d(sys, Ts, zoh)` discretises a model row exactly, so
+`dlsim(c2d(stateSpace(A, B, C, D), 0.1, zoh), u, x0)` simulates a continuous model.
+
 Note that `step` is **arity-overloaded**: `step(x)` is the
 [Heaviside unit step](https://en.wikipedia.org/wiki/Heaviside_step_function), while
 `step(G, s, t)` is the [step response](https://en.wikipedia.org/wiki/Step_response) of a

@@ -271,3 +271,168 @@ case class _C2d(g: _Expression, s: _Variable, z: _Variable, ts: _Expression, met
           case (MatchedPoleZero, _) =>
             "matched pole-zero needs a proper plant with numeric poles and zeros, and a gain that can be matched at low frequency"
           case _ => s"the ${DiscretisationMethod.keyword(method)} substitution did not fold to a rational function of " + z.variable)
+
+
+/** A real number an operand of the F_0094 nodes evaluates to, when it is one: a number, or a closed
+ *  expression holding a named constant (`pi` under `exact on`), read as `realReading` reads it. */
+private def finiteReal(e: _Expression, env: Environment): Option[Double] =
+  realReading(e.eval(env)).filter(_.isFinite)
+
+/** Why a transfer function is not one F_0094 can read. */
+private def notRational(v: _Variable): String =
+  s"the argument is not a rational function of ${v.variable} with numeric coefficients"
+
+
+/** `dcgain(G, s)` -- [[dcgain]] at the prompt (F_0094): `G(0)`, read from the fraction **after**
+ *  [[coeffsOf]] cancels a common factor, so `s/(s*(s + 1))` is `1` rather than `0/0`.  An exact plant
+ *  answers exactly, from the lowest-terms fraction [[exactTf]] builds.  A pole at the origin declines:
+ *  the gain is infinite, and an infinity is not an answer the library fabricates.
+ *  @param g the transfer function
+ *  @param v the frequency variable, excluded from `children` */
+case class _DcGain(g: _Expression, v: _Variable) extends _Expression:
+  override def toString: String = s"dcgain($g, $v)"
+  override def children: List[_Expression] = List(g)
+  override def rebuild(c: List[_Expression]): _Expression = _DcGain(c.head, v)
+
+  private val infinite = s"G has a pole at ${v.variable} = 0, so the DC gain is infinite"
+
+  /** The gain, or why there is none.
+   *  @param env the evaluation environment
+   *  @return `G(0)` or the reason */
+  def detailed(env: Environment): Either[String, _Value] =
+    val b = resolved(g, v, env)
+    exactTf(b, v).flatMap(qRationalCoeffs(_, v)) match
+      case Some((n, d)) =>
+        val (n0, d0) = (n.headOption.getOrElse(Q.zero), d.headOption.getOrElse(Q.zero))
+        if d0.isZero then Left(infinite)
+        else exactQ(n0 / d0).eval(env).left.map(_ => notRational(v))
+      case None => coeffsOf(b, v) match
+        case None => Left(notRational(v))
+        case Some((n, d)) =>
+          val (n0, d0) = (n.headOption.getOrElse(0.0), d.headOption.getOrElse(0.0))
+          if d0 == 0.0 && n0 != 0.0 then Left(infinite)
+          else if d0 == 0.0 then Left(s"G is 0/0 at ${v.variable} = 0: a common factor could not be cancelled")
+          else Option.when((n0 / d0).isFinite)(_Number(n0 / d0)).toRight(infinite)
+
+  override def eval(env: Environment): Either[_Expression, _Value] = detailed(env).left.map(_ => this)
+
+  /** Why this call stays unevaluated, or `None` when it answers.
+   *  @param env the evaluation environment
+   *  @return the reason */
+  def declineReason(env: Environment): Option[String] = detailed(env).left.toOption
+
+
+/** The frequency response of `G` at one frequency, for [[_Bode]] and [[_Nyquist]] (F_0094). */
+private def responseOf(g: _Expression, v: _Variable, w: _Expression, env: Environment): Either[String, (Double, Double)] =
+  finiteReal(w, env).toRight("the frequency must be a finite real number").flatMap { f =>
+    responseAt(resolved(g, v, env), v, f, env).toRight(
+      s"G(i*w) is not a finite number at w = $w: a pole on the imaginary axis there, or a coefficient that is not a number")
+  }
+
+/** `bode(G, s, w)` -- [[bode]] at the prompt (F_0094): the row `[[magnitude, phase]]` at the one
+ *  frequency `w`, the phase in radians as the library gives it.  The drawing command `bode G s lo hi`
+ *  is the browser's, told apart by the bracket.
+ *  @param g the transfer function
+ *  @param v the frequency variable, excluded from `children`
+ *  @param w the angular frequency */
+case class _Bode(g: _Expression, v: _Variable, w: _Expression) extends _Expression:
+  override def toString: String = s"bode($g, $v, $w)"
+  override def children: List[_Expression] = List(g, w)
+  override def rebuild(c: List[_Expression]): _Expression = _Bode(c.head, v, c(1))
+  override def eval(env: Environment): Either[_Expression, _Value] =
+    responseOf(g, v, w, env).fold(_ => Left(this), (m, p) => Right(_MatrixValue(1, 2, Array(m, p))))
+
+  /** Why this call stays unevaluated, or `None` when it answers.
+   *  @param env the evaluation environment
+   *  @return the reason */
+  def declineReason(env: Environment): Option[String] = responseOf(g, v, w, env).left.toOption
+
+
+/** `nyquist(G, s, w)` -- [[nyquist]] at the prompt (F_0094): the row `[[re, im]]` of `G(i*w)`, the
+ *  library's pair, so `bode` and `nyquist` at one frequency are one computation shown two ways.
+ *  @param g the transfer function
+ *  @param v the frequency variable, excluded from `children`
+ *  @param w the angular frequency */
+case class _Nyquist(g: _Expression, v: _Variable, w: _Expression) extends _Expression:
+  override def toString: String = s"nyquist($g, $v, $w)"
+  override def children: List[_Expression] = List(g, w)
+  override def rebuild(c: List[_Expression]): _Expression = _Nyquist(c.head, v, c(1))
+  override def eval(env: Environment): Either[_Expression, _Value] =
+    responseOf(g, v, w, env).fold(_ => Left(this),
+      (m, p) => Right(_MatrixValue(1, 2, Array(m * math.cos(p), m * math.sin(p)))))
+
+  /** Why this call stays unevaluated, or `None` when it answers.
+   *  @param env the evaluation environment
+   *  @return the reason */
+  def declineReason(env: Environment): Option[String] = responseOf(g, v, w, env).left.toOption
+
+
+/** `d2c(G, z, s, Ts, method)` -- [[d2c]] at the prompt (F_0094): the continuous plant a discrete one
+ *  was made from.  Only the substitutions invert in closed form (`tustin`, `forward`, `backward`); the
+ *  response equivalences and matched pole-zero would need a logarithm, and decline.
+ *  @param g      the discrete transfer function
+ *  @param z      the discrete variable, excluded from `children`
+ *  @param s      the continuous variable of the result
+ *  @param ts     the sample period
+ *  @param method the method `G` was discretised with */
+case class _D2c(g: _Expression, z: _Variable, s: _Variable, ts: _Expression, method: DiscretisationMethod)
+    extends _Expression:
+  override def toString: String = s"d2c($g, $z, $s, $ts, ${DiscretisationMethod.keyword(method)})"
+  override def children: List[_Expression] = List(g, ts)
+  override def rebuild(c: List[_Expression]): _Expression = _D2c(c.head, z, s, c(1), method)
+
+  private def period(env: Environment): Option[Double] = finiteReal(ts, env).filter(_ > 0)
+
+  private def converted(env: Environment): Option[_Expression] =
+    period(env).flatMap(t => d2c(resolved(g, z, env), z, s, t, method))
+
+  override def eval(env: Environment): Either[_Expression, _Value] =
+    converted(env) match
+      case Some(v: _Value) => Right(v)
+      case Some(e)         => Left(e)
+      case None            => Left(this)
+
+  /** Why this call stays unevaluated, or `None` when it answers.
+   *  @param env the evaluation environment
+   *  @return the reason */
+  def declineReason(env: Environment): Option[String] =
+    if period(env).isEmpty then Some("the sample period must be a positive number")
+    else if !substitutes(method) then
+      Some(s"${DiscretisationMethod.keyword(method)} has no closed-form inverse: only tustin, forward and backward invert, the others need a logarithm")
+    else Option.when(converted(env).isEmpty)(s"the substitution did not fold to a rational function of ${s.variable}")
+
+
+/** `c2d(sys, Ts, zoh)` -- [[c2dExact]] at the prompt (F_0094): a model row `[[A, B, C, D]]`
+ *  discretised by zero-order hold into `[[Ad, Bd, C, D]]`, the row [[_Dlsim]] reads, so
+ *  `dlsim(c2d(stateSpace(A, B, C, D), 0.1, zoh), u, x0)` composes.  Three arguments against the
+ *  transfer-function form's five, so the parser tells them apart by arity.  Any method parses, so a
+ *  wrong one gets a note rather than a parse error; only `zoh` answers, as the owner decided.
+ *  @param sys    the model row
+ *  @param ts     the sample period
+ *  @param method the method, which must be `zoh` */
+case class _C2dModel(sys: _Expression, ts: _Expression, method: DiscretisationMethod) extends _Expression:
+  override def toString: String = s"c2d($sys, $ts, ${DiscretisationMethod.keyword(method)})"
+  override def children: List[_Expression] = List(sys, ts)
+  override def rebuild(c: List[_Expression]): _Expression = _C2dModel(c.head, c(1), method)
+
+  /** The discrete row, or why there is none.
+   *  @param env the evaluation environment
+   *  @return `[[Ad, Bd, C, D]]` or the reason */
+  def detailed(env: Environment): Either[String, _Expression] =
+    val word = DiscretisationMethod.keyword(method)
+    for
+      cells <- modelRow(sys, env).toRight("the model must be the [[A, B, C, D]] row stateSpace builds")
+      t     <- finiteReal(ts, env).filter(_ > 0).toRight("the sample period must be a positive number")
+      _     <- Either.cond(method == Zoh, (),
+                 s"a model row is discretised by zoh only; $word applies to a transfer function, c2d(G, s, z, Ts, $word)")
+      a     <- matrixOperand(cells(0), None).filter(m => m.rows == m.cols).toRight("A must be a square numeric matrix")
+      b     <- matrixOperand(cells(1), None).filter(_.rows == a.rows).toRight("B must be a numeric matrix with as many rows as A")
+      dis   <- c2dExact(a, b, t).toRight("the matrix exponential of [[A, B], [0, 0]]*Ts did not stay finite")
+    yield _Matrix(1, 4, Vector(dis._1, dis._2, cells(2).toExpression, cells(3).toExpression))
+
+  override def eval(env: Environment): Either[_Expression, _Value] = Left(detailed(env).getOrElse(this))
+
+  /** Why this call stays unevaluated, or `None` when it answers.
+   *  @param env the evaluation environment
+   *  @return the reason */
+  def declineReason(env: Environment): Option[String] = detailed(env).left.toOption

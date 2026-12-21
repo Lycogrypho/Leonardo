@@ -41,7 +41,7 @@ class HelpTextTest extends AnyFlatSpec:
     for word <- Seq("dot(", "cross(", "trace(", "norm(", "size(", "svd(", "chol(", "median(", "anova(",
                     "ttest(", "tfpoles(", "routhTable(", "acker(", "dlsim(", "minimize(", "qp(",
                     "lsqfit(", "nlp(", "lp(", "nsolve(", "rationalize(", "dft(", "cnf(", "decimal(", "digits(", "dyadic(",
-                    "re(", "im(", "arg(", "conj(", "damp(") do
+                    "re(", "im(", "arg(", "conj(", "damp(", "dcgain(", "bode(", "nyquist(", "d2c(") do
       assert(Session.help.contains(word), word)
     assert(Session.help.contains("cheat sheet"))
   }

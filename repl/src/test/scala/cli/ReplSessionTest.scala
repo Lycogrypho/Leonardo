@@ -1397,7 +1397,7 @@ class ReplSessionTest extends AnyFlatSpec:
   {
     // sweepArgs is shared, so the cap reaches the sweeps too -- and they are browser-only, so
     // they are reached through their data entry points rather than through `execute`, where
-    // `bode` is just a free variable.
+    // `bode(G, s, w)` is the one-frequency function (F_0094).
     val s = session
     assert(s.bodePoints("1/s s 0.1 10 2000000000").left.exists(_.startsWith("bode:")))
     assert(s.nyquistPoints("1/s s 0.1 10 2000000000").left.exists(_.startsWith("nyquist:")))

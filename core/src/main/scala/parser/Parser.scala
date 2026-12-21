@@ -107,6 +107,8 @@ object Parser extends JavaTokenParsers:
     "arx", "arxRegressors", "arx2tf", "arx2ss",                                           // F_0060 ARX identification
     "tfpoles", "tfzeros", "isStable", "isStableDiscrete", "stateSpace", "c2d",           // F_0092 control analysis;
     "damp",                                                                                 // F_0501 damping ratio, ωn
+    "dcgain", "d2c", "bode", "nyquist",                                                     // F_0094; the browser's
+                                                         // `bode G s lo hi` drawing has no bracket
     "controllable", "observable", "ctrb", "obsv",                                           // F_0134 structural tests
     "acker",                                                                                // F_0138; NOT "place"
                                                          // `zoh`/`tustin` are slot words, NOT reserved
@@ -774,6 +776,13 @@ object Parser extends JavaTokenParsers:
     "tfpoles(" ~> guardedExpr ~ ("," ~> variable) <~ ")" ^^ { case g ~ v => _TfPoles(g, v) }               |
     "tfzeros(" ~> guardedExpr ~ ("," ~> variable) <~ ")" ^^ { case g ~ v => _TfZeros(g, v) }               |
     "damp(" ~> guardedExpr ~ ("," ~> variable) <~ ")" ^^ { case g ~ v => _Damp(g, v) }                     |   // F_0501
+    // F_0094: the rest of the analysis at the prompt.
+    "dcgain(" ~> guardedExpr ~ ("," ~> variable) <~ ")" ^^ { case g ~ v => _DcGain(g, v) }                 |
+    "bode(" ~> guardedExpr ~ ("," ~> variable) ~ ("," ~> guardedExpr) <~ ")" ^^ { case g ~ v ~ w => _Bode(g, v, w) } |
+    "nyquist(" ~> guardedExpr ~ ("," ~> variable) ~ ("," ~> guardedExpr) <~ ")" ^^ {
+      case g ~ v ~ w => _Nyquist(g, v, w) }                                                               |
+    "d2c(" ~> guardedExpr ~ ("," ~> variable) ~ ("," ~> variable) ~ ("," ~> guardedExpr) ~ ("," ~> c2dMethod) <~ ")" ^^ {
+      case g ~ zv ~ sv ~ ts ~ m => _D2c(g, zv, sv, ts, m) }                                               |
     "routhTable(" ~> guardedExpr ~ ("," ~> variable) <~ ")" ^^ { case g ~ v => _Routh(g, v) }              |
     "isStable(" ~> guardedExpr ~ ("," ~> variable) <~ ")" ^^ { case g ~ v => _IsStable(g, v) }             |
     "isStableDiscrete(" ~> guardedExpr ~ ("," ~> variable) <~ ")" ^^ {
@@ -792,6 +801,10 @@ object Parser extends JavaTokenParsers:
       ("," ~> c2dMethod) ~ opt("," ~> guardedExpr) <~ ")" ^? {
       // F_0009: a prewarp frequency follows tustin only.
       case g ~ sv ~ zv ~ ts ~ m ~ w if w.isEmpty || m == Tustin => _C2d(g, sv, zv, ts, m, w) }                                               |
+    // F_0094: c2d of a model row, told from the transfer-function form by its three arguments and
+    // tried after it, so `c2d(sys, T, zoh)` falls through once the five-argument form fails.
+    "c2d(" ~> guardedExpr ~ ("," ~> guardedExpr) ~ ("," ~> c2dMethod) <~ ")" ^^ {
+      case sy ~ ts ~ m => _C2dModel(sy, ts, m) }                                                          |
     // F_0064: dlsim(sys, u, x0[, states]); `states` is a slot word (the svd(A, full) precedent).
     "dlsim(" ~> guardedExpr ~ ("," ~> guardedExpr) ~ ("," ~> guardedExpr) ~ opt("," ~> "states") <~ ")" ^^ {
       case sy ~ u ~ x0 ~ st => _Dlsim(sy, u, x0, st.isDefined) }                                          |

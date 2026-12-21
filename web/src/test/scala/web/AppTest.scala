@@ -242,6 +242,15 @@ class AppTest extends AnyFlatSpec with BeforeAndAfterAll:
     assert(drawn.layout.yaxis.scaleanchor.asInstanceOf[String] == "x")
   }
 
+  "bode and nyquist with a bracket" should "reach the session as the one-frequency functions (F_0094)" in
+  {
+    // The drawing commands match only the bracket-less form, so the reserved functions are not shadowed.
+    for line <- Seq("bode(1/(s + 1), s, 0)", "nyquist(1/(s + 1), s, 0)") do
+      typeLine(line)
+      val out = lastOutput()
+      assert(!out.contains("plotted") && !out.startsWith("usage") && out.contains("[[1.0, 0.0]]"), s"$line -> $out")
+  }
+
   "latex on" should "typeset a result BESIDE its text, not instead of it" in
   {
     typeLine("latex on")

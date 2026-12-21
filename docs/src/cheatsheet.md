@@ -1007,6 +1007,10 @@ variable is always an explicit argument. Grammar forms first, then the library A
 | `impulse(g, s, t)` | Impulse response = `invlaplace(G, s, t)` |
 | `tfpoles(g, s)` / `tfzeros(g, s)` | Roots as a row, sorted; `false` for provably none. `tfzeros`, not `zeros`: `zeros(r, c)` is the zero matrix. The analysis words read `G` with the session's bound parameters but never with a binding of the frequency variable itself; where they cannot answer, the call stays as written with a note |
 | `damp(g, s)` | One row `[p, ζ, ωn]` per pole, in `tfpoles`'s order: the damping ratio `ζ = −Re(p)/abs(p)` and the natural frequency `ωn = abs(p)`; `false` for no poles. **A pole at the origin declines the call**, with a note: its ratio is `0/0` (MATLAB's `−1` there is an artefact). Continuous time only |
+| `dcgain(g, s)` | `G(0)`, after cancelling a common factor (`dcgain(s/(s*(s + 1)), s)` is `1`); exact on an exact plant; a pole at the origin declines with a note |
+| `bode(g, s, w)` / `nyquist(g, s, w)` | At **one** frequency: `[[magnitude, phase]]`, the phase in radians, or `[[re, im]]` of `G(iw)`. The bracket tells them from the browser's drawing commands `bode g s lo hi` |
+| `d2c(g, z, s, Ts, method)` | The continuous plant a discrete one came from; `tustin`, `forward` and `backward` only, the others need a logarithm and decline |
+| `c2d(sys, Ts, zoh)` | A model row `[[A, B, C, D]]` discretised exactly by zero-order hold into `[[Ad, Bd, C, D]]`, which `dlsim` reads; `zoh` only |
 | `isStable(g, s)` | Every pole strictly in the **left half-plane**; marginal stability is **not** stability: poles on the imaginary axis give `false` |
 | `isStableDiscrete(g, z)` | Every pole strictly **inside the unit circle** |
 | `routhTable(g, s)` | The Routh array of the denominator as a matrix, rows padded with zeros; `routh` itself stays a legal variable name |
@@ -1034,6 +1038,8 @@ variable is always an explicit argument. Grammar forms first, then the library A
 | `damp(1/((s + 1)*(s + 3)), s)` | `[[-3, 1, 3], [-1, 1, 1]]` | A real stable pole has `ζ = 1` |
 | `re(tfpoles(1/(s^2 + 2*s + 5), s))` | `[[-1, -1]]` | Element-wise on the row of poles |
 | `abs(tfpoles(1/(s^2 + 2*s + 5), s))` | `[[2.23606797749979, 2.23606797749979]]` | The natural frequencies, `√5` |
+| `dcgain(5/(s + 2), s)` | `2.5` | |
+| `nyquist(1/(s + 1), s, 1)` | `[[0.5, -0.5]]` | `G(i)` |
 | `isStable(1/(s^2 + 1), s)` | `false` | Marginal is not stable |
 
 Library API (`import it.grypho.scala.leonardo.control.*`; at the prompt `poles`/`zeros` are

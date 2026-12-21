@@ -35,6 +35,12 @@ undefined.  `damp(G, s)` gives each pole with its damping ratio and natural freq
 pole; a pole at the origin declines the call with a note.  **`re`, `im`, `arg`, `conj` and `damp` are now reserved
 words**: a saved script that used `re` or `im` as a variable must rename it.
 
+**The rest of the control analysis at the prompt.**  `dcgain(G, s)`, `bode(G, s, w)` and `nyquist(G, s, w)` at one
+frequency, and `d2c(G, z, s, Ts, method)`, each over the Scala function of the same name.  `c2d(sys, Ts, zoh)`
+discretises a state-space model row, the shape `dlsim` reads.  Each says why when it declines.  **`dcgain`, `d2c`,
+`bode` and `nyquist` are now reserved**; the browser's drawing commands `bode G s lo hi` and `nyquist G s lo hi`
+are unchanged.
+
 **The ARX converters hold the model order.**  The order `max(na, nk + nb − 1)` comes from the delay, which no
 data bounds:
 - A delay near the largest integer wrapped and gave a wrong transfer function; it now declines.
