@@ -216,6 +216,8 @@ object Parser extends JavaTokenParsers:
                                                          // need no entry, the variable regex being ASCII
     "simplify", "expand", "eval", "env", "vars", "precision",
     "unset", "samples", "colors", "pretty", "latex", "names", "exact", "truth3", "logic", "help", "quit", "exit", // REPL commands
+    "time",                                              // F_0482, reserved with its command: `time x`
+                                                         // would otherwise read as timing `x`
     // `consolidate` is a REPL word like the rest of this line -- recognised by Session's
     // `consolidation` regex on an assignment's right-hand side rather than by a grammar
     // production, which is why it was missed here until F_0030's call-syntax check reported

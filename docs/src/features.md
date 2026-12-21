@@ -408,7 +408,8 @@ Discretisation `c2d`/`d2c` always names its method ([`Zoh`](https://en.wikipedia
   shown in full. The other way, `decimal(x, n)`
   writes `x` to `n` decimals as a value for reading, its irrationals read afresh past the working
   precision (`decimal(exp(1), 50)` is fifty correct decimals), and `digits(x)` is the size of an
-  exact answer, the digits of its longer term: a deterministic measure of what it costs.
+  exact answer, the digits of its longer term: a deterministic measure of what it costs. At the
+  prompt, `time <line>` notes a line's elapsed wall-clock time instead, which varies between runs.
 
 - **Interval arithmetic**: `[lo, hi]` is a value whose endpoints are
   [rigorous bounds](https://en.wikipedia.org/wiki/Interval_arithmetic). `+ − × ÷`, powers and

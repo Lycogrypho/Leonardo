@@ -716,6 +716,7 @@ Use `help <command>` for any REPL keyword, or bare `help` for the full listing.
 | `samples e v lo hi [n]` | Sample function over range |
 | `truth <expr>` | Boolean truth table over the free variables |
 | `truth3 <expr>` | Three-valued (Kleene) truth table |
+| `time <line>` | Run the line and note its elapsed wall-clock time, which varies between runs |
 | `logic symmetric on\|off` | Spell truth values as `-1 / 0 / 1` |
 | `logic minmax\|product\|lukasiewicz` | Select the fuzzy t-norm family |
 | `precision <n>` | Set decimal digits (0 to 15) |

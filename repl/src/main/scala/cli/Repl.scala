@@ -292,6 +292,24 @@ final class Session:
   private def introduce(names: Iterable[String]): Unit =
     if announceNames && !replaying then introduced ++= names.filter(isNewName)
 
+  /** `time <line>`: runs `line` and appends its elapsed wall-clock time as a note (F_0482).
+   *
+   *  The answer is the one `line` gives alone: the figure is a **note**, never part of `eval`, so it clears the
+   *  LaTeX channel as every note does and leaves [[lastResult]] alone.  It differs between runs and between the
+   *  JVM and Node, so a page built at release must not print it.
+   *
+   *  @param line the line to run, trimmed
+   *  @return its output, then the note
+   */
+  private def timed(line: String): String =
+    val start   = System.nanoTime()
+    val out     = dispatch(line)
+    val elapsed = (System.nanoTime() - start) / 1000000L
+    latexOut = None
+    val figure = if elapsed < 1 then "under 1 ms" else s"$elapsed ms"
+    val note   = s"  note: computed in $figure (wall-clock time, varies between runs)"
+    if out.isEmpty then note else s"$out\n$note"
+
   /** `names on | off` - whether a newly-seen free variable is announced. */
   private def setNames(text: String): String =
     toggleArgument("names", text).fold(identity, on => { announceNames = on; s"names = ${onOff(on)}" })
@@ -343,6 +361,8 @@ final class Session:
       refusal.fold(withLatex(r)(plain(r))) { why => resultOut = Some(r); s"${plain(r)}\n  note: $why" }
     }
     case s"eval $rest"          => withParsed(rest)(evaluate)
+    case "time"                 => "usage: time <line>  -- runs the line and notes its elapsed time"
+    case s"time $rest"          => timed(rest.trim)
     case s"samples $rest"       => doSamples(rest)
     case "truth"                => "usage: truth <expr>"
     case "truth3"               => "usage: truth3 <expr>"
@@ -2422,7 +2442,7 @@ object Session:
    *  in `Parser.ReservedWords`, so no binding can take one. */
   val CommandWords: Set[String] = Set(
     "simplify", "expand", "eval", "env", "vars", "precision", "unset", "samples", "colors",
-    "pretty", "latex", "names", "exact", "truth", "truth3", "logic", "help", "quit", "exit")
+    "pretty", "latex", "names", "exact", "truth", "truth3", "logic", "help", "quit", "exit", "time")
 
   /** A display-only stand-in whose printed form is the text it carries (issue F_0035).
    *
@@ -2761,6 +2781,13 @@ object Session:
          |negation and the classical laws that fail there (a and not a) do not fold.
          |  truth3 a and not a          -> unknown at a = unknown, false otherwise
          |  truth3 a implies b""".stripMargin,
+    "time" ->
+      """|Run a line and note how long it took, in milliseconds of wall-clock time.
+         |The answer is the one the line gives alone; the time is a note after it.
+         |  time integral(sin(x)^2, x, 0, pi)
+         |  time y := fact(20)               assignments and commands are timed too
+         |The figure varies from run to run, and the browser is slower than the JVM.
+         |To see what an exact answer costs in size rather than time, use digits(x).""".stripMargin,
     "unknown" ->
       """|The third Kleene truth value: neither true nor false.
          |A first-class value like true/false -- bindable, printable, saved by :save.
@@ -2993,6 +3020,7 @@ object Session:
       |                     not; literals true/false/unknown (three-valued Kleene)
       |truth <expr>         print the truth table over the expression's free variables
       |truth3 <expr>        three-valued table: false / unknown / true per variable
+      |time <line>          run the line and note its elapsed time; see "help time"
       |fact(n), Gamma(z)    factorial and gamma family; see "help fact"
       |Γ(z), β(x,y)   Greek aliases; ALT-\ g / ALT-\ b; see "help greek"
       |taylor(e,v,pt,n)     Taylor/Maclaurin expansion; see "help taylor"

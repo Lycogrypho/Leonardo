@@ -43,6 +43,7 @@ so above it.
 | `samples <expr> <v> <lo> <hi> [n]` | Sample function on a uniform grid (default 200 pts, max 100 000); a point with no finite value is dropped and a note says how many survived; an expression defined only at whole `v` (a `sum` bound) is refused, naming the integer grid to use |
 | `truth <expr>` | [Truth table](https://en.wikipedia.org/wiki/Truth_table) over the expression's free variables, each enumerated as a boolean (max 16); the header is the formula as typed, and a `?` that comes from a relation is explained in a note |
 | `truth3 <expr>` | [Three-valued](https://en.wikipedia.org/wiki/Three-valued_logic) (Kleene) truth table: false / unknown / true (max 10 variables) |
+| `time <line>` | Run the line (an expression, an assignment or a command) and add its elapsed wall-clock time as a note; the answer is the one the line gives alone. The figure varies between runs, and the browser is slower than the JVM; `digits(x)` measures an exact answer's size instead |
 | `logic symmetric on\|off` | Spell truth values as -1 / 0 / 1 (default: off) |
 | `logic minmax\|product\|lukasiewicz` | Fuzzy [t-norm](https://en.wikipedia.org/wiki/T-norm) family (default: minmax) |
 | `unset <name>` | Remove a binding or definition |
