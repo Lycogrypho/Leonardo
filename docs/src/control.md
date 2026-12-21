@@ -788,7 +788,19 @@ formula), and a discrete [Kronecker delta](https://en.wikipedia.org/wiki/Kroneck
 ```
 
 `routhTable` keeps its Scala name at the prompt: `routh` shipped as a free variable name and
-stays one.  `controllable`/`observable` also take the model row, `controllable(sys)`, and
+stays one.  At the prompt it builds the textbook array.  A row of zeros becomes the derivative of the auxiliary
+polynomial from the row above; that polynomial's roots are roots of the denominator too, symmetric about the
+origin.  A row that begins with zero is carried on with `eps`, a small positive number, and its first column is
+read as `eps -> 0+`.  The name is `eps1` when `G` already uses `eps`.  A plant with one free parameter gives the
+array in that parameter, for reading the range of a gain off its first column:
+
+```
+> routhTable(1/(s^3 + K*s^2 + 2*s + 1), s)      (first column 1, K, (2K - 1)/K, 1: stable for K > 1/2)
+> routhTable(1/(s^3 + s^2 + 2*s + 2), s)        (row s^1 is all zeros: the roots ±i√2 come from s^2 + 2)
+```
+
+Each special row is named in a note.  A plant with two free names declines the table, also with a note.  The
+Scala function `routhTable(g, s)` is unchanged and still stops at the first zero in the first column.  `controllable`/`observable` also take the model row, `controllable(sys)`, and
 `acker` answers the gain of `u = −K·x` only after checking that `A − B·K` really has the
 requested eigenvalues — Ackermann's formula is badly conditioned as the order grows.
 

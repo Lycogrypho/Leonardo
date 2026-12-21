@@ -152,10 +152,12 @@ case class _Damp(g: _Expression, v: _Variable) extends _Expression:
  *  (F_0139), under the Scala name: `routh` shipped as a free variable name in 3.8 and stays one.
  *
  *  A matrix whose rows are the array's, from the highest power down, each padded with zeros to
- *  the width of the first: the zeros are the entries a hand-built table leaves blank.  The
- *  degenerate cases are shown, not repaired, as [[routhTable]] keeps them -- an exhausted row is
- *  the last row, since a zero row is itself the diagnostic.  [[isStable]] still decides from
- *  the poles, for the reason its note gives; this node is for reading the table.
+ *  the width of the first: the zeros are the entries a hand-built table leaves blank.  A regular
+ *  table is [[routhTable]]'s.  The special cases get the textbook array (F_0490),
+ *  where the Scala function stops: a row of zeros becomes the derivative of the auxiliary polynomial,
+ *  a zero first entry becomes `eps`, and one free parameter stays symbolic in the cells; [[note]]
+ *  names each special row.  [[isStable]] still decides from the poles, for the reason its note gives;
+ *  this node is for reading the table.
  *
  *  @param g the transfer function
  *  @param v the frequency variable, excluded from `children` */
@@ -163,24 +165,52 @@ case class _Routh(g: _Expression, v: _Variable) extends _Expression:
   override def toString: String = s"routhTable($g, $v)"
   override def children: List[_Expression] = List(g)
   override def rebuild(c: List[_Expression]): _Expression = _Routh(c.head, v)
+  /** Whether a table ran to its last row without meeting a special case: one row per power, the last not zero.
+   *  The present tables stop at the first exhausted row, so a short table, or a last row of zeros, is the
+   *  textbook case [[routhTextbook]] repairs (F_0490). */
+  private def regular[T](rows: Vector[Vector[T]], zero: T => Boolean): Boolean =
+    rows.nonEmpty && rows.size == rows(0).size + rows.lift(1).fold(0)(_.size) &&
+      rows.last.nonEmpty && !rows.last.forall(zero)
+
+  /** The textbook table, when neither present table answered regularly (F_0490). */
+  private def textbook(env: Environment): Option[Either[String, RouthArray]] =
+    val b = resolved(g, v, env)
+    Option.when(!routhTableExact(b, v).exists(regular(_, _.isZero)) && !routhTable(b, v).exists(regular(_, _ == 0.0)))(
+      routhTextbook(b, v))
+
   override def eval(env: Environment): Either[_Expression, _Value] =
     val b = resolved(g, v, env)
     // Exact coefficients give an exact table (F_0487), a matrix of exact cells; else the Double one.
-    routhTableExact(b, v).filter(_.nonEmpty) match
+    routhTableExact(b, v).filter(regular(_, _.isZero)) match
       case Some(rows) =>
         val width = rows.map(_.size).max
         Left(_Matrix(rows.size, width, rows.flatMap(_.padTo(width, Q.zero)).map(exactQ)))
-      case None =>
-        routhTable(b, v).filter(_.nonEmpty).map { rows =>
+      case None => routhTable(b, v).filter(regular(_, _ == 0.0)) match
+        case Some(rows) =>
           val width = rows.map(_.size).max
-          _MatrixValue(rows.size, width, rows.flatMap(_.padTo(width, 0.0)).toArray)
-        }.toRight(this)
+          Right(_MatrixValue(rows.size, width, rows.flatMap(_.padTo(width, 0.0)).toArray))
+        // F_0490: a free gain, a zero first entry or a row of zeros -- the textbook table, with its notes.
+        case None => routhTextbook(b, v) match
+          case Left(_) => Left(this)
+          case Right(array) =>
+            val cells = array.cells
+            val width = cells.map(_.size).max
+            val dense = Option.when(array.parameter.isEmpty && !array.exact)(cells.flatten.collect { case _Number(d) => d })
+              .filter(ds => ds.size == cells.size * width && ds.forall(_.isFinite))
+            dense.fold(Left(_Matrix(cells.size, width, cells.flatten)))(ds => Right(_MatrixValue(cells.size, width, ds.toArray)))
 
   /** Why this call stays unevaluated, or `None` when it answers.
    *  @param env the evaluation environment
    *  @return the reason */
   def declineReason(env: Environment): Option[String] =
-    Option.when(eval(env) == Left(this))(rootsDecline(resolved(g, v, env), v))
+    Option.when(eval(env) == Left(this))(
+      textbook(env).flatMap(_.left.toOption).getOrElse(rootsDecline(resolved(g, v, env), v)))
+
+  /** The special cases the table met, each naming its row, or `None` for a regular table (F_0490).
+   *  @param env the evaluation environment
+   *  @return the note */
+  def note(env: Environment): Option[String] =
+    textbook(env).flatMap(_.toOption).map(_.notes).filter(_.nonEmpty).map(ns => s"routhTable: ${ns.mkString("; ")}")
 
 
 /** `isStable(G, s)` or `isStableDiscrete(G, z)` — [[isStable]] / [[isStableDiscrete]] at the

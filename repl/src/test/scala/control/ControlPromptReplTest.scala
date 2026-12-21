@@ -66,3 +66,12 @@ class ControlPromptReplTest extends AnyFlatSpec:
     assert(open.contains("note: margin: no phase crossover, so the gain margin is infinite"), open)
     assert(s.execute("margin(exp(-s)/(s + 1), s)").contains("note: margin declined:"))
   }
+
+  it should "name the special rows of a Routh table, and say why one declined (F_0490)" in
+  {
+    val s = Session()
+    assert(s.execute("routhTable(1/(s^3 + s^2 + 2*s + 2), s)").contains("note: routhTable: row s^1 is all zeros"))
+    assert(s.execute("routhTable(1/(s^5 + 2*s^4 + 2*s^3 + 4*s^2 + 11*s + 10), s)").contains("replaced by eps"))
+    assert(s.execute("routhTable(1/(s^2 + a*s + b), s)").contains("note: routhTable declined:"))
+    assert(!s.execute("routhTable(1/(s^3 + 2*s^2 + 3*s + 4), s)").contains("note"))
+  }

@@ -76,7 +76,7 @@ class ExactControlTest extends AnyFlatSpec:
   "routhTable" should "have exact cells for exact coefficients" in {
     val two = (n: Int) => (BigInt(n), BigInt(1))
     assert(cells("routhTable(1/(s^3 + s^2 + 2*s + 2), s)") ==
-      Vector(Vector(two(1), two(2)), Vector(two(1), two(2)), Vector(two(0), two(0))))
+      Vector(Vector(two(1), two(2)), Vector(two(1), two(2)), Vector(two(2), two(0)), Vector(two(2), two(0))))  // F_0490: the auxiliary row
     assert(cells("routhTable(1/(2*s^3 + 3*s^2 + s + 1), s)")(2)(0) == (BigInt(1), BigInt(3)))
   }
 

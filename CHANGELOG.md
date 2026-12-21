@@ -40,6 +40,12 @@ ratio, the phase margin in degrees, and their crossover frequencies.  The crosso
 so none is missed between grid points.  A margin that does not exist is `inf` in both its cells, with a note.  In
 Scala it is `control.margin(g, s): Option[Margins]`.  **`margin` is now a reserved word.**
 
+**The textbook Routh array.**  `routhTable(G, s)` now completes the two special cases.  A row of zeros is replaced
+by the derivative of the auxiliary polynomial above it, and a row that begins with zero is carried on with `eps`, a
+small positive number.  A note names each special row.  A plant with one free parameter, such as a gain `K`, gives a
+symbolic array whose cells are rational functions of `K`.  Two free parameters decline the table, with a note.  A
+regular table answers as before.
+
 **The rest of the control analysis at the prompt.**  `dcgain(G, s)`, `bode(G, s, w)` and `nyquist(G, s, w)` at one
 frequency, and `d2c(G, z, s, Ts, method)`, each over the Scala function of the same name.  `c2d(sys, Ts, zoh)`
 discretises a state-space model row, the shape `dlsim` reads.  Each says why when it declines.  **`dcgain`, `d2c`,

@@ -1287,6 +1287,9 @@ final class Session:
       // F_0491: a declined margin says why, and an answer says what its inf cells mean.
       case (n: control._Margin, Left(_: control._Margin))     => n.declineReason(env).map(w => s"margin declined: $w")
       case (n: control._Margin, _)                            => n.note(env)
+      // F_0490: a declined Routh table says why, and a textbook one names its special rows.
+      case (n: control._Routh, Left(_: control._Routh))       => n.declineReason(env).map(w => s"routhTable declined: $w")
+      case (n: control._Routh, _)                             => n.note(env)
       case (n: control._Bode, Left(_: control._Bode))         => n.declineReason(env).map(w => s"bode declined: $w")
       case (n: control._Nyquist, Left(_: control._Nyquist))   => n.declineReason(env).map(w => s"nyquist declined: $w")
       case (n: control._D2c, Left(_: control._D2c))           => n.declineReason(env).map(w => s"d2c declined: $w")

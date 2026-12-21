@@ -1014,7 +1014,7 @@ variable is always an explicit argument. Grammar forms first, then the library A
 | `c2d(sys, Ts, zoh)` | A model row `[[A, B, C, D]]` discretised exactly by zero-order hold into `[[Ad, Bd, C, D]]`, which `dlsim` reads; `zoh` only |
 | `isStable(g, s)` | Every pole strictly in the **left half-plane**; marginal stability is **not** stability: poles on the imaginary axis give `false` |
 | `isStableDiscrete(g, z)` | Every pole strictly **inside the unit circle** |
-| `routhTable(g, s)` | The Routh array of the denominator as a matrix, rows padded with zeros; `routh` itself stays a legal variable name |
+| `routhTable(g, s)` | The Routh array of the denominator as a matrix, rows padded with zeros; a zero row is replaced by the auxiliary polynomial's derivative, a zero first entry by `eps`, each with a note; one free parameter (a gain `K`) gives a symbolic array; `routh` itself stays a legal variable name |
 | `stateSpace(A, B, C, D)` | `[[A, B, C, D]]`, the model row |
 | `controllable(A, B)` | `true` when the input reaches every state (QR rank test); also takes the model row: `controllable(sys)` |
 | `observable(A, C)` | Observability, by the duality; also takes the model row |
