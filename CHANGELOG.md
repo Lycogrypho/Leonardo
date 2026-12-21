@@ -40,6 +40,8 @@ ratio, the phase margin in degrees, and their crossover frequencies.  The crosso
 so none is missed between grid points.  A margin that does not exist is `inf` in both its cells, with a note.  In
 Scala it is `control.margin(g, s): Option[Margins]`.  **`margin` is now a reserved word.**
 
+**An exact Riccati solution under `exact on`.**  `dare` and `dlqr` with exact operands answered a rational solution in decimals.  They now recognise it and prove it in the rationals: an exact zero residual, and `A − B·K` stable by an exact Schur–Cohn test.  Then they answer `P`, and `K`, exactly.  An irrational solution, or one that fails the proof, keeps the decimal answer.
+
 **`c2d` by `zoh` for a complex pole pair.**  `c2d(1/(s^2 + 2*s + 5), s, z, 0.1, zoh)` declined, because the
 sampled step response has no z-table entry.  It now goes through state space: `tf2ss`, the exact exponential of
 the block matrix, then `ss2tf` in `z`.  The discrete step response equals the continuous one at every sample.

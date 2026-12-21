@@ -159,8 +159,8 @@ private def zSignAt(p: ZPoly, h: BigInt, k: BigInt, charge: Long => Unit): Int =
 private def floorDiv(a: BigInt, b: BigInt): BigInt = if (a % b).signum < 0 then a / b - 1 else a / b
 
 /** The fraction of smallest denominator in `[an/ad, bn/bd]`, the denominators positive: the continued
- *  fractions of the two ends followed while they agree. */
-private def simplestBetween(an0: BigInt, ad0: BigInt, bn0: BigInt, bd0: BigInt): (BigInt, BigInt) =
+ *  fractions of the two ends followed while they agree.  Also the Riccati recogniser's proposal (F_0500). */
+private[leonardo] def simplestBetween(an0: BigInt, ad0: BigInt, bn0: BigInt, bd0: BigInt): (BigInt, BigInt) =
   @annotation.tailrec
   def descend(an: BigInt, ad: BigInt, bn: BigInt, bd: BigInt, floors: List[BigInt]): (List[BigInt], BigInt) =
     val fl = floorDiv(an, ad)

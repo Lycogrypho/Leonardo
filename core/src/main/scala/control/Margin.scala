@@ -22,7 +22,7 @@ final case class Margins(gain: Double, phaseCrossover: Double, phase: Double, ga
  *  **The crossovers are polynomial roots, not a sweep**, so none between two grid points is missed.  With
  *  `G = N/D` after [[coeffsOf]] cancels a common factor, `N(iw)` and `D(iw)` split into real and imaginary
  *  polynomials in `w`.  The phase crosses −180° where `Im(N·conj D) = 0` and `Re(N·conj D) < 0`; `|G| = 1`
- *  where `|N|² − |D|² = 0`.  Their positive real roots, read by [[realAmong]]'s relative test, are the
+ *  where `|N|² − |D|² = 0`.  Their positive real roots, read by `realAmong`'s relative test, are the
  *  crossovers.  Each is then measured on `G(iw)` itself.  Where there are several, the margin closest to
  *  instability is reported: the gain margin nearest `1` as a ratio, the phase margin nearest `0°`.
  *

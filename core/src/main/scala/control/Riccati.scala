@@ -2,7 +2,8 @@ package it.grypho.scala.leonardo
 package control
 
 import core.*
-import matrix.{_Matrix, QMat, qIdentity, qMatMul, qSolve}
+import scalar.{QPoly, simplestBetween}
+import matrix.{_Matrix, QMat, qIdentity, qMatMul, qSolve, exactResolvent}
 import spire.math.Rational as Q
 
 
@@ -362,6 +363,65 @@ private def qInverseOf(m: QMat): Option[QMat] =
   val cols = Vector.tabulate(n)(j => qSolve(m.map(_.toArray).toArray, Array.tabulate(n)(i => if i == j then Q.one else Q.zero)))
   Option.when(cols.forall(_.isDefined))(qTransposed(cols.map(_.get)))
 
+
+// --- the exact Riccati solution (F_0500) ---
+
+/** Whether every root of `p` lies strictly inside the unit circle (F_0500), by the
+ *  [[https://en.wikipedia.org/wiki/Jury_stability_criterion Schur–Cohn]] test, exact over the rationals:
+ *  `|a₀| < |aₙ|`, and the same of `(aₙ·p(z) − a₀·p*(z))/z`, `p*` the polynomial reversed, one degree lower.  No
+ *  eigenvalue is computed, so the verdict is a proof.
+ *  @param p the coefficients, `aᵢ` of `zⁱ` at index `i`
+ *  @return whether `p` is Schur-stable; `false` for the zero polynomial */
+private[control] def riccatiSchurStable(p: QPoly): Boolean =
+  @annotation.tailrec
+  def reduce(c: QPoly): Boolean =
+    if c.size <= 1 then c.nonEmpty
+    else if c.head.abs >= c.last.abs then false
+    else
+      val (a0, an, reversed) = (c.head, c.last, c.reverse)
+      // Index 0 is aₙ·a₀ − a₀·aₙ = 0, the division by z; the new leading coefficient aₙ² − a₀² is positive.
+      reduce(c.indices.map(i => an * c(i) - a0 * reversed(i)).toVector.tail)
+  reduce(p.reverse.dropWhile(_.isZero).reverse)
+
+/** The stabilising solution of the discrete Riccati equation over the rationals, recognised from the `Double` one
+ *  (F_0500, the owner's decision 1).  Each cell of `P` is proposed as the fraction of smallest denominator within
+ *  `10⁻⁹·max|P|` of it, a window relative to `P`'s own size, so it does not depend on the units of `Q` and `R`.  The
+ *  proposal is then **proved**: `P` symmetric, `S = R + BᵀPB` invertible, `K = S⁻¹BᵀPA`, the residual
+ *  `AᵀPA − P − AᵀPB·K + Q` exactly zero, and `A − B·K` Schur-stable by [[riccatiSchurStable]].  The stabilising
+ *  solution is unique, so a candidate that passes is it, and one that fails is never answered.  Charged first
+ *  against `maxWork`, in rational products: the resolvent's `n⁴` and the products', `4n³ + 4n²m + 2nm² + m⁴`.
+ *  @param a       the state matrix
+ *  @param b       the input matrix
+ *  @param q       the state weight
+ *  @param r       the input weight
+ *  @param p       the certified `Double` solution
+ *  @param maxWork the budget, [[core.Limit.MaxExactMatrixWork]]
+ *  @return `(K, P)` exactly, or `None` for the `Double` answer */
+private def riccatiRecognised(a: QMat, b: QMat, q: QMat, r: QMat, p: _MatrixValue, maxWork: Long): Option[(QMat, QMat)] =
+  val (n, m) = (a.size.toLong, b.head.size.toLong)
+  val size   = p.toVector.map(math.abs).maxOption.getOrElse(0.0)
+  val window = 1e-9 * size
+  def proposed(x: Double): Option[Q] =
+    if size == 0.0 then Some(Q.zero)
+    else for lo <- _Rational.fromDouble(x - window); hi <- _Rational.fromDouble(x + window) yield
+      val (num, den) = simplestBetween(lo.num, lo.den, hi.num, hi.den)
+      Q(num, den)
+  val cells = Vector.tabulate(p.rows, p.cols)((i, j) => proposed(p(i, j)))
+  if n * n * n * n + 4 * n * n * n + 4 * n * n * m + 2 * n * m * m + m * m * m * m > maxWork then None
+  else if cells.exists(_.exists(_.isEmpty)) then None
+  else
+    val pq        = cells.map(_.map(_.get))
+    val (at, bt)  = (qTransposed(a), qTransposed(b))
+    val btp       = qMatMul(bt, pq)
+    for
+      _    <- Option.when(pq == qTransposed(pq))(())
+      sInv <- qInverseOf(qPlus(r, qMatMul(btp, b)))
+      k     = qMatMul(sInv, qMatMul(btp, a))
+      atp   = qMatMul(at, pq)
+      if qPlus(qMinus(qMinus(qMatMul(atp, a), pq), qMatMul(qMatMul(atp, b), k)), q).forall(_.forall(_.isZero))
+      if riccatiSchurStable(exactResolvent(qMinus(a, qMatMul(b, k)))._2)
+    yield (k, pq)
+
 /** A Riccati-family operand over the rationals, [[matrixOperand]]'s exact twin (F_0498): an exact `0` is the zero
  *  block of `zeroShape`, another exact number `1×1`, a matrix of exact cells itself; `None` otherwise. */
 private def qOperand(r: Either[_Expression, _Value], zeroShape: => Option[(Int, Int)]): Option[QMat] = r match
@@ -489,10 +549,30 @@ case class _Riccati(kind: RiccatiKind, args: List[_Expression]) extends _Express
           case _ => Left(NotNumeric("sys is not the [[A, B, C, D]] row stateSpace builds"))
 
   override def eval(env: Environment): Either[_Expression, _Value] =
-    exactStep(env).getOrElse(detailed(env) match
+    exactStep(env).orElse(exactRiccati(env)).getOrElse(detailed(env) match
       case Right(Left(m))       => Right(m)
       case Right(Right((x, y))) => Left(_Matrix(1, 2, Vector(x, y)))
       case Left(_)              => Left(this))
+
+  /** `dare` and `dlqr` over the rationals when every operand is exact (F_0500): the `Double` solution, recognised
+   *  and proved rational by `riccatiRecognised`, as an exact `P` or `[[K, P]]`; `None` sends the call to
+   *  [[detailed]], whose `Double` answer stands, as it does for an irrational solution.
+   *  @param env the evaluation environment
+   *  @return the exact answer, or `None` */
+  private def exactRiccati(env: Environment): Option[Either[_Expression, _Value]] =
+    if (kind != RiccatiKind.Dare && kind != RiccatiKind.Dlqr) || args.size != RiccatiKind.arity(kind) then None
+    else
+      val ev = args.map(_.eval(env))
+      for
+        a      <- qOperand(ev(0), None)
+        b      <- qOperand(ev(1), None)
+        q      <- qOperand(ev(2), Some((a.size, a.size)))
+        r      <- qOperand(ev(3), None)
+        p      <- detailed(env).toOption.map { case Left(p) => p; case Right((_, p)) => p }
+        (k, x) <- riccatiRecognised(a, b, q, r, p, env.limits(Limit.MaxExactMatrixWork))
+      yield
+        if kind == RiccatiKind.Dare then Left(qMatrixExpr(x))
+        else Left(_Matrix(1, 2, Vector(qMatrixExpr(k), qMatrixExpr(x))))
 
   /** `kalmanStep` over the rationals when every operand is exact (F_0498), the row `[[x̂', P']]` of exact matrices;
    *  `None` sends the call to [[detailed]].  The operands are read as [[detailed]] reads them, a bare `0` included. */

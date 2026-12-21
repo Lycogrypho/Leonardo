@@ -643,6 +643,18 @@ equation `A·X·Aᵀ − X + Q = 0`, the discrete
 [Lyapunov equation](https://en.wikipedia.org/wiki/Lyapunov_equation), for a stable `A`, by the same
 doubling. The problem is held to `Limit.MaxRiccatiOrder` (200 states).
 
+**Under `exact on` a rational solution is answered exactly.**  A Riccati solution is algebraic in general, so no
+exact kernel computes it, but a rational one can be recognised.  When all four operands of `dare` or `dlqr` are
+exact, each cell of the decimal `P` is proposed as the simplest fraction within `10⁻⁹` of `P`'s size.  The
+proposal is then proved in the rationals:
+- the residual of the equation is exactly zero;
+- `A − B·K` is stable by the exact Schur–Cohn test on its characteristic polynomial.
+
+The stabilising solution is unique, so a proposal that passes is it, and one that fails is never answered: the
+decimal answer stands.  LT's double integrator,
+`dlqr([[1, 1/10], [0, 1]], [[1/200], [1/10]], [[1, 0], [0, 0]], [[1/10000]])`, answers `K = [[50, 10]]` and
+`P = [[2, 1/10], [1/10, 3/200]]`.  The golden-ratio case above stays a decimal, since its solution is irrational.
+
 The [Kalman filter](https://en.wikipedia.org/wiki/Kalman_filter) is the same equation in its dual
 form. `kalmanGain(A, C, Qw, Rv)` returns
 `[[M, P]]`: the steady-state measurement-update gain and the a priori error covariance. The model is
