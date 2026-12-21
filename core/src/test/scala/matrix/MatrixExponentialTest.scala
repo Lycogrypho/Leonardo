@@ -130,7 +130,8 @@ class MatrixExponentialTest extends AnyFlatSpec:
     val e = _MatrixExponential(_Matrix(2, 2, Vector(_Variable("a"), _Number(0), _Number(0), _Variable("b"))))
     val reparsed = Parser.parse(e.toString)
     assert(reparsed.successful, s"round-trip parse failed: ${e.toString}")
-    assert(reparsed.get == e)
+    // F_0492: the parser builds transform._Expm, which falls back to this node's answer.
+    assert(reparsed.get == transform._Expm(e.m))
   }
 
   "bare 'expm'" should "be a reserved word" in

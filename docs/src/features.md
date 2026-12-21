@@ -190,7 +190,8 @@ pages carry the worked examples: [Expressions](expressions.md), [Calculus](calcu
 `tfpoles(G, s)`/`tfzeros(G, s)` — `zeros(r, c)` is already the zero matrix — beside
 `damp(G, s)` (each pole with its damping ratio and natural frequency; `re`, `im`, `arg`, `conj` and `abs` read a
 row of poles element by element), `routhTable(G, s)` (the textbook array as a padded matrix: the auxiliary row, the `eps` row, a free gain kept
-symbolic), `controllable`/`observable` and the
+symbolic), `ss2tf`/`tf2ss` (a model row's transfer function in lowest terms, and the controllable canonical
+realisation), `expm(A*t)` in closed form (the state transition matrix), `controllable`/`observable` and the
 matrices `ctrb`/`obsv`, single-input pole placement `acker(A, B, poles)` (Ackermann's formula,
 certified by the eigenvalues it places), the browser's `rlocus` root locus (closed-loop poles
 over a gain band, matched into continuous branches), `isStable`, `isStableDiscrete`, `stateSpace` and `c2d(G, s, z, Ts, method)` — zero- and

@@ -498,3 +498,43 @@ case class _Margin(g: _Expression, v: _Variable) extends _Expression:
       Option.when(m.phase.isPosInfinity)("no gain crossover, so the phase margin is infinite")).flatten
     Option.when(parts.nonEmpty)(s"margin: ${parts.mkString("; ")}")
   }
+
+
+/** `ss2tf(sys, s)` -- [[ss2tf]] at the prompt (F_0492): the transfer function of a model row, one expression for
+ *  one input and one output, else the matrix of them.  A refusal leaves the call as written, and
+ *  [[declineReason]] says why.
+ *  @param sys the model row
+ *  @param v   the frequency variable, excluded from `children` */
+case class _Ss2tf(sys: _Expression, v: _Variable) extends _Expression:
+  override def toString: String = s"ss2tf($sys, $v)"
+  override def children: List[_Expression] = List(sys)
+  override def rebuild(c: List[_Expression]): _Expression = _Ss2tf(c.head, v)
+
+  override def eval(env: Environment): Either[_Expression, _Value] =
+    // As built, never re-evaluated: the fraction is already canonical, and simplification could reorder it.
+    ss2tfOf(sys, v, env) match
+      case Right(value: _Value) => Right(value)
+      case Right(e)             => Left(e)
+      case Left(_)              => Left(this)
+
+  /** Why this call stays unevaluated, or `None` when it answers.
+   *  @param env the evaluation environment
+   *  @return the reason */
+  def declineReason(env: Environment): Option[String] = ss2tfOf(sys, v, env).left.toOption
+
+/** `tf2ss(G, s)` -- [[tf2ss]] at the prompt (F_0492): the controllable canonical realisation of `G` as the model
+ *  row `[[A, B, C, D]]`, the shape `dlsim`, `ss2tf` and `c2d(sys, Ts, zoh)` read.
+ *  @param g the transfer function
+ *  @param v the frequency variable, excluded from `children` */
+case class _Tf2ss(g: _Expression, v: _Variable) extends _Expression:
+  override def toString: String = s"tf2ss($g, $v)"
+  override def children: List[_Expression] = List(g)
+  override def rebuild(c: List[_Expression]): _Expression = _Tf2ss(c.head, v)
+
+  override def eval(env: Environment): Either[_Expression, _Value] =
+    tf2ssOf(resolved(g, v, env), v).fold(_ => Left(this), Left(_))
+
+  /** Why this call stays unevaluated, or `None` when it answers.
+   *  @param env the evaluation environment
+   *  @return the reason */
+  def declineReason(env: Environment): Option[String] = tf2ssOf(resolved(g, v, env), v).left.toOption

@@ -108,6 +108,7 @@ object Parser extends JavaTokenParsers:
     "tfpoles", "tfzeros", "isStable", "isStableDiscrete", "stateSpace", "c2d",           // F_0092 control analysis;
     "damp",                                                                                 // F_0501 damping ratio, ωn
     "margin",                                                                               // F_0491 gain/phase margins
+    "ss2tf", "tf2ss",                                                                       // F_0492 model <-> transfer function
     "dcgain", "d2c", "bode", "nyquist",                                                     // F_0094; the browser's
                                                          // `bode G s lo hi` drawing has no bracket
     "controllable", "observable", "ctrb", "obsv",                                           // F_0134 structural tests
@@ -698,7 +699,7 @@ object Parser extends JavaTokenParsers:
     }                                                                                                       |
     // expm(...) before eigen/eig: no prefix relation between them, but it keeps the matrix
     // functions that return a single matrix together, above those returning a row of them.
-    "expm("   ~> guardedExpr <~ ")"                                       ^^ _MatrixExponential.apply      |
+    "expm("   ~> guardedExpr <~ ")"                                       ^^ transform._Expm.apply         |   // F_0492: the closed form of A*t
     "chol("   ~> guardedExpr <~ ")"                                       ^^ _Cholesky.apply               |
     // F_0061 singular values.  `full` is a slot word, matched only here and not reserved
     // (Decision A); the two-argument form is tried first or `svd(A` would match and choke on
@@ -780,6 +781,8 @@ object Parser extends JavaTokenParsers:
     // F_0094: the rest of the analysis at the prompt.
     "dcgain(" ~> guardedExpr ~ ("," ~> variable) <~ ")" ^^ { case g ~ v => _DcGain(g, v) }                 |
     "margin(" ~> guardedExpr ~ ("," ~> variable) <~ ")" ^^ { case g ~ v => _Margin(g, v) }                 |   // F_0491
+    "ss2tf(" ~> guardedExpr ~ ("," ~> variable) <~ ")" ^^ { case m ~ v => _Ss2tf(m, v) }                   |   // F_0492
+    "tf2ss(" ~> guardedExpr ~ ("," ~> variable) <~ ")" ^^ { case g ~ v => _Tf2ss(g, v) }                   |   // F_0492
     "bode(" ~> guardedExpr ~ ("," ~> variable) ~ ("," ~> guardedExpr) <~ ")" ^^ { case g ~ v ~ w => _Bode(g, v, w) } |
     "nyquist(" ~> guardedExpr ~ ("," ~> variable) ~ ("," ~> guardedExpr) <~ ")" ^^ {
       case g ~ v ~ w => _Nyquist(g, v, w) }                                                               |

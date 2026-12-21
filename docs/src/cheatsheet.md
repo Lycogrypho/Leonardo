@@ -890,7 +890,8 @@ The shape decides: a row or a column is a vector, anything else a matrix.
 | `expm(A)` | e^A | Scaling + squaring, degree-13 Padé. **Not** `A^n`: that is repeated multiplication, this is the exponential series. Works for **defective** matrices (a repeated eigenvalue with too few eigenvectors), where the eigen-decomposition route has no basis to use |
 | `expm(zeros(3, 3))` | `[[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]]` | `eye(3)` |
 | `expm([[0, 1], [0, 0]])` | `[[1.0, 1.0], [0.0, 1.0]]` | Nilpotent: series terminates |
-| `expm([[0, -t], [t, 0]])` | rotation by `t` | |
+| `expm([[0, -t], [t, 0]])` | rotation by `t` | Closed form, `cos(t)` and `sin(t)` |
+| `expm(A*t)` | `e^(A·t)` in closed form | `t` free, `A` a constant numeric matrix up to 6×6: each cell the inverse Laplace transform of `(sI − A)⁻¹`; exact for an exact `A` |
 
 ### Cholesky factor — a single matrix, not a row
 
@@ -1016,6 +1017,8 @@ variable is always an explicit argument. Grammar forms first, then the library A
 | `isStableDiscrete(g, z)` | Every pole strictly **inside the unit circle** |
 | `routhTable(g, s)` | The Routh array of the denominator as a matrix, rows padded with zeros; a zero row is replaced by the auxiliary polynomial's derivative, a zero first entry by `eps`, each with a note; one free parameter (a gain `K`) gives a symbolic array; `routh` itself stays a legal variable name |
 | `stateSpace(A, B, C, D)` | `[[A, B, C, D]]`, the model row |
+| `ss2tf(sys, s)` | The transfer function `C*(sI - A)^-1*B + D` of a model row, in lowest terms (a mode the input or output cannot reach cancels exactly); one expression for one input and one output, else a matrix with a row per output. Exact for an exact model |
+| `tf2ss(G, s)` | The controllable canonical realisation of `G` as a model row: the companion `A` with `-a0 … -a(n-1)` in its last row, `B = [0 … 0 1]^T`, `D` the direct term of a biproper `G`. **MATLAB orders the states the other way round**; the transfer function is the same. An improper or constant `G` declines with a note |
 | `controllable(A, B)` | `true` when the input reaches every state (QR rank test); also takes the model row: `controllable(sys)` |
 | `observable(A, C)` | Observability, by the duality; also takes the model row |
 | `ctrb(A, B)` / `obsv(A, C)` | The controllability and observability matrices |
@@ -1061,6 +1064,8 @@ Library API (`import it.grypho.scala.leonardo.control.*`; at the prompt `poles`/
 | `frequencyResponse(g, s, wMin, wMax, n, env)` | `Vector[(omega, dB, degrees)]` | **Geometric** grid, phase **unwrapped** past -180; `wMin > 0`: `log(0)` is not a number |
 | `nyquistSweep(g, s, wMin, wMax, n, env)` | `Vector[(real, imaginary)]` | The same grid |
 | `stateSpace(a, b, c, d)` | 1x4 `_Matrix` of matrices | The `lu`/`qr`/`eig` shape |
+| `ss2tf(sys, s)` / `tf2ss(g, s)` | `Option[_Expression]` | The transfer function of a model row, and the controllable canonical realisation |
+| `transform.expmAt(a, t)` | `Option[_Expression]` | `e^(A·t)` in closed form, at most 6×6; `expm(A*t)` at the prompt |
 | `linearize(F, G, x, u, x0, u0)` | `[[A, B, C, D]]` | At `(x0, u0)`; `x`, `u` ordered: `[[x1], [x2]]` or a name. Also at the prompt; a point outside the domain is declined |
 | `linearize(..., affine)` | `[[A, B, C, D, F0, G0]]` | Offsets for a non-equilibrium point |
 | `mpcMatrices(A, B, C, Np, Nc)` | `[[Phi, Gamma]]` | `Y = Phi*x + Gamma*U`; last move **held** past `Nc`. Also at the prompt; a number is a 1x1 matrix |

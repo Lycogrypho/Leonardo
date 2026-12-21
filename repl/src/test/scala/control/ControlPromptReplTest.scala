@@ -75,3 +75,16 @@ class ControlPromptReplTest extends AnyFlatSpec:
     assert(s.execute("routhTable(1/(s^2 + a*s + b), s)").contains("note: routhTable declined:"))
     assert(!s.execute("routhTable(1/(s^3 + 2*s^2 + 3*s + 4), s)").contains("note"))
   }
+
+  it should "convert between a model and its transfer function, and say why one declines (F_0492)" in
+  {
+    val s = Session()
+    s.execute("sys := stateSpace([[0, 1], [-2, -3]], [[0], [1]], [[1, 0]], [[0]])")
+    val g = s.execute("ss2tf(sys, s)")
+    assert(!g.contains("note") && !g.contains("ss2tf"), g)
+    assert(!s.execute("tf2ss(1/(s^2 + 3*s + 2), s)").contains("note"))
+    assert(s.execute("ss2tf([[1, 2]], s)").contains("note: ss2tf declined:"))
+    assert(s.execute("tf2ss(s^2/(s + 1), s)").contains("note: tf2ss declined: G is improper"))
+    assert(!s.execute("expm([[0, 1], [-2, -3]]*t)").contains("note"))
+    assert(s.execute("expm([[t, 0], [0, 1]]*t)").contains("note: expm declined:"))
+  }

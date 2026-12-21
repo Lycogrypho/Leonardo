@@ -1290,6 +1290,10 @@ final class Session:
       // F_0490: a declined Routh table says why, and a textbook one names its special rows.
       case (n: control._Routh, Left(_: control._Routh))       => n.declineReason(env).map(w => s"routhTable declined: $w")
       case (n: control._Routh, _)                             => n.note(env)
+      // F_0492: the conversions between a model row and a transfer function, and the closed form of expm(A*t).
+      case (n: control._Ss2tf, Left(_: control._Ss2tf))       => n.declineReason(env).map(w => s"ss2tf declined: $w")
+      case (n: control._Tf2ss, Left(_: control._Tf2ss))       => n.declineReason(env).map(w => s"tf2ss declined: $w")
+      case (n: transform._Expm, Left(_: transform._Expm))     => n.declineReason(env).map(w => s"expm declined: $w")
       case (n: control._Bode, Left(_: control._Bode))         => n.declineReason(env).map(w => s"bode declined: $w")
       case (n: control._Nyquist, Left(_: control._Nyquist))   => n.declineReason(env).map(w => s"nyquist declined: $w")
       case (n: control._D2c, Left(_: control._D2c))           => n.declineReason(env).map(w => s"d2c declined: $w")
@@ -3019,7 +3023,7 @@ object Session:
       |                     chisqtest( vartest( anova( bincounts( bayes( posterior( draw(
       |control              tfpoles( tfzeros( isStable( c2d( stateSpace( dlsim( routhTable(
       |                     damp( margin( dcgain( bode( nyquist( d2c( acker( controllable( ctrb(
-      |                     linearize( arx( dlqr( kalmanStep(
+      |                     linearize( arx( dlqr( kalmanStep( ss2tf( tf2ss(
       |optimization         stationary( convex( lagrange( kkt( minimize( qp( lsqfit( nlp( lp(
       |                     nsolve(
       |transforms           laplace( fourier( fourierCausal( invlaplace( ztrans( dft( conv(

@@ -396,6 +396,17 @@ Parser.parse("expm([[0, 1], [0, 0]])").get.eval(env).toExpression.toString
 Parser.parse("expm([[0, -1], [1, 0]])").get.eval(env).toExpression.toString
 ```
 
+**`expm(A*t)` with a free `t` is written in closed form.**  Here `A` is a constant numeric matrix of at most
+`Limit.MaxSymbolicDim` (6) rows; the operand may be `A*t`, `t*A` or a literal whose cells are each a multiple of
+`t`.  Cell `(i, j)` is the inverse Laplace transform of the same cell of the resolvent `(sI − A)⁻¹`.  A complex
+pair of eigenvalues gives `cos` and `sin`, and a repeated one gives powers of `t`, defective `A` included.  An
+exact `A` gives an exact answer.  Any other operand with a free name stays as written, with a note saying why.  In
+Scala the function is `transform.expmAt(a, t)`.
+
+```scala mdoc
+Parser.parse("expm([[0, 1], [-2, -3]]*t)").get.eval(env).toExpression.toString
+```
+
 ## Cholesky factorisation
 
 `chol(A)` returns the lower-triangular `L` with a positive diagonal and `A = L·Lᵀ` — the

@@ -221,6 +221,30 @@ than it sounds. Rank is decided by QR of the transposed controllability matrix, 
 the same plant with `B` in millivolts rather than volts came back *uncontrollable*. Scaling
 `B` cannot change which states the input can reach, and the tests pin that it does not.
 
+**Between a model and its transfer function.**  `ss2tf(sys, s)` gives `G(s) = C·(sI − A)⁻¹·B + D` for a
+model row `sys`.  It answers one expression for one input and one output, so `step(ss2tf(sys, s), s, t)`
+composes; otherwise it answers a matrix, a row per output.  The resolvent is computed over the rationals, by the
+[Faddeev–LeVerrier](https://en.wikipedia.org/wiki/Faddeev%E2%80%93LeVerrier_algorithm) recurrence, and each
+cell is reduced exactly.  So a mode the input cannot reach, or the output cannot see, cancels with no threshold.
+An exact model gets the exact fraction, from the highest power down, and a decimal one a monic denominator.
+`tf2ss(G, s)` goes the other way, to the
+[controllable canonical form](https://en.wikipedia.org/wiki/State-space_representation#Canonical_realizations).
+`A` is the companion matrix with `−a₀ … −aₙ₋₁` in its last row, `B = [0 … 0 1]ᵀ`, and `D` is the direct term of a
+biproper `G`.  Since `G` is reduced first, the realisation is minimal.  MATLAB's `tf2ss` numbers the states the
+other way round; the transfer function is the same.  An improper `G`, a constant one (it has no state) and a
+non-rational one decline with a note.
+
+```
+> sys := stateSpace([[0, 1], [-2, -3]], [[0], [1]], [[1, 0]], [[0]])
+> ss2tf(sys, s)                              (under exact on: 1/(s^2 + 3*s + 2))
+> tf2ss((s + 3)/(s^2 + 3*s + 2), s)          (under exact on: [[[[0, 1], [-2, -3]], [[0], [1]], [[3, 1]], [[0]]]])
+> expm([[0, 1], [-2, -3]]*t)                 (the state transition matrix, in closed form)
+```
+
+**`expm(A*t)`** with a free `t` is the state transition matrix in closed form: each cell is the inverse Laplace
+transform of the same cell of `(sI − A)⁻¹`, exact for an exact `A`, with `cos` and `sin` for a complex pair.  See
+[Matrices](matrix.md) for what the operand may be.
+
 ## Pole placement and the root locus
 
 `acker(A, B, poles)` is [pole placement](https://en.wikipedia.org/wiki/Full_state_feedback) for a
