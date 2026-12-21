@@ -775,9 +775,11 @@ isStable(tf("1/(s^2 + a*s + 1)"), s)
 
 The three response equivalences — `zoh`, `foh` and `impulse` — sample the plant's time response
 and [z-transform](https://en.wikipedia.org/wiki/Z-transform) it, and the z-transform table has no entry for a damped oscillation
-`e^(an)·cos(bn)`. **A plant with a complex pole pair is therefore declined by those three**, not
-answered in part: `tustin`, `matched` and the two Euler methods are substitutions and take it
-unchanged.
+`e^(an)·cos(bn)`.  **`foh` and `impulse` therefore decline a plant with a complex pole pair**, rather than
+answer it in part.  `zoh` takes such a plant through state space instead (F_0493).  It realises `G` with `tf2ss`,
+discretises `A` and `B` exactly by the exponential of the block matrix, where a complex pair is no harder than a
+real pole, and reads `C·(zI − Ad)⁻¹·Bd + D` back with `ss2tf` in `z`.  `tustin`, `matched` and the two Euler
+methods are substitutions and take such a plant unchanged.
 
 Also absent, deliberately: `d2c` by zero-order hold (it needs a matrix logarithm), margin
 *plots* (the numbers are here), multi-input pole placement (`acker` is Ackermann's single-input

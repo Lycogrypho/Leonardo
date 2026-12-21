@@ -294,7 +294,7 @@ case class _C2d(g: _Expression, s: _Variable, z: _Variable, ts: _Expression, met
         Option.when(converted(t, env).isEmpty)((method, prewarp) match
           case (_, Some(_)) =>
             "the prewarp frequency w must be a positive number with w*Ts/2 below pi/2, and the substitution must fold to a rational function of " + z.variable
-          case (Zoh, _) => "the zero-order-hold equivalent did not close: it needs the inverse Laplace and z-transform tiers to handle the plant"
+          case (Zoh, _) => "the zero-order-hold equivalent needs a proper rational plant with numeric coefficients"
           case (Foh, _) => "the first-order-hold equivalent did not close: it needs the inverse Laplace and z-transform tiers to handle the plant"
           case (ImpulseInvariant, _) =>
             "impulse invariance needs a strictly proper plant (no direct feedthrough) whose impulse response the inverse Laplace and z-transform tiers can handle"

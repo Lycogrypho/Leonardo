@@ -4,6 +4,7 @@ package control
 import core.*
 import scalar.*
 import transform.inverseLaplaceOf
+import matrix._Matrix
 import spire.math.Rational as Q
 
 
@@ -147,6 +148,8 @@ def c2d(g: _Expression, s: _Variable, z: _Variable, ts: Double,
       // capture is worth closing whether or not today's callers can reach it.
       sampledEquivalent(g, s, z, ts, stepResponse(_, _, _), _.isInstanceOf[_StepResponse],
                         Sum(_Number(1), Ratio(_Number(-1), z)))
+        // F_0493: where the sampled step response does not close (a complex pole pair), the state-space route.
+        .orElse(zohByStateSpace(g, s, z, ts))
 
     case Foh =>
       // The ramp response, sampled and transformed, times (z - 1)^2/(Ts z): ramp invariance.
@@ -181,6 +184,26 @@ def c2dPrewarped(g: _Expression, s: _Variable, z: _Variable, ts: Double, w: Doub
 private def prewarpScale(ts: Double, w: Double): Option[Double] =
   val half = w * ts / 2
   Option.when(ts > 0 && w > 0 && half < math.Pi / 2)(w / math.tan(half)).filter(c => c > 0 && !c.isInfinite)
+
+/** Zero-order hold through state space (F_0493): `G` realised by [[tf2ss]], `A` and `B` discretised exactly by
+ *  [[c2dExact]] (the exponential of the block matrix, where a complex pole pair is no harder than a real pole),
+ *  and `C·(zI − Ad)⁻¹·Bd + D` read back by [[ss2tf]] in `z`.  The realisation is minimal, so there is nothing
+ *  to cancel; the answer is in decimals, as every `zoh` answer is.
+ *  @param g  the continuous transfer function
+ *  @param s  the continuous variable
+ *  @param z  the discrete variable
+ *  @param ts the sample period, positive
+ *  @return the discrete transfer function, or `None` for an improper or non-rational `G` */
+private def zohByStateSpace(g: _Expression, s: _Variable, z: _Variable, ts: Double): Option[_Expression] =
+  val env = new Environment()
+  for
+    row      <- tf2ssOf(g, s).toOption
+    cells    <- modelRow(row, env)
+    a        <- matrixOperand(cells(0), None)
+    b        <- matrixOperand(cells(1), None)
+    (ad, bd) <- c2dExact(a, b, ts)
+    discrete <- ss2tfOf(_Matrix(1, 4, Vector(ad, bd, cells(2).toExpression, cells(3).toExpression)), z, env).toOption
+  yield discrete
 
 /** A response equivalence: `response` in a fresh time variable, sampled at `n·Ts`, z-transformed
  *  and multiplied by `factor`; `None` when the response or the transform does not close. */

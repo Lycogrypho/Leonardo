@@ -40,6 +40,11 @@ ratio, the phase margin in degrees, and their crossover frequencies.  The crosso
 so none is missed between grid points.  A margin that does not exist is `inf` in both its cells, with a note.  In
 Scala it is `control.margin(g, s): Option[Margins]`.  **`margin` is now a reserved word.**
 
+**`c2d` by `zoh` for a complex pole pair.**  `c2d(1/(s^2 + 2*s + 5), s, z, 0.1, zoh)` declined, because the
+sampled step response has no z-table entry.  It now goes through state space: `tf2ss`, the exact exponential of
+the block matrix, then `ss2tf` in `z`.  The discrete step response equals the continuous one at every sample.
+`foh` and `impulse` still decline such a plant.
+
 **A model and its transfer function, and `expm(A*t)` in closed form.**  `ss2tf(sys, s)` gives the transfer
 function `C·(sI − A)⁻¹·B + D` of a model row, in lowest terms: a mode the input cannot reach cancels exactly.
 `tf2ss(G, s)` gives the controllable canonical realisation of `G` as a model row.  `expm(A*t)` with a free `t`

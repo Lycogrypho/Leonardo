@@ -1025,7 +1025,7 @@ variable is always an explicit argument. Grammar forms first, then the library A
 | `acker(A, B, poles)` | Single-input pole placement by Ackermann: `K` with the eigenvalues of `A - B*K` at the poles (a row, conjugate pairs together); `u = -K*x`; certified, else declined |
 | `dlsim(sys, u, x0)` | Outputs p x N of `x[k+1] = Ax + Bu`, `y = Cx + Du`; `u` is m x N; `x0 = 0` is rest, `D = 0` no feedthrough |
 | `dlsim(sys, u, x0, states)` | `[[Y, X]]`, `X = x[0] .. x[N]`: the **last** column continues a run |
-| `c2d(g, s, z, Ts, method)` | Discretise; the method is always written: `zoh`, `tustin`, `foh`, `impulse` (aliases!), `matched`, `forward` (can make a stable plant unstable), `backward`; `zoh`, `foh` and `impulse` decline a complex pole pair (no z-table entry) |
+| `c2d(g, s, z, Ts, method)` | Discretise; the method is always written: `zoh`, `tustin`, `foh`, `impulse` (aliases!), `matched`, `forward` (can make a stable plant unstable), `backward`; `foh` and `impulse` decline a complex pole pair (no z-table entry); `zoh` takes one through state space (`tf2ss`, the exact `expm` of the block matrix, `ss2tf` in `z`) |
 | `c2d(g, s, z, Ts, tustin, w)` | Tustin prewarped to match exactly at `w` rad/s |
 | `dare(A, B, Q, R)` | The **stabilising** `P` of `AᵀPA − P − AᵀPB(R+BᵀPB)⁻¹BᵀPA + Q = 0`; `R` sym. pos. definite, `Q` sym. pos. semidefinite; n <= 200. Declines, saying why, when no stabilising solution exists: `(A, B)` not stabilisable, or an unstable mode `Q` does not penalise |
 | `dlqr(A, B, Q, R)` | `[[K, P]]`, the law `u = −K·x`; `A − B·K` proved stable; declines as `dare` does |
