@@ -328,6 +328,15 @@ enum Limit(val default: Long):
    *  one input at `n = 24` 1.3 / 1.6 s, two at `n = 20` 0.7 / 0.1 s; one past it answers in decimals. */
   case MaxExactTfWork extends Limit(400000)
 
+  /** The work of `ss2tf`'s exact route (F_0526), in word products: each product of two rationals is charged the
+   *  product of their sizes in 64-bit words, through the resolvent `adj(sI − A)`, the combination `C·adj·B` and each
+   *  cell's lowest terms.  A `Double` model enters by its cells' binary values, so its entries are large and it
+   *  is charged for them.  Uncharged, a dense 16-state decimal model took 64 s on Node.  Measured (2026-12-22) on
+   *  Node, dense random models with one input and one output: decimal cells, `n = 7` 1.3·10⁵ in 0.38 s and `n = 8`
+   *  2.3·10⁵ in 0.65 s (past the cap); fractions `±k/l` with one digit each, `n = 10` 5.3·10⁴ in 0.20 s and
+   *  `n = 12` 1.1·10⁵ in 1.1 s.  The lowest terms, a gcd over the rationals, dominate past `n = 6`. */
+  case MaxExactResolventWork extends Limit(200000)
+
 
 /** The budgets an evaluation runs under (F_0124): each [[Limit]]'s default, unless overridden.
  *

@@ -244,6 +244,8 @@ composes; otherwise it answers a matrix, a row per output.  The resolvent is com
 [Faddeev–LeVerrier](https://en.wikipedia.org/wiki/Faddeev%E2%80%93LeVerrier_algorithm) recurrence, and each
 cell is reduced exactly.  So a mode the input cannot reach, or the output cannot see, cancels with no threshold.
 An exact model gets the exact fraction, from the highest power down, and a decimal one a monic denominator.
+Exact arithmetic grows with the order, and faster for decimal cells, which enter by their binary values: past
+`Limit.MaxExactResolventWork` `ss2tf` declines with a note (about eight states of decimals, twelve of small fractions).
 `tf2ss(G, s)` goes the other way, to the
 [controllable canonical form](https://en.wikipedia.org/wiki/State-space_representation#Canonical_realizations).
 `A` is the companion matrix with `−a₀ … −aₙ₋₁` in its last row, `B = [0 … 0 1]ᵀ`, and `D` is the direct term of a

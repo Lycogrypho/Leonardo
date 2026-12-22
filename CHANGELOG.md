@@ -66,6 +66,8 @@ the block matrix, then `ss2tf` in `z`.  The discrete step response equals the co
 
 **A model and its transfer function, and `expm(A*t)` in closed form.**  `ss2tf(sys, s)` gives the transfer
 function `C·(sI − A)⁻¹·B + D` of a model row, in lowest terms: a mode the input cannot reach cancels exactly.
+Its exact arithmetic is held to the new `Limit.MaxExactResolventWork` (about eight states of decimal cells, twelve
+of small fractions); past it `ss2tf` declines with a note.
 `tf2ss(G, s)` gives the controllable canonical realisation of `G` as a model row.  `expm(A*t)` with a free `t`
 and a constant numeric `A` (at most 6×6) now answers the state transition matrix in closed form, exact for an exact
 `A`, where it stayed as written.  Each declines with a note saying why.  In Scala they are `control.ss2tf`,

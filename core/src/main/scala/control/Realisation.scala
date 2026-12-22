@@ -3,7 +3,7 @@ package control
 
 import core.*
 import scalar.*
-import matrix.{_Matrix, qMatrixOf, exactResolvent}
+import matrix.{_Matrix, QMat, qMatrixOf, exactResolventWithin, qWords}
 import spire.math.Rational as Q
 
 
@@ -59,23 +59,47 @@ private[control] def ss2tfOf(sys: _Expression, s: _Variable, env: Environment): 
                if d.size == 1 && d.head.size == 1 && d.head.head.isZero then (Vector.fill(cq._1.size, bq._1.head.size)(Q.zero), e)
                else (d, e)).filter((d, _) => d.size == cq._1.size && d.head.size == bq._1.head.size)
                .toRight("D must be a numeric matrix with as many rows as C and as many columns as B")
+    ((a, aExact), (b, bExact), (c, cExact), (d, dExact)) = (aq, bq, cq, dq)
+    n        = a.size
+    maxWork  = env.limits(Limit.MaxExactResolventWork)
+    over     = s"the exact transfer function of this $n-state model passes Limit.MaxExactResolventWork ($maxWork word " +
+               "products); a model of decimal cells is charged for their binary values"
+    resolved <- exactResolventWithin(a, maxWork).toRight(over)
+    (adj, det, spent) = resolved
+    numerators <- ss2tfNumerators(adj, det, b, c, d, maxWork - spent).toRight(over)
   yield
-    val ((a, aExact), (b, bExact), (c, cExact), (d, dExact)) = (aq, bq, cq, dq)
-    val n          = a.size
-    val (adj, det) = exactResolvent(a)
-    val exact      = aExact && bExact && cExact && dExact
-    val zero       = if exact then exactQ(Q.zero) else _Number(0)
-    val transfer = Vector.tabulate(c.size, b.head.size) { (i, j) =>
-      val viaStates = (for k <- 0 until n; l <- 0 until n yield adj(k * n + l).map(_ * c(i)(k) * b(l)(j)))
-        .foldLeft(Vector.empty[Q])(realisationAdd)
-      val num = realisationTrim(realisationAdd(viaStates, det.map(_ * d(i)(j))))
+    val exact = aExact && bExact && cExact && dExact
+    val zero  = if exact then exactQ(Q.zero) else _Number(0)
+    val transfer = numerators.map { num =>
       if num.isEmpty then zero
       else if exact then qTfFraction(num, det, s)
       else
         val (lowNum, lowDen) = qLowestTerms(num, det)
         realisationDoubleFraction(lowNum, lowDen, s)
-    }.flatten
+    }
     if transfer.size == 1 then transfer.head else _Matrix(c.size, b.head.size, transfer)
+
+/** The numerators `C·adj(sI − A)·B + D·det(sI − A)`, output by output, within `maxWork` word products (F_0526): each
+ *  cell is charged its combination, `n²` scaled polynomials of degree below `n`, and the lowest terms the caller
+ *  takes, a Euclidean gcd of degree `n` charged `(n + 1)³` products of the largest coefficients.
+ *  @return the numerators row-major, or `None` past the budget */
+private def ss2tfNumerators(adj: Vector[QPoly], det: QPoly, b: QMat, c: QMat, d: QMat, maxWork: Long): Option[Vector[QPoly]] =
+  val n = det.size - 1
+  def widest(qs: Iterable[Q]): Long = qs.iterator.map(qWords).maxOption.getOrElse(1L)
+  val (wAdj, wDet, wB, wC) = (widest(adj.flatten), widest(det), widest(b.flatten), widest(c.flatten))
+  val cells = for i <- c.indices; j <- b.head.indices yield (i, j)
+  val m       = (n + 1).toLong
+  val combine = m * m * m * wAdj * (wB + wC)
+  cells.foldLeft(Option((Vector.empty[QPoly], 0L))) { case (acc, (i, j)) =>
+    // charged before the work: the combination from the sizes known, the lowest terms once the numerator is
+    acc.filter(_._2 + combine <= maxWork).flatMap { (done, spent) =>
+      val viaStates = (for k <- 0 until n; l <- 0 until n yield adj(k * n + l).map(_ * c(i)(k) * b(l)(j)))
+        .foldLeft(Vector.empty[Q])(realisationAdd)
+      val num   = realisationTrim(realisationAdd(viaStates, det.map(_ * d(i)(j))))
+      val total = spent + combine + m * m * m * widest(num) * wDet
+      Option.when(total <= maxWork)((done :+ num, total))
+    }
+  }.map(_._1)
 
 /** [[tf2ss]] with its reason (F_0492).
  *  @param g the transfer function, its session bindings already substituted

@@ -35,16 +35,44 @@ private[leonardo] def qMatrixOf(r: Either[_Expression, _Value]): Option[(QMat, B
  *  @param a the square matrix
  *  @return the row-major cells of `adj(sI − A)` and `det(sI − A)`, coefficient `i` of `sⁱ` at index `i` */
 private[leonardo] def exactResolvent(a: QMat): (Vector[QPoly], QPoly) =
+  exactResolventWithin(a, Long.MaxValue).map((adj, det, _) => (adj, det)).get
+
+/** [[exactResolvent]] within a budget of word products (F_0526), and the work it spent.  Each product of two cells
+ *  is charged the product of their sizes in 64-bit words ([[qWords]]), as the products are made, so a model of
+ *  decimal cells, which enter by their binary values, is charged for its larger entries: a dense 16-state one took
+ *  64 s on Node uncharged.  The trace of `A·Mₖ` is taken without forming the product.
+ *  @param a       the square matrix
+ *  @param maxWork the budget, in word products
+ *  @return `adj(sI − A)`, `det(sI − A)` and the work spent, or `None` past the budget */
+private[leonardo] def exactResolventWithin(a: QMat, maxWork: Long): Option[(Vector[QPoly], QPoly, Long)] =
   val n        = a.size
   val identity = qIdentity(n)
-  def trace(x: QMat): Q = (0 until n).foldLeft(Q.zero)((acc, i) => acc + x(i)(i))
-  // State: the matrices M₁ … Mₖ so far, and the coefficients cₙ … cₙ₋ₖ, highest first.
-  val (ms, cs) = (1 to n).foldLeft((Vector.empty[QMat], Vector(Q.one))) { case ((ms, cs), k) =>
-    val previous = ms.lastOption.getOrElse(Vector.fill(n, n)(Q.zero))
-    val product  = qMatMul(a, previous)
-    val mk       = Vector.tabulate(n, n)((i, j) => product(i)(j) + cs.last * identity(i)(j))
-    (ms :+ mk, cs :+ -trace(qMatMul(a, mk)) / k)
+  val aWords   = a.map(_.map(qWords))
+  // tr(A·M) = Σ aᵢₗ·mₗᵢ, and its charge
+  def traceOf(m: QMat): Q = (for i <- 0 until n; l <- 0 until n yield a(i)(l) * m(l)(i)).foldLeft(Q.zero)(_ + _)
+  def traceWork(m: QMat): Long = (for i <- 0 until n; l <- 0 until n yield aWords(i)(l) * qWords(m(l)(i))).sum
+  // State: the matrices M₁ … Mₖ so far, the coefficients cₙ … cₙ₋ₖ highest first, and the work spent.
+  @annotation.tailrec
+  def step(k: Int, ms: Vector[QMat], cs: Vector[Q], spent: Long): Option[(Vector[QMat], Vector[Q], Long)] =
+    if k > n then Some((ms, cs, spent))
+    else
+      val previous = ms.lastOption.getOrElse(Vector.fill(n, n)(Q.zero))
+      val first    = spent + qMatMulWork(aWords, previous)
+      if first > maxWork then None
+      else
+        val product = qMatMul(a, previous)
+        val mk      = Vector.tabulate(n, n)((i, j) => product(i)(j) + cs.last * identity(i)(j))
+        val second  = first + traceWork(mk)
+        if second > maxWork then None else step(k + 1, ms :+ mk, cs :+ -traceOf(mk) / k, second)
+  step(1, Vector.empty, Vector(Q.one), 0L).map { (ms, cs, spent) =>
+    // ms(k − 1) multiplies s^(n − k); cs(k) is the coefficient of s^(n − k).
+    val adjugate = Vector.tabulate(n * n)(cell => Vector.tabulate(n)(power => ms(n - 1 - power)(cell / n)(cell % n)))
+    (adjugate, cs.reverse, spent)
   }
-  // ms(k − 1) multiplies s^(n − k); cs(k) is the coefficient of s^(n − k).
-  val adjugate = Vector.tabulate(n * n)(cell => Vector.tabulate(n)(power => ms(n - 1 - power)(cell / n)(cell % n)))
-  (adjugate, cs.reverse)
+
+/** A rational's size in 64-bit words, numerator and denominator together: the unit a product is charged in. */
+private[leonardo] def qWords(q: Q): Long = (q.numerator.bitLength + q.denominator.bitLength) / 64 + 1
+
+/** The word products of `x·y` for `x`'s cell sizes `xWords`: `Σₗ (Σᵢ |xᵢₗ|)·(Σⱼ |yₗⱼ|)`, in `O(n²)`. */
+private def qMatMulWork(xWords: Vector[Vector[Long]], y: QMat): Long =
+  y.indices.iterator.map(l => xWords.iterator.map(_(l)).sum * y(l).iterator.map(qWords).sum).sum

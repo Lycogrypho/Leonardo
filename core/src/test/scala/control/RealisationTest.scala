@@ -93,6 +93,19 @@ class RealisationTest extends AnyFlatSpec:
       assert(n.declineReason(env).nonEmpty, src)
   }
 
+  it should "decline past its work budget, saying so (F_0526)" in
+  {
+    // A dense 10-state model of decimal cells: its binary values cost about 6.6·10⁵ word products, 7 s uncharged.
+    val n = 10
+    def cell(i: Int, j: Int) = s"${(i * 7 + j * 3) % 19 - 9}/10"
+    val a   = (0 until n).map(i => (0 until n).map(cell(i, _)).mkString("[", ", ", "]")).mkString("[", ", ", "]")
+    val col = (0 until n).map(i => s"[${cell(i, 1)}]").mkString("[", ", ", "]")
+    val row = (0 until n).map(cell(2, _)).mkString("[[", ", ", "]]")
+    val node = parse(s"ss2tf(stateSpace($a, $col, $row, [[0]]), s)").asInstanceOf[_Ss2tf]
+    assert(node.eval(env) == Left(node))
+    assert(node.declineReason(env).exists(_.contains("MaxExactResolventWork")), node.declineReason(env))
+  }
+
   "tf2ss" should "give the controllable canonical form" in
   {
     val row = evaluated("tf2ss((s + 3)/(s^2 + 3*s + 2), s)")
