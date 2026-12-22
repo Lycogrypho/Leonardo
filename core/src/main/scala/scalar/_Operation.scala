@@ -57,6 +57,9 @@ case class Sum(a: _Expression, b: _Expression) extends _Operation:
       // has no case of its own on purpose — it falls through to `_Number` and comes back a
       // `_Number`, which is exactly the promotion lattice's float contagion.
       case (Right(x: _Rational), Right(y: _Rational)) => Right(x.add(y, env.rationalPolicy))
+      // F_0502: an exact complex operand, exact beside an exact partner, else the `Double` route.
+      case (Right(x: _Value), Right(y: _Value)) if _ExactComplex.involves(x, y) =>
+        _ExactComplex.add(x, y, env.rationalPolicy).orElse(_Complex.add(x, y)).toRight(Sum(x, y))
       // F_0231: a surd operand, exact over one radical, else the working-precision rational.
       case (Right(x: _Value), Right(y: _Value)) if _Surd.involves(x, y) =>
         _Surd.combine(x, y, env.workingPrecision)(_Surd.add, _ + _).toRight(this)
@@ -106,6 +109,8 @@ case class Product(a: _Expression, b: _Expression) extends _Operation:
       case (_, Right(z: _Rational)) if z.isZero => Right(z)
       case (Right(x: _Value), Right(y: _Value)) if overExactBudget(x, y, env, ExactOp.Multiply) => Left(this)   // F_0248
       case (Right(x: _Rational), Right(y: _Rational)) => Right(x.multiply(y, env.rationalPolicy))
+      case (Right(x: _Value), Right(y: _Value)) if _ExactComplex.involves(x, y) =>   // F_0502
+        _ExactComplex.multiply(x, y, env.rationalPolicy).orElse(_Complex.mul(x, y)).toRight(Product(x, y))
       case (Right(x: _Value), Right(y: _Value)) if _Surd.involves(x, y) =>
         _Surd.combine(x, y, env.workingPrecision)(_Surd.multiply, _ * _).toRight(this)
       // zero short-circuit for everything scalar or unreducible: 0 * e folds to 0
@@ -198,6 +203,9 @@ case class Ratio(a: _Expression, b: _Expression) extends _Operation:
       // domain error as below: `divide` returns None and the node stays symbolic.
       case (Right(x: _Rational), Right(y: _Rational)) =>
         x.divide(y, env.rationalPolicy).toRight(this)
+      // F_0502: a zero divisor answers `None` from both routes, so the node stays as written.
+      case (Right(x: _Value), Right(y: _Value)) if _ExactComplex.involves(x, y) =>
+        _ExactComplex.divide(x, y, env.rationalPolicy).orElse(_Complex.div(x, y)).toRight(Ratio(x, y))
       // A zero divisor answers `None` from both halves (`fromReal` catches the `Real` division),
       // so the node stays symbolic as for two rationals.
       case (Right(x: _Value), Right(y: _Value)) if _Surd.involves(x, y) =>
@@ -277,6 +285,10 @@ case class Power(base: _Expression, exp: _Expression) extends _Operation:
     (base.eval(env).map(_Based.unwrapExact), exp.eval(env).map(_Based.unwrapExact)) match   // F_0323
       // Exact tier first -- see the ORDER note in Sum.
       case (Right(b: _Rational), Right(e: _Rational)) => ratPow(b, e, env)
+      // F_0502: an exact complex to an integer power stays exact; to any other power it takes the `Double` route.
+      case (Right(b: _ExactComplex), Right(e: _Rational)) if e.toBigIntExact.exists(_.isValidInt) =>
+        _ExactComplex.pow(b, e.toBigIntExact.fold(0)(_.toInt), env.rationalPolicy, env.limits(Limit.MaxExactPowerBits))
+          .toRight(this)
       // F_0231: a surd to an integer power is exact; to a fractional one, or anything to a surd
       // power, a positive base leaves through `Real` as every irrational power always did.  A
       // non-positive base falls through to the complex principal value below.
@@ -342,7 +354,17 @@ case class Power(base: _Expression, exp: _Expression) extends _Operation:
       case None if b.signum >= 0 && halfInteger(e) =>
         halfNumerator(e).flatMap(k => _Surd.sqrtOf(b).flatMap(_Surd.pow(_, k, env.limits(Limit.MaxExactPowerBits))))
           .toRight(this)
+      // F_0502: a negative base whose root is rational, `(-r²)^(k/2) = (r·i)^k`, the principal value, exact.
+      case None if b.signum < 0 && halfInteger(e) && imaginaryRoot(b).isDefined =>
+        (for root <- imaginaryRoot(b); k <- halfNumerator(e)
+             p <- _ExactComplex.pow(_ExactComplex.of(_Rational.Zero, root), k, env.rationalPolicy,
+                                    env.limits(Limit.MaxExactPowerBits))
+         yield p).toRight(this)
       case None    => fractionalPow(b, e, env)
+
+  /** The rational `r` with `r² = −b`, for a negative `b` whose square root is rational (F_0502). */
+  private def imaginaryRoot(b: _Rational): Option[_Rational] =
+    _Surd.sqrtOf(b.negate).collect { case r: _Rational => r }
 
   /** Whether `e` is `k/2` with `k` odd: its reduced denominator is 2. */
   private def halfInteger(e: _Rational): Boolean =
@@ -519,4 +541,8 @@ private def exactSize(v: _Value): Option[(Long, Long)] = v match
   case s: _Surd     =>
     Some((math.max(s.a.maxBitLength, s.b.maxBitLength).toLong + s.d.bitLength,
           math.max(s.a.den.bitLength, s.b.den.bitLength).toLong))
+  // F_0502: the larger of the parts, as a surd's are counted
+  case c: _ExactComplex =>
+    Some((math.max(c.re.num.bitLength, c.im.num.bitLength).toLong.max(1L),
+          math.max(c.re.den.bitLength, c.im.den.bitLength).toLong))
   case _            => None

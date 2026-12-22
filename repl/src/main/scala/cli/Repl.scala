@@ -418,6 +418,8 @@ final class Session:
       }.mkString("[", ", ", "]")
     // `* i` written out, the magnitude unsigned: `re - b * i` re-parses through exact
     // multiplications by 0 and 1, so both parts come back bit for bit.
+    // F_0502: the exact ASCII form, `(a + b*i)`, re-read under `exact on` as the same value.
+    case c: _ExactComplex => c.exact
     case c: _Complex =>
       val sign = if c.im < 0 then "-" else "+"
       s"(${serializeDouble(c.re)} $sign ${serializeDouble(math.abs(c.im))} * i)"
@@ -2732,8 +2734,10 @@ object Session:
          |they are (sqrt(13) shows as √13 and types back with √).  Everything else -- every
          |transcendental function, any other fractional power -- is irrational, so it is
          |computed to the working precision (arbitrary precision, not a Double) and then
-         |carried on exactly.  Very large exact numbers are held to measured budgets: an
-         |operation past them stays unevaluated rather than running for minutes.
+         |carried on exactly.  i is exact too: (1 + 2i)*(3 - i) is exactly (5 + 5i), and
+         |tfpoles, tfzeros and damp give exact roots when every one has an exact form.
+         |Very large exact numbers are held to measured budgets: an operation past them
+         |stays unevaluated rather than running for minutes.
          |DISPLAY: a short fraction shows as n/d, a long one as a decimal at the display
          |precision -- but :save always writes the exact fraction, so nothing is lost.
          |decimal(x, n) writes x to n decimals (up to 1000), digits(x) is the size of an

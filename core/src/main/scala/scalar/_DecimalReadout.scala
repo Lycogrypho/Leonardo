@@ -141,7 +141,7 @@ object _Decimal:
     case b: _Based                  => Right(_Rational.exactDecimal(b.value).setScale(places, RoundingMode.HALF_UP))
     case n: _Number if n.d.isFinite => Right(_Rational.exactDecimal(n.d).setScale(places, RoundingMode.HALF_UP))
     case _: _Number                 => Left(Some("an infinite or undefined value has no decimals"))
-    case _: _Complex                => Left(Some("a complex value has no single decimal expansion"))
+    case _: _Complex | _: _ExactComplex => Left(Some("a complex value has no single decimal expansion"))
     case _: _Interval               => Left(Some("an interval has no single decimal expansion"))
     case _: _MatrixValue            => Left(Some("a matrix has no single decimal expansion"))
     case other                      => Left(Some(s"$other is not a real number"))

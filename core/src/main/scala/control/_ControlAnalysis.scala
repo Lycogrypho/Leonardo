@@ -63,7 +63,7 @@ case class _TfPoles(g: _Expression, v: _Variable) extends _Expression:
   override def eval(env: Environment): Either[_Expression, _Value] =
     val b = resolved(g, v, env)
     if provablyNone(b, v, denominator = true) then Right(_Bool(false))
-    else poles(b, v).map(rootsRow).getOrElse(Left(this))
+    else polesIn(b, v, env).map(rootsRow).getOrElse(Left(this))   // exact under `exact on` (F_0502)
 
   /** Why this call stays unevaluated, or `None` when it answers.
    *  @param env the evaluation environment
@@ -83,7 +83,7 @@ case class _TfZeros(g: _Expression, v: _Variable) extends _Expression:
   override def eval(env: Environment): Either[_Expression, _Value] =
     val b = resolved(g, v, env)
     if provablyNone(b, v, denominator = false) then Right(_Bool(false))
-    else zeros(b, v).map(rootsRow).getOrElse(Left(this))
+    else zerosIn(b, v, env).map(rootsRow).getOrElse(Left(this))
 
   /** Why this call stays unevaluated, or `None` when it answers.
    *  @param env the evaluation environment
@@ -112,7 +112,7 @@ case class _Damp(g: _Expression, v: _Variable) extends _Expression:
   private def polesOf(env: Environment): Option[Vector[_Value]] =
     val b = resolved(g, v, env)
     if provablyNone(b, v, denominator = true) then Some(Vector.empty)
-    else poles(b, v).map(_.sortBy(rootOrder))
+    else polesIn(b, v, env).map(_.sortBy(rootOrder))
 
   private def atOrigin(p: _Value): Boolean = _Complex.parts(p).contains((0.0, 0.0))
 
@@ -120,6 +120,9 @@ case class _Damp(g: _Expression, v: _Variable) extends _Expression:
   private def row(p: _Value, env: Environment): Option[Vector[_Expression]] =
     (Re(p).eval(env), Abs(p).eval(env)) match
       case (Right(re: _Rational), Right(wn: _Rational)) => re.negate.divide(wn).map(z => Vector(p, z, wn))
+      // F_0502: an exact complex pole has a surd modulus, and its ratio `−re/|p|` stays a surd
+      case (Right(re: _Rational), Right(wn: _Surd)) =>
+        Ratio(re.negate, wn).eval(env).toOption.map(z => Vector(p, z, wn))
       case (Right(re), Right(wn)) =>
         for (x, _) <- _Complex.parts(re); (w, _) <- _Complex.parts(wn) yield
           Vector(p, _Number(-x / w + 0.0), wn)   // + 0.0: an undamped pair's ratio is 0, never -0

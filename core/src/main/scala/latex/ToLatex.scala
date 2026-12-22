@@ -250,6 +250,13 @@ object ToLatex:
     case d: _DecimalText => (d.display, if d.value.signum < 0 then AtSum else Atomic)
     // A non-real complex value is a sum `a + bi` or a product `bi`: Atomic made `(2i)^x` render
     // `2.0i^{x}`, read as `2·iˣ` (F_0206).  Only the bare `i` is a single symbol.
+    // F_0502: an exact complex number with its parts as fractions, `-1 + 2i`, `\frac{1}{2}i`; bracketed as a
+    // sum, as the `Double` one is, a lone imaginary part a product.
+    case c: _ExactComplex =>
+      val mag  = c.im.abs
+      val term = if mag == _Rational.One then "i" else s"${render(mag)._1}i"
+      if c.re.isZero then (if c.im.signum < 0 then (s"-$term", AtSum) else (term, AtProduct))
+      else (s"\\left(${render(c.re)._1} ${if c.im.signum < 0 then "-" else "+"} $term\\right)", Atomic)
     case c: _Complex =>
       val text = escape(c.toString)
       (text, if text == "i" || text.startsWith("(") then Atomic

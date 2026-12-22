@@ -332,8 +332,8 @@ silently.
 that turn every decimal into the small fraction it looks like, so a computed `1.9999999999999991`
 becomes `2`; when a decimal does not look like one, the default is the working precision, at
 most 15 (all a `Double` carries).  A matrix becomes an exact matrix, a symbolic expression
-keeps its shape.  A complex number or an interval has no exact form, so the call declines and
-says why.  When an exact input comes back as decimals that all look like small fractions, the
+keeps its shape, and a complex number converts part by part (`rationalize(0.5 + 2*i)` is
+`(1/2 + 2i)`).  An interval has no exact form, so the call declines and says why.  When an exact input comes back as decimals that all look like small fractions, the
 REPL offers it in a note, and the offer is exactly what `rationalize(...)` gives; a decimal
 that does not look like a small fraction gets no such offer, and a square root needs none (in
 exact mode `norm([[2], [3]])` is the exact `√13`):

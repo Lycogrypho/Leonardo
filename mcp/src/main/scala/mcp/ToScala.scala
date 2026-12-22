@@ -33,6 +33,7 @@ object ToScala:
       if r.den == BigInt(1) then Right(s"core._Rational(${big(r.num)})")
       else Right(s"core._Rational.of(${big(r.num)}, ${big(r.den)}).get")
     case c: _Complex  => Right(s"core._Complex.of(${dbl(c.re)}, ${dbl(c.im)})")
+    case c: _ExactComplex => for re <- apply(c.re); im <- apply(c.im) yield s"core._ExactComplex.of($re, $im)"   // F_0502
     case t: _Truth    => Right(s"core._Truth.of(${dbl(t.d)})")
     case b: _Based    => Right(b.exact.fold(s"core._Based.of(${dbl(b.value)}, ${b.base}, ${b.balanced})")(n =>
                            s"core._Based.ofExact(${big(n)}, ${b.base}, ${b.balanced})"))   // F_0323

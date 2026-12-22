@@ -63,9 +63,15 @@ class RationalizeTest extends AnyFlatSpec:
     assert(eval("rationalize(1/3)", exactMode = true) == Right(q(1, 3)))
   }
 
+  it should "convert a complex value part by part, each to its small fraction (F_0502)" in {
+    assert(eval("rationalize(1/3 + 2*i)") == Right(_ExactComplex.of(q(1, 3), q(2, 1))))
+    eval("rationalize(x + i)") match
+      case Left(e) => assert(e.freeVars == Set("x") && !e.isInstanceOf[_Rationalize], e)
+      case other   => fail(s"$other")
+  }
+
   it should "decline, as a whole, what it cannot make exact" in {
-    for s <- List("rationalize(1 + i)", "rationalize(inf)", "rationalize([1, 2])", "rationalize(x + i)",
-                  "rationalize(0.5, 16)", "rationalize(0.5, 0)", "rationalize(0.5, 2.5)") do
+    for s <- List("rationalize(inf)", "rationalize([1, 2])", "rationalize(0.5, 16)", "rationalize(0.5, 0)", "rationalize(0.5, 2.5)") do
       Parser.parse(s).get match
         case n: _Rationalize =>
           assert(n.eval(env).left.exists(_.isInstanceOf[_Rationalize]), s)

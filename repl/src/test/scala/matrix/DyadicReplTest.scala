@@ -28,5 +28,5 @@ class DyadicReplTest extends AnyFlatSpec:
     val s = Session()
     s.execute("exact on")
     assert(s.execute("dyadic(0.1)") == "1/10")
-    assert(Session().execute("dyadic(1 + i)").contains("note: dyadic declined: "))
+    assert(Session().execute("dyadic(inf)").contains("note: dyadic declined: "))
   }

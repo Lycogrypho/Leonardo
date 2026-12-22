@@ -180,12 +180,13 @@ private def polyOf(e: _Expression)(using ctx: Expansion): Part = e match
 
 /** A number a polynomial may carry as a coefficient: real, exact, based or complex. */
 private def isCoefficient(v: _Value): Boolean = v match
-  case _: _Complex | _Number(_) => true
+  case _: _Complex | _: _ExactComplex | _Number(_) => true   // F_0502: an exact complex coefficient
   case _                        => false
 
 /** Whether a coefficient is finite: a complex one by both parts. */
 private def finiteCoefficient(c: _Value): Boolean = c match
   case z: _Complex => _Complex.parts(z).exists((re, im) => re.isFinite && im.isFinite)
+  case _: _ExactComplex => true
   case _Number(d)  => d.isFinite
   case _           => false
 

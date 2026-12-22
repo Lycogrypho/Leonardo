@@ -79,7 +79,7 @@ case class _Dot(u: _Expression, v: _Expression) extends _Expression:
 /** Whether a cell is or contains a complex value: `x + i` is no more a real cell than `i` is, and
  *  `dot` takes no conjugate (F_0160 Decision 1), so either is refused (F_0205). */
 private def holdsComplex(e: _Expression): Boolean =
-  e.isInstanceOf[_Complex] || e.children.exists(holdsComplex)
+  e.isInstanceOf[_Complex] || e.isInstanceOf[_ExactComplex] || e.children.exists(holdsComplex)
 
 /** `cross(u, v)` — the right-handed product of two 3-vectors, in the first argument's shape
  *  (F_0161): `(u₂v₃ − u₃v₂, u₃v₁ − u₁v₃, u₁v₂ − u₂v₁)`, so `cross(e₁, e₂) = e₃`.
@@ -139,7 +139,7 @@ case class _Trace(m: _Expression) extends _Expression:
 private def shapeOf(r: Either[_Expression, _Value]): Option[(Int, Int)] = r match
   case Right(v: _MatrixValue)    => Some((v.rows, v.cols))
   case Left(m: _MatrixShaped)    => Some((m.rows, m.cols))
-  case Right(_Number(_) | _: _Complex) => Some((1, 1))
+  case Right(_Number(_) | _: _Complex | _: _ExactComplex) => Some((1, 1))
   case _                         => None
 
 

@@ -40,6 +40,9 @@ private def sumOf(a: _Expression, b: _Expression): _Expression = (exactly(a), ex
   case (x: _Rational, y: _Rational) => x.add(y, _Rational.DefaultPolicy)
   // F_0231: a surd cell, exact over one radical; otherwise left as a sum, which the matrix's own
   // evaluation answers at the working precision (no environment here to read it).
+  // F_0502: an exact complex cell, exact beside an exact partner, else the `Double` complex route.
+  case (x: _Value, y: _Value) if _ExactComplex.involves(x, y) =>
+    _ExactComplex.add(x, y, _Rational.DefaultPolicy).orElse(_Complex.add(x, y)).getOrElse(Sum(a, b))
   case (x: _Value, y: _Value) if _Surd.involves(x, y) => _Surd.add(x, y).getOrElse(Sum(a, b))
   case (_Number(x), _Number(y))     => _Number(x + y)
   case (x: _Value, y: _Value) if isComplexPair(x, y) => _Complex.add(x, y).getOrElse(Sum(a, b))
@@ -58,6 +61,8 @@ private[matrix] def productOf(a: _Expression, b: _Expression): _Expression = (ex
   case (z: _Rational, _) if z.isZero          => z
   case (_, z: _Rational) if z.isZero          => z
   case (x: _Rational, y: _Rational)           => x.multiply(y, _Rational.DefaultPolicy)
+  case (x: _Value, y: _Value) if _ExactComplex.involves(x, y) =>   // F_0502
+    _ExactComplex.multiply(x, y, _Rational.DefaultPolicy).orElse(_Complex.mul(x, y)).getOrElse(Product(a, b))
   case (x: _Value, y: _Value) if _Surd.involves(x, y) => _Surd.multiply(x, y).getOrElse(Product(a, b))
   case (_Number(0.0), _) | (_, _Number(0.0))  => _Number(0)
   case (_Number(x), _Number(y))               => _Number(x * y)
@@ -283,6 +288,7 @@ private def complexDetRatio(v: _Matrix): Option[Double] =
   val n = v.rows
   val parts = v.elems.map {
     case c: _Complex   => Some((c.re, c.im))
+    case c: _ExactComplex => _Complex.parts(c)   // F_0502: read as a Double, as the kernel is
     case _Number(d)    => Some((d, 0.0))
     case _             => None
   }

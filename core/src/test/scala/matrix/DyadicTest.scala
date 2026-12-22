@@ -43,11 +43,15 @@ class DyadicTest extends AnyFlatSpec:
       case other => fail(s"gave $other")
   }
 
-  it should "decline a complex value and a non-finite one, with a reason" in {
-    for s <- List("dyadic(1 + i)", "dyadic(inf)") do
-      eval(s, exact = false) match
-        case Left(d: _Dyadic) => assert(d.declineReason(new Environment()).isDefined, s)
-        case other            => fail(s"$s gave $other")
+  it should "decline a non-finite value, with a reason" in {
+    eval("dyadic(inf)", exact = false) match
+      case Left(d: _Dyadic) => assert(d.declineReason(new Environment()).isDefined)
+      case other            => fail(s"dyadic(inf) gave $other")
+  }
+
+  it should "convert a complex value part by part (F_0502)" in {
+    val half = _Rational.of(BigInt(1), BigInt(2)).get
+    assert(eval("dyadic(0.5 + i)", exact = false) == Right(_ExactComplex.of(half, _Rational.One)))
   }
 
   it should "print as the call that rebuilds it" in {

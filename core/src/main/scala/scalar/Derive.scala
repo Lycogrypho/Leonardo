@@ -125,6 +125,7 @@ def derive(e: _Expression, v1: _Variable, v2: _Variable, rest: _Variable*): _Exp
 private def deriveImpl(e: _Expression, v: _Variable)(using t: Tier): _Expression = e match
   case _Number(_)           => t.n(0)
   case _: _Complex          => t.n(0)    // a complex constant, like any number
+  case _: _ExactComplex     => t.n(0)    // F_0502: an exact one too
   case _: _Constant         => t.n(0)    // a named constant (F_0289)
   case x: _Variable         => if x.variable == v.variable then t.n(1) else t.n(0)
   case Sum(a, b)            => dadd(deriveIn(a, v), deriveIn(b, v))

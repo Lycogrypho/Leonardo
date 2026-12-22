@@ -73,7 +73,7 @@ case class _Norm(x: _Expression, order: NormOrder = NormOrder.Default) extends _
         val rp = p.eval(env)
         (rp.toOption.flatMap(kindOf), NormOrder.Of(rp.toExpression))
     val grid = r match
-      case Right(c: _Complex) => Some(_Matrix(1, 1, Vector(c)))
+      case Right(c @ (_: _Complex | _: _ExactComplex)) => Some(_Matrix(1, 1, Vector(c)))
       case other              => cellGrid(other, scalars = true)
     (grid, kind) match
       case (Some(g), Some(k)) =>
@@ -180,7 +180,7 @@ private def matrixNorm(g: _Matrix, r: Either[_Expression, _Value], k: NormKind,
     case NormKind.Fro => vectorNorm(g.elems, NormKind.Two, env)
     case NormKind.One => largest(Vector.tabulate(g.cols)(j => Vector.tabulate(g.rows)(i => g(i, j))))
     case NormKind.Inf => largest(Vector.tabulate(g.rows)(i => Vector.tabulate(g.cols)(j => g(i, j))))
-    case NormKind.Two if !g.elems.exists(_.isInstanceOf[_Complex]) =>
+    case NormKind.Two if !g.elems.exists(c => c.isInstanceOf[_Complex] || c.isInstanceOf[_ExactComplex]) =>
       _MatrixValue.ofEvaluated(r).flatMap(_.svd(env.limits)).map((_, sigma, _) => Right(_Number(sigma.max)))
     case _ => None
 

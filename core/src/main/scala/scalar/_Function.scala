@@ -199,6 +199,11 @@ abstract class _Function extends _Expression:
       case Right(_Number(x))       => real(x).toRight(this)
       case Right(mv: _MatrixValue) => mapMatrix(mv, d => real(d).collect { case _Number(v) => v }.getOrElse(Double.NaN))
       case Right(c: _Complex)      => complex(c).toRight(rebuild(List(c)))
+      // F_0502: an exact complex takes the node's exact kernel, else its `Double` reading.
+      case Right(c: _ExactComplex) =>
+        exactComplexKernel.applyOrElse(c, (z: _ExactComplex) => _Complex.of(z.re.toDouble, z.im.toDouble) match
+          case d: _Complex => complex(d).toRight(rebuild(List(z)))
+          case other       => _Complex.parts(other).flatMap((x, _) => real(x)).toRight(rebuild(List(z))))
       case Left(m: _MatrixShaped)  => mapMatrixExpr(m, env)
       case Right(i: _Interval)     => intervalImage(i, env)
       // F_0289: a closed expression holding a named constant (`pi/6` in exact mode) -- the node's
@@ -224,6 +229,11 @@ abstract class _Function extends _Expression:
    *  @return the node's surd arm
    */
   protected def surdKernel: PartialFunction[_Surd, Either[_Expression, _Value]] = PartialFunction.empty
+
+  /** This function's exact value at an exact complex argument (F_0502), where it has one (`re`, `im`, `conj`,
+   *  `abs`).  Empty by default: the argument is then read as a `Double` complex, the value it stood for before.
+   *  A hook, like [[surdKernel]], so the published signature of [[evalUnary]] is unchanged. */
+  protected def exactComplexKernel: PartialFunction[_ExactComplex, Either[_Expression, _Value]] = PartialFunction.empty
 
   /** The one evaluation of a two-argument function with a real kernel and no matrix or complex
    *  extension (F_0149): an exact argument goes through [[viaDouble]], two reals through `kernel`.
@@ -454,6 +464,10 @@ case class Abs(e: _Expression) extends _Function with NamedFunction:
     case s if _Surd.signum(s).exists(_ < 0) => _Surd.negate(s).toRight(this)
     case s                                  => Right(s)
 
+  /** F_0502: the modulus `√(re² + im²)`, a rational or a surd. */
+  override protected def exactComplexKernel: PartialFunction[_ExactComplex, Either[_Expression, _Value]] =
+    case c => _Surd.sqrtOf(c.re.multiply(c.re).add(c.im.multiply(c.im))).toRight(this)
+
 
 /** The real part `re(e)` (F_0501).
  *
@@ -475,6 +489,9 @@ case class Re(e: _Expression) extends _Function with NamedFunction:
   override protected def surdKernel: PartialFunction[_Surd, Either[_Expression, _Value]] =
     case s => Right(s)
 
+  override protected def exactComplexKernel: PartialFunction[_ExactComplex, Either[_Expression, _Value]] =
+    case c => Right(c.re)   // F_0502
+
 
 /** The imaginary part `im(e)` (F_0501): `0` on a real argument, in its tier (an exact `0` for an
  *  exact rational or surd), and the imaginary component of a complex one.
@@ -492,6 +509,9 @@ case class Im(e: _Expression) extends _Function with NamedFunction:
   override protected def surdKernel: PartialFunction[_Surd, Either[_Expression, _Value]] =
     case _ => Right(_Rational.Zero)
 
+  override protected def exactComplexKernel: PartialFunction[_ExactComplex, Either[_Expression, _Value]] =
+    case c => Right(c.im)   // F_0502
+
 
 /** The complex conjugate `conj(e)` (F_0501): a real argument is itself, in its tier, and a complex
  *  one has its imaginary part negated.
@@ -508,6 +528,9 @@ case class Conj(e: _Expression) extends _Function with NamedFunction:
 
   override protected def surdKernel: PartialFunction[_Surd, Either[_Expression, _Value]] =
     case s => Right(s)
+
+  override protected def exactComplexKernel: PartialFunction[_ExactComplex, Either[_Expression, _Value]] =
+    case c => Right(_ExactComplex.of(c.re, c.im.negate))   // F_0502
 
 
 /** The argument `arg(e)`, the principal angle in `(-π, π]` (F_0501).
@@ -540,6 +563,22 @@ case class Arg(e: _Expression) extends _Function with NamedFunction:
 
   override protected def surdKernel: PartialFunction[_Surd, Either[_Expression, _Value]] =
     case s if _Surd.signum(s).isDefined => ofSign(_Surd.signum(s).getOrElse(0))
+
+  /** F_0502: on an axis or a diagonal the angle is a whole number of twelfths of `pi`, so it is exact
+   *  (`arg(-1 + i)` is `3*pi/4`); elsewhere `atan(im/re)` is no such multiple, and the `Double` reading answers. */
+  override protected def exactComplexKernel: PartialFunction[_ExactComplex, Either[_Expression, _Value]] =
+    case c if axisTwelfths(c).isDefined => Left(piTimesTwelfths(axisTwelfths(c).getOrElse(0)))
+
+  /** The angle of `c` in twelfths of `pi` on an axis or a diagonal, else `None`. */
+  private def axisTwelfths(c: _ExactComplex): Option[Int] =
+    val up = c.im.signum > 0
+    if c.re.isZero then Some(if up then 6 else -6)
+    else if c.re.abs == c.im.abs then Some((c.re.signum > 0, up) match
+      case (true, true)   => 3
+      case (true, false)  => -3
+      case (false, true)  => 9
+      case (false, false) => -9)
+    else None
 
   /** Why this call stays unevaluated at a zero argument, or `None` otherwise.
    *  @param env the evaluation environment

@@ -163,6 +163,7 @@ private def kernel(e: _Expression, leaves: Map[String, Kernel], env: Environment
   case _Number(d)    => Some(ConstK(d))
   case c: _Constant  => Some(ConstK(c.kind.value))   // F_0289: a closure is a Double reading
   case _: _Complex   => None    // a complex value has no Double closure
+  case _: _ExactComplex => None   // nor an exact one (F_0502)
   case _Variable(n)  => leaves.get(n).orElse(env.get(n).collect { case _Number(d) => ConstK(d) })
   case Sum(a, b)     => arith(a, b, leaves, env)(_ + _)
   case Product(a, b) => arith(a, b, leaves, env)(_ * _)

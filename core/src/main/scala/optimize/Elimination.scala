@@ -358,7 +358,7 @@ private def vanishesAtSamples(r: _Expression, env: Environment, tolerance: Doubl
 
 /** Whether no coordinate of the point is a non-real number. */
 private def isRealPoint(p: SolutionPoint): Boolean =
-  p.values.forall { case _: _Complex => false; case _ => true }
+  p.values.forall { case _: _Complex | _: _ExactComplex => false; case _ => true }
 
 /** Drops points equal, coordinate by coordinate, to one kept earlier.
  *

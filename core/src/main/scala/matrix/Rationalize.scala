@@ -24,9 +24,10 @@ import core.*
  *    looks rational ([[rationalizeDigits]], F_0240), **else to the working precision, capped at
  *    15**, the digits a `Double` carries (`_Rational.DoubleReliableDigits`); an explicit one must
  *    be a whole number in `1 .. 15`.
- *  - **A value it cannot make exact declines the whole call** (the owner's decision): a complex
- *    number (no exact complex carrier exists), an interval, a non-finite value.  Converting the
- *    rest would leave a result in two tiers that demotes again on evaluation.
+ *  - A complex number converts part by part, into an exact complex value (F_0502).
+ *  - **A value it cannot make exact declines the whole call** (the owner's decision): an
+ *    interval, a non-finite value.  Converting the rest would leave a result in two tiers that
+ *    demotes again on evaluation.
  *
  *  It works outside exact mode too, since it is asked for; `:save` groups the exact value it
  *  leaves under `exact on` (F_0090).
@@ -62,7 +63,7 @@ case class _Rationalize(x: _Expression, digits: Option[_Expression] = None) exte
    *  still converted faithfully. */
   private def digitsFor(r: _Expression, env: Environment): Either[String, Int] =
     digits.map(_.eval(env)) match
-      case None => Right(decimalLeaves(r).flatMap(rationalizeDigits)
+      case None => Right(leavesOf(r, complexParts = true).flatMap(rationalizeDigits)
         .getOrElse(math.min(env.workingPrecision, _Rational.DoubleReliableDigits)))
       case Some(Right(_Number(d))) if Whole.isWhole(d) && d >= 1 && d <= _Rational.DoubleReliableDigits => Right(d.toInt)
       case Some(_) =>
@@ -93,8 +94,8 @@ private[leonardo] def dyadicExpr(e: _Expression): Either[String, _Expression] =
   })
 
 /** `e` with every decimal leaf (a `_Number`, a `_Based`, a dense matrix's cell) converted by `number`, the exact
- *  leaves kept; a complex value or an interval is the reason there is none.  The walk `rationalize` and `dyadic`
- *  share (F_0170, F_0481).
+ *  leaves kept, a complex value part by part; an interval is the reason there is none.  The walk `rationalize`
+ *  and `dyadic` share (F_0170, F_0481).
  *
  *  @param e      an evaluated expression
  *  @param number the conversion of a decimal leaf, defined on every `_Number` the widening extractor reads
@@ -106,7 +107,12 @@ private def exactLeaves(e: _Expression, number: PartialFunction[_Value, Either[S
     // Double, and the call would replace the exact value it was asked to produce.
     case r: _Rational  => Right(r)
     case s: _Surd      => Right(s)
-    case c: _Complex   => Left(s"$c is complex, and no exact complex value exists")
+    case c: _ExactComplex => Right(c)
+    // F_0502: a complex value converts part by part, into an exact complex number when both parts are rational.
+    case c: _Complex   =>
+      (number(_Number(c.re)), number(_Number(c.im))) match
+        case (Right(re: _Rational), Right(im: _Rational)) => Right(_ExactComplex.of(re, im))
+        case _ => Left(s"$c is complex, and a part of it has no exact value")
     case i: _Interval  => Left(s"$i is an interval, which has no single exact value")
     case v: _Value if number.isDefinedAt(v) => number(v)
     case m: _MatrixValue =>
@@ -127,9 +133,9 @@ private def exactLeaves(e: _Expression, number: PartialFunction[_Value, Either[S
  *  `0.1` is stored as.  `rationalize` answers the fraction a decimal was *meant* to be; this answers the one it
  *  *is*, read off the bits (`_Rational.fromDouble`, exact on both platforms).  Under `exact on` the literal `0.1` is
  *  already `1/10`, so that is the answer.  As `rationalize`: a dense matrix becomes the exact `_Matrix` carrier, a
- *  symbolic expression keeps its shape, an exact leaf is kept, and a complex value, an interval or a non-finite
- *  value declines the whole call.  The REPL shows the fractions of a line whose answer is this call in full, past
- *  `MaxDisplayDigits` (the owner's decision).
+ *  symbolic expression keeps its shape, an exact leaf is kept, a complex value converts part by part, and an
+ *  interval or a non-finite value declines the whole call.  The REPL shows the fractions of a line whose answer
+ *  is this call in full, past `MaxDisplayDigits` (the owner's decision).
  *
  *  @param x the expression whose decimals to convert
  */
@@ -198,12 +204,18 @@ private[leonardo] def rationalizeDigits(ds: List[Double]): Option[Int] =
   }
 
 /** The decimal leaves of an evaluated expression, a dense matrix's cells included, or `None` when
- *  it holds a value `rationalize` declines (a complex number, an interval). */
-private[leonardo] def decimalLeaves(e: _Expression): Option[List[Double]] = e match
-  case _: _Rational | _: _Surd   => Some(Nil)
+ *  it holds an interval or a `Double` complex number.  The REPL's offer reads this, so a complex
+ *  answer is never offered (F_0424: whole parts already print without a decimal). */
+private[leonardo] def decimalLeaves(e: _Expression): Option[List[Double]] = leavesOf(e, complexParts = false)
+
+/** As [[decimalLeaves]], with a `Double` complex number's two parts among the leaves when
+ *  `complexParts`: `rationalize`'s default digits, since it converts one part by part (F_0502). */
+private def leavesOf(e: _Expression, complexParts: Boolean): Option[List[Double]] = e match
+  case _: _Rational | _: _Surd | _: _ExactComplex => Some(Nil)
   case b: _Based if b.isExact    => Some(Nil)   // F_0323: before the widening `_Number` arm
-  case _: _Complex | _: _Interval => None
+  case c: _Complex               => Option.when(complexParts)(List(c.re, c.im))
+  case _: _Interval              => None
   case _Number(d)                => Some(List(d))
   case m: _MatrixValue           => Some(m.toVector.toList)
   case _: _Value                 => Some(Nil)
-  case other => sequence(other.children.map(decimalLeaves)).map(_.flatten)
+  case other => sequence(other.children.map(leavesOf(_, complexParts))).map(_.flatten)

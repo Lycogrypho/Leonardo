@@ -39,6 +39,10 @@ private[equation] def compareSides(
     case (Right(a: _Rational), Right(b: _Rational)) => Right(_Bool(agreeToWorkingPrecision(a, b, env)))
     case (Right(a: _Value), Right(b: _Value)) if _Surd.involves(a, b) =>
       exactAgree(a, b, env).map(e => _Bool(e)).toRight(wrap(a, b))
+    // F_0502: two exact values, one complex, compare part by part at the working precision; beside an inexact
+    // value the `Double` arm below compares them.
+    case (Right(a: _Value), Right(b: _Value)) if exactComplexAgree(a, b, env).isDefined =>
+      exactComplexAgree(a, b, env).map(e => _Bool(e)).toRight(wrap(a, b))
     case (Right(_Number(a)), Right(_Number(b))) =>
       Right(_Bool(math.abs(a - b) <= tolerance))
     case (Right(x: _MatrixValue), Right(y: _MatrixValue)) =>
@@ -93,6 +97,16 @@ private[leonardo] def exactAgree(a: _Value, b: _Value, env: Environment): Option
   for qa <- _Surd.exactOf(a, digits); qb <- _Surd.exactOf(b, digits)
   yield agreeToWorkingPrecision(qa, qb, env)
 
+/** Whether two exact values, at least one an exact complex number, agree part by part to the working precision
+ *  (F_0502, the F_0177 rule); `None` when neither is an exact complex or either is not exact.
+ *
+ *  @return whether they agree, or `None` */
+private[leonardo] def exactComplexAgree(a: _Value, b: _Value, env: Environment): Option[Boolean] =
+  if !_ExactComplex.involves(a, b) then None
+  else
+    for (ar, ai) <- _ExactComplex.exactParts(a); (br, bi) <- _ExactComplex.exactParts(b)
+    yield agreeToWorkingPrecision(ar, br, env) && agreeToWorkingPrecision(ai, bi, env)
+
 /** The order of two exact values, at least one a surd: `0` when they agree to the working
  *  precision ([[exactAgree]]), else the sign of their difference, decided exactly over one
  *  radical and through the precise readings otherwise (which differ, so they cannot tie).
@@ -145,6 +159,7 @@ private def matrixEqual(ra: Either[_Expression, _Value], rb: Either[_Expression,
   def cellEqual(a: _Value, b: _Value): Option[Boolean] = (a, b) match
     case (x: _Rational, y: _Rational) => Some(agreeToWorkingPrecision(x, y, env))
     case (x, y) if _Surd.involves(x, y) => exactAgree(x, y, env)
+    case (x, y) if exactComplexAgree(x, y, env).isDefined => exactComplexAgree(x, y, env)
     case _ =>
       for (ar, ai) <- _Complex.parts(a); (br, bi) <- _Complex.parts(b)
       yield math.abs(ar - br) <= tolerance && math.abs(ai - bi) <= tolerance

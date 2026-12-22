@@ -1435,7 +1435,8 @@ object Parser extends JavaTokenParsers:
     // `_x`, so a name the assignment accepted could never be read back.
     """pi(?![a-zA-Z0-9_])""".r  ^^ { _ => irrational(math.Pi, piAt) } |
     """e(?![a-zA-Z0-9_])""".r   ^^ { _ => irrational(math.E, eAt)   } |
-    """i(?![a-zA-Z0-9_])""".r   ^^^ _Complex.of(0, 1)                |
+    // F_0502: exact mode reads `i` as the exact unit, as it reads a literal exactly
+    """i(?![a-zA-Z0-9_])""".r   ^^ { _ => if exactPrecision.get().isDefined then _ExactComplex.I else _Complex.of(0, 1) } |
     """inf(?![a-zA-Z0-9_])""".r ^^^ _Number(Double.PositiveInfinity) |
     """true(?![a-zA-Z0-9_])""".r    ^^^ _Bool(true)                 |
     """false(?![a-zA-Z0-9_])""".r   ^^^ _Bool(false)                |

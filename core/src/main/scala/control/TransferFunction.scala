@@ -193,16 +193,10 @@ def dcgain(g: _Expression, v: _Variable): Option[Double] =
     case _                                              => None
 
 /** Real part of a pole, for the stability tests. */
-private def realPart(p: _Value): Option[Double] = p match
-  case c: _Complex => _Complex.parts(c).map(_._1)
-  case _Number(d)  => Some(d)
-  case _           => None
+private def realPart(p: _Value): Option[Double] = _Complex.parts(p).map(_._1)   // an exact pole too (F_0502)
 
 /** Modulus of a pole, for the discrete stability test. */
-private def modulus(p: _Value): Option[Double] = p match
-  case c: _Complex => _Complex.parts(c).map((re, im) => math.hypot(re, im))
-  case _Number(d)  => Some(math.abs(d))
-  case _           => None
+private def modulus(p: _Value): Option[Double] = _Complex.parts(p).map((re, im) => math.hypot(re, im))
 
 /** Continuous-time stability: every pole strictly in the left half-plane.
  *
@@ -340,7 +334,7 @@ def bode(g: _Expression, v: _Variable, w: Double): Option[(Double, Double)] =
 private def responseAt(g: _Expression, v: _Variable, w: Double,
                        env: Environment): Option[(Double, Double)] =
   substitute(g, Map(v.variable -> _Complex.of(0, w))).eval(env) match
-    case Right(c: _Complex) =>
+    case Right(c @ (_: _Complex | _: _ExactComplex)) =>
       _Complex.parts(c).filter((re, im) => re.isFinite && im.isFinite)
         .map((re, im) => (math.hypot(re, im), math.atan2(im, re)))
     case Right(_Number(d)) if d.isFinite => Some((math.abs(d), if d < 0 then math.Pi else 0.0))

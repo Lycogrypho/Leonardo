@@ -25,7 +25,7 @@ private[leonardo] def finiteOption(d: Double): Option[Double] = Option.when(d.is
  *  @param v the value
  *  @return the sort key */
 private[leonardo] def rootOrder(v: _Value): (Double, Double) = v match
-  case c: _Complex => _Complex.parts(c).getOrElse((Double.MaxValue, Double.MaxValue))
+  case c @ (_: _Complex | _: _ExactComplex) => _Complex.parts(c).getOrElse((Double.MaxValue, Double.MaxValue))
   case _Number(d)  => (d, 0.0)
   case _           => (Double.MaxValue, Double.MaxValue)
 

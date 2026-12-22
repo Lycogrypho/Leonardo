@@ -37,6 +37,8 @@ object _Complex:
     // reach this reader.  (A separate `_Rational` arm below this one was unreachable, F_0213.)
     case _Number(x)   => Some((x, 0.0))
     case c: _Complex  => Some((c.re, c.im))
+    // F_0502: an exact complex degrades here, so a kernel with no exact arm reads it as it reads a `_Complex`.
+    case c: _ExactComplex => Some((c.re.toDouble, c.im.toDouble))
     case _            => None
 
   private def finiteVal(re: Double, im: Double): Option[_Value] =

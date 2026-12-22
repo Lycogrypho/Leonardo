@@ -10,11 +10,10 @@ class RationalizeReplTest extends AnyFlatSpec:
 
   private def exactSession: Session = { val s = new Session(); s.execute("exact on"); s }
 
-  "rationalize" should "answer an exact value, and say why it declines" in {
+  "rationalize" should "answer an exact value, a complex one part by part (F_0502)" in {
     val s = new Session()
     assert(s.execute("rationalize(0.25)") == "1/4")
-    val declined = s.execute("rationalize(1 + i)")
-    assert(declined.contains("note: rationalize declined:") && declined.contains("complex"), declined)
+    assert(s.execute("rationalize(1 + i)") == "(1 + i)")
   }
 
   "the note" should "offer rationalize on decimals that look exact, in exact mode" in {

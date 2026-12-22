@@ -117,12 +117,12 @@ private def orComplex(real: _Expression, e: _Expression, v: _Variable, p: Double
   case declined: _Limit =>
     def at(x: Double): Option[(Double, Double)] =
       e.eval(env.withBinding(v.variable, _Number(x))) match
-        case Right(c: _Complex) => _Complex.parts(c).filter((a, b) => a.isFinite && b.isFinite)
+        case Right(c @ (_: _Complex | _: _ExactComplex)) => _Complex.parts(c).filter((a, b) => a.isFinite && b.isFinite)
         case Right(_Number(d)) if d.isFinite => Some((d, 0.0))
         case _ => None
     def dist(a: (Double, Double), b: (Double, Double)): Double = math.hypot(a._1 - b._1, a._2 - b._2)
     e.eval(env.withBinding(v.variable, _Number(p))) match
-      case Right(c: _Complex) if !jumpsAt(e, v, p, env) =>
+      case Right(c @ (_: _Complex | _: _ExactComplex)) if !jumpsAt(e, v, p, env) =>
         _Complex.parts(c).filter((a, b) => a.isFinite && b.isFinite).filter { fp =>
           val eps = math.max(1e-8, math.abs(p) * 1e-6)
           def side(s: Double): Boolean = (at(p + s * eps), at(p + s * eps * 1e-3)) match

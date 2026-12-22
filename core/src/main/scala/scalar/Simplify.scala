@@ -82,6 +82,7 @@ private def matrixValued(x: _Expression): Boolean = x match
 private def simplifyImpl(e: _Expression)(using t: Tier): _Expression = e match
   case _: _Number   => e
   case _: _Complex  => e
+  case _: _ExactComplex => e   // F_0502: a value, like the others
   case _: _Variable => e
 
   case Sum(a, b) =>

@@ -131,6 +131,7 @@ private[cli] final class Display(precision: Int, symmetric: Boolean, prettyOn: B
       case d: probability._Distribution => Some(d.display(precision))
       case n: _Number      => Some(n.display(precision))
       case c: _Complex     => Some(c.display(precision))
+      case c: _ExactComplex => Some(c.display(precision))   // F_0502
       case t: _Truth       => Some(t.display(precision))
       // F_0008: an interval displays rounded OUTWARD, so what is shown still contains it.
       case i: _Interval    => Some(i.display(precision))

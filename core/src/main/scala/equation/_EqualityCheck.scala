@@ -41,7 +41,7 @@ case class _EqualityCheck(lhs: _Expression, rhs: _Expression) extends _ElementWi
   private def identicallyEqual(l: _Expression, r: _Expression): Boolean =
     def scalarAlgebra(x: _Expression): Boolean = x match
       case _: _MatrixShaped | _: _MatrixProductShaped | _: _MatrixSumShaped | _: matrix._MatrixOperation => false
-      case _: _Number | _: _Rational | _: _Surd | _: _Complex => true
+      case _: _Number | _: _Rational | _: _Surd | _: _Complex | _: _ExactComplex => true
       case _: _Value                                          => false
       case other                                              => other.children.forall(scalarAlgebra)
     // F_0452: a divisor that is or simplifies to zero, through the test the algebraic pass uses

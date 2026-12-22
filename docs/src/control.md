@@ -870,6 +870,14 @@ frequency: `c2d(G, s, z, Ts, tustin, w)`.
 an artefact of `−cos(angle(0))`.  The parts of one pole, or of the whole row, are `re`, `im`, `arg`, `conj` and
 `abs`, which map element by element: `abs(tfpoles(G, s))` is the natural frequencies.
 
+**Under `exact on` the roots are exact when every one has an exact form.**  With exact coefficients, `tfpoles`,
+`tfzeros` and `damp` divide out each rational root as often as it divides, then solve what is left when it is a
+quadratic: two surds, or a conjugate pair of Gaussian rationals.  `tfpoles(1/(s^2 + 2*s + 5), s)` is
+`[[(-1 - 2i), (-1 + 2i)]]`, and `damp` of it has `ζ = √5/5` and `ωn = √5`.  If even one root has no exact form (a
+cubic with no rational root, or a pair whose imaginary part is a surd), the whole row stays in decimals, as with
+`exact off`.  An exact complex value carries on through `+`, `-`, `*`, `/` and integer powers; `abs`, `re`, `im` and
+`conj` of it stay exact, and so does `arg` on an axis or a diagonal.
+
 The rest of the library's analysis has prompt forms too.  `dcgain(G, s)` reads `G(0)` after cancelling a common
 factor, so `dcgain(s/(s*(s + 1)), s)` is `1`; a pole at the origin declines.  `bode(G, s, w)` and `nyquist(G, s,
 w)` answer one frequency, as the Scala functions do: `[[magnitude, phase]]` with the phase in radians, and

@@ -398,11 +398,14 @@ Discretisation `c2d`/`d2c` always names its method ([`Zoh`](https://en.wikipedia
   **Square roots stay exact**: the root of a fraction is a surd `a + b√d`, shown `√13` and
   typed with `√`, so a quadratic's roots (`solve(1 - 2k² = 0, k)` is `±√2/2`), a 2-norm, a
   standard deviation and a Cholesky factor come back exact, and `det`, `inv`, `lu` and `A^n` work
-  over a matrix whose surds share one root. Off by
+  over a matrix whose surds share one root. **`i` is exact too**: a complex value with rational
+  parts stays exact through the four operations and integer powers (`(1 + 2i)*(3 - i)` is
+  `(5 + 5i)`), and `tfpoles`, `tfzeros` and `damp` answer exact roots when every one has an
+  exact form (`-1 ± 2i` for `s² + 2s + 5`). Off by
   default, so the floating-point path is unchanged. A decimal comes back into the exact tier
   only when asked: `rationalize(x[, digits])` replaces every decimal of `x` (a number, a
-  matrix, a symbolic expression) with its nearest fraction, and declines a complex number or
-  an interval. The REPL offers it in a note when an exact input came back as decimals that
+  matrix, a symbolic expression) with its nearest fraction, a complex number part by part,
+  and declines an interval. The REPL offers it in a note when an exact input came back as decimals that
   all look like small fractions, as `lu` gives in exact mode. `dyadic(x)` gives instead the
   exact binary value a decimal is stored as (`dyadic(0.1)` is `3602879701896397/36028797018963968`),
   shown in full. The other way, `decimal(x, n)`

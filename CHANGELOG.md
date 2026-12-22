@@ -28,6 +28,13 @@ the form `## <version>` or `## <version> - <date>` so the extractor finds it.
 *Gathered for the next release; set its version and date before tagging.  Its number is decided at
 release time from MiMa's report.*
 
+**An exact complex number under `exact on`.**  `i` is exact: a complex value with rational parts stays exact
+through `+`, `-`, `*`, `/` and integer powers, so `(1 + 2i)*(3 - i)` is `(5 + 5i)`; `abs`, `re`, `im` and `conj` of it are exact,
+and `arg` is on an axis or a diagonal.  `tfpoles`, `tfzeros` and `damp` with exact coefficients answer exact roots when
+every one has an exact form: `tfpoles(1/(s^2 + 2*s + 5), s)` is `[[(-1 - 2i), (-1 + 2i)]]`.  Otherwise the row stays in
+decimals.  `rationalize` and `dyadic` now convert a complex value part by part, where they declined.  In Scala the
+value is `core._ExactComplex`.
+
 **The parts of a complex number, and `damp`.**  `re`, `im`, `arg` and `conj` are new functions, element-wise on a
 matrix, so `re(tfpoles(G, s))` reads a row of poles.  On a real they keep its tier: `re(-1/3)` is `-1/3` and
 `im` of it an exact `0` under `exact on`.  `arg(0)` stays as written with a note, since the angle of zero is

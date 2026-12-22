@@ -187,7 +187,7 @@ case class _DefIntegral(e: _Expression, v: _Variable, low_limit: _Expression, up
       case other                         => other.children.exists(unresolved)
     def at(x: _Expression, t: Double): Option[(Double, Double)] =
       x.eval(env.withBinding(v.variable, _Number(t))) match
-        case Right(c: _Complex)              => _Complex.parts(c).filter((p, q) => p.isFinite && q.isFinite)
+        case Right(c @ (_: _Complex | _: _ExactComplex)) => _Complex.parts(c).filter((p, q) => p.isFinite && q.isFinite)
         case Right(_Number(d)) if d.isFinite => Some((d, 0.0))
         case _                               => None
     def dist(p: (Double, Double), q: (Double, Double)): Double = math.hypot(p._1 - q._1, p._2 - q._2)
