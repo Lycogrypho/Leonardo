@@ -72,6 +72,17 @@ class RouthSpecialTest extends AnyFlatSpec:
     assert(cells == expected, cells)
   }
 
+  it should "be read in a decimal plant where the Double table reads it, not hidden by binary rounding (F_0521)" in
+  {
+    // s³ + 0.1s² + 0.3s + 0.03 = (s² + 0.3)(s + 0.1): marginally stable.  By the coefficients' binary values row s¹
+    // is a residue near 1e-17, not 0; read at RationalEps of its terms, as routhTable reads it, it is the zero row.
+    val n = parse("routhTable(1/(s^3 + 0.1*s^2 + 0.3*s + 0.03), s)").asInstanceOf[_Routh]
+    val t = table(n.eval(env)).map(_.map(c => at(c, "s", 0)))
+    val expected = Vector(Vector(1.0, 0.3), Vector(0.1, 0.03), Vector(0.2, 0.0), Vector(0.03, 0.0))
+    assert(t.size == 4 && t.zip(expected).forall((r, e) => r.zip(e).forall(close)), t)
+    assert(n.note(env).exists(nt => nt.contains("auxiliary") && nt.contains("s^1")), n.note(env))
+  }
+
   "a zero first entry" should "be replaced by eps, read as eps -> 0+" in
   {
     // s⁵ + 2s⁴ + 2s³ + 4s² + 11s + 10: row s³ is [0, 6]; two right-half-plane poles.

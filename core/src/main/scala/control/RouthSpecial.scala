@@ -12,8 +12,11 @@ import spire.math.Rational as Q
  *  **Every entry is a rational function of at most one parameter over the rationals**, kept in lowest terms by
  *  [[qLowestTerms]], so `(2K − 1)/K` stays that and a zero is exactly zero.  A `Double` plant enters by its
  *  coefficients' exact binary values and leaves as `Double`s: the arithmetic in between is exact, so it is the
- *  table of the numbers given, never one bent by rounding.  [[_Routh]] takes this route only where the present
- *  tables cannot answer, so a regular table keeps the answer it always had.
+ *  table of the numbers given, never one bent by rounding.  An entry of such a plant is nevertheless **zero where
+ *  [[routhTable]] reads it so**, at `RationalEps` of the terms that formed it (F_0521): `0.1` is not one tenth in
+ *  binary, and the residue of `0.3 − 0.03/0.1` would otherwise hide the zero row of `(s² + 0.3)(s + 0.1)`.
+ *  [[_Routh]] takes this route only where the present tables cannot answer, so a regular table keeps the answer
+ *  it always had.
  *
  *  @param rows      the rows from the highest power down, each entry `(numerator, denominator)` in the parameter
  *  @param parameter the parameter the entries are functions of: the plant's free gain, or the `eps` this table
@@ -109,19 +112,42 @@ private[control] def routhArrayOf(desc: Vector[RouthCell], s: _Variable, paramet
       routhSub(ai, routhDiv(routhMul(a.head, bi), b.head))
     }
 
+  // F_0521: a Double plant's entry is zero where [[routhTable]] reads it so, at RationalEps of the magnitude of the
+  // terms that formed it, carried row to row as there; else a binary residue of `0.1*0.3 - 0.03` hid a zero row.
+  // Only while every entry is a number: past a gain or an `eps` the cells are functions and stay exact.
+  def snapping: Boolean = !exact && param.isEmpty
+  def magnitudes(a: Vector[RouthCell], b: Vector[RouthCell], am: Vector[Double], bm: Vector[Double]): Vector[Double] =
+    val pivot = math.abs(routhNumber(b.head))
+    Vector.tabulate(math.max(0, a.size - 1))(i => am.lift(i + 1).getOrElse(0.0) + am(0) * bm.lift(i + 1).getOrElse(0.0) / pivot)
+  def snapped(r: Vector[RouthCell], m: Vector[Double]): Vector[RouthCell] =
+    r.zip(m).map((c, mag) => if math.abs(routhNumber(c)) <= RationalEps * mag then routhConst(Q.zero) else c)
+
   if n < 1 then Right(RouthArray(Vector(desc), parameter, exact, Vector.empty))
   else
     val (evens, odds) = desc.zipWithIndex.partition(_._2 % 2 == 0)
+    var mags          = Vector(evens.map(c => math.abs(routhNumber(c._1))))
     val built = (1 to n).foldLeft[Either[String, Vector[Vector[RouthCell]]]](Right(Vector(evens.map(_._1)))) { (acc, k) =>
       acc.flatMap { rows =>
         val raw = if k == 1 then odds.map(_._1) else next(rows(k - 2), rows(k - 1))
-        repaired(k, raw, rows).flatMap { r =>
+        val read =
+          if !snapping then raw
+          else
+            val m = if k == 1 then raw.map(c => math.abs(routhNumber(c))) else magnitudes(rows(k - 2), rows(k - 1), mags(k - 2), mags(k - 1))
+            mags :+= m
+            snapped(raw, m)
+        repaired(k, read, rows).flatMap { r =>
+          // A repaired row is a fresh seed: its magnitudes are its own, as routhTable's are.
+          if snapping && (r ne read) then mags = mags.updated(k, r.map(c => math.abs(routhNumber(c))))
           if r.forall(routhCapped) then Right(rows :+ r)
           else Left(s"the entries of row ${power(k)} grew past degree $MaxRationalDegree in the parameter")
         }
       }
     }
     built.map(rows => RouthArray(rows, param, exact, notes))
+
+/** A constant entry's value as a `Double`; `0` for an entry in the parameter, which is never snapped. */
+private def routhNumber(c: RouthCell): Double =
+  if c._1.size <= 1 && c._2.size == 1 then spireToDouble(c._1.headOption.getOrElse(Q.zero) / c._2.head) else 0.0
 
 /** The denominator of `e` as written: the product of every divisor along its products and quotients. */
 private def routhDenominator(e: _Expression): _Expression = e match
