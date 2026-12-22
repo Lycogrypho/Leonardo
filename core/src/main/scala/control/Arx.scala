@@ -694,6 +694,15 @@ private[control] def arxExactWorkFits(r: Long, c: Long, cap: Long): Boolean =
   try Math.addExact(Math.multiplyExact(Math.multiplyExact(r, c), c), Math.multiplyExact(Math.multiplyExact(c, c), c)) <= cap
   catch case _: ArithmeticException => false
 
+/** Whether `arx2tf`'s exact route fits [[core.Limit.MaxExactTfWork]]: `inputs·(n + 1)⁴`, an overflow read as over
+ *  budget (F_0527).  Unchecked, `(n + 1)⁴` wrapped negative from `n` about 55 000, reachable under a raised
+ *  `MaxArxModelOrder`, and passed. */
+private[control] def arxExactTfWorkFits(inputs: Long, n: Long, cap: Long): Boolean =
+  try
+    val m = Math.addExact(n, 1L)
+    Math.multiplyExact(inputs, Math.multiplyExact(Math.multiplyExact(m, m), Math.multiplyExact(m, m))) <= cap
+  catch case _: ArithmeticException => false
+
 /** [[exactRows]] for the ARX operands (F_0506): a matrix only, as the `Double` readers take, never a bare number
  *  read as `1×1`, so the exact routes answer only what the `Double` routes answer. */
 private def arxExactRows(r: Either[_Expression, _Value]): Option[QMat] = r match
@@ -727,8 +736,7 @@ private def arx2tfExact(a: _Expression, b: _Expression, nk: _Expression, z: _Var
     // lowest terms, a Euclidean gcd over the rationals, is charged (n + 1)⁴ per input against MaxExactTfWork
     if checkOrders(av.size, nb, k).isRight
     nL  = math.max(av.size.toLong, k.toLong + nb - 1)
-    if nL <= env.limits(Limit.MaxArxModelOrder) &&
-       bm.head.size * (nL + 1) * (nL + 1) * (nL + 1) * (nL + 1) <= env.limits(Limit.MaxExactTfWork)
+    if nL <= env.limits(Limit.MaxArxModelOrder) && arxExactTfWorkFits(bm.head.size, nL, env.limits(Limit.MaxExactTfWork))
   yield
     val n   = math.max(av.size, k + nb - 1)
     // a(i) and b(i) are 1-based in the Double route's `coeff`; `lift` is None past either end.

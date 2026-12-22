@@ -268,6 +268,14 @@ class ArxTest extends AnyFlatSpec:
     assert(!arxExactWorkFits(3000000L, 3000000L, Long.MaxValue))
   }
 
+  "arx2tf's exact work check" should "refuse an order whose (n + 1)^4 would wrap a Long (F_0527)" in
+  {
+    assert(arxExactTfWorkFits(1, 20, 194481) && !arxExactTfWorkFits(1, 20, 194480))   // 21⁴ = 194481
+    assert(!arxExactTfWorkFits(2, 20, 194481))                                          // per input
+    // 60001⁴ ≈ 1.3·10¹⁹ wrapped to a negative Long and passed any cap
+    assert(!arxExactTfWorkFits(1, 60000, Long.MaxValue) && !arxExactTfWorkFits(1, Long.MaxValue, Long.MaxValue))
+  }
+
   "the converter nodes" should "read a and b as arx returns them, and decline a b of the wrong shape" in
   {
     val aV = _MatrixValue(1, 1, Array(0.8))
