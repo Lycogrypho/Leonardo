@@ -945,6 +945,10 @@ The shape decides: a row or a column is a vector, anything else a matrix.
 | `laplace(sin(3*t), t, s)` | `(3.0 / ((s ^ 2.0) + 9.0))` | |
 | `laplace(exp(2*t)*cos(t), t, s)` | `((s + -2.0) / (((s + -2.0) ^ 2.0) + 1.0))` | First-shift |
 | `laplace(t^3*exp(-t), t, s)` | | Derivative-of-transform rule |
+| `laplace(y'' + 3*y' + 2*y = 0, y, t, s)` | | A model in an **unknown function** `y` of `t`: `L{y⁽ᵏ⁾} = sᵏ·Y − sᵏ⁻¹·y(0) − …`, an equation in `Y` with the initial values `y0`, `dy0`, `d2y0`, … as symbols (a session binding of `y0` is read). `y'` and `y''` are read inside this call only. Linear, constant coefficients; otherwise it stays as written, with a note |
+| `laplace(y'' + 3*y' + 2*y = 0, y, t, s, [[1, 0]])` | | The initial values given as a row `[[y(0), y'(0)]]`, as many as the highest derivative |
+| `laplace(m*y'' + c*y' + k*y = u, [[y, u]], t, s, 0)` | `(((k * Y) + (c * (s * Y))) + (m * ((s ^ 2.0) * Y))) = U` | Several unknowns as a row; one value gives every initial value, `0` for a transfer function |
+| `solve(laplace(m*y'' + c*y' + k*y = u, [[y, u]], t, s, 0), Y)` | `Y := (U / ((k + (c * s)) + (m * (s ^ 2.0))))` | `solve` reads the equation, and binds `Y` |
 
 ### Fourier transform  `F{e(t)} = ∫ e(t)·e^(−iωt) dt` over the whole line
 

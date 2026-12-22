@@ -28,6 +28,12 @@ the form `## <version>` or `## <version> - <date>` so the extractor finds it.
 *Gathered for the next release; set its version and date before tagging.  Its number is decided at
 release time from MiMa's report.*
 
+**The Laplace transform of a differential equation.**  `laplace(m*y'' + c*y' + k*y = u, [[y, u]], t, s, 0)` is
+`m·s²·Y + c·s·Y + k·Y = U`: a model in named unknown functions of `t` becomes an equation in their transforms, and
+`solve(…, Y)` reads it, so a model reaches its transfer function.  `y'` and `y''` are read inside that call only,
+and `'` stays a parse error elsewhere.  The initial values are the symbols `y0`, `dy0`, … unless the last argument
+gives them: one value for all, or a row `[[y(0), y'(0)]]`.  A model that is not linear with constant
+coefficients stays as written, with a note saying why.  `solve` now also reads a call that answers an equation.
 **An exact complex number under `exact on`.**  `i` is exact: a complex value with rational parts stays exact
 through `+`, `-`, `*`, `/` and integer powers, so `(1 + 2i)*(3 - i)` is `(5 + 5i)`; `abs`, `re`, `im` and `conj` of it are exact,
 and `arg` is on an axis or a diagonal.  `tfpoles`, `tfzeros` and `damp` with exact coefficients answer exact roots when

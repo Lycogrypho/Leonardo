@@ -59,6 +59,23 @@ terms**.
 
 And the cost of the decision is paid in documentation, which is what this page is.
 
+## From a model to a transfer function
+
+A model usually starts as a differential equation: a mass on a spring with damping, driven by a force `u`, is
+`m·y'' + c·y' + k·y = u`.  **`laplace` transforms it when the unknown functions are named**: `y` and `u` here,
+in a row.  Inside that call, and only there, `y'` and `y''` are the derivatives of `y`.  The last argument gives
+the initial values; `0` sets them all to zero, which is what a transfer function assumes.  The answer is an
+equation in `Y` and `U`, and `solve` reads it for `Y`:
+
+```scala mdoc:passthrough
+lesson.show("laplace(m*y'' + c*y' + k*y = u, [[y, u]], t, s, 0)",
+            "solve(laplace(m*y'' + c*y' + k*y = u, [[y, u]], t, s, 0), Y)")
+```
+
+So the transfer function is `Y/U = 1/(m·s² + c·s + k)`.  Left out, the initial values are the symbols `y0`, `dy0`,
+`d2y0`, …, and a row `[[y(0), y'(0)]]` gives one unknown's.  The model must be linear with constant coefficients:
+`y*y'` or `t*y'` stays as written, with a note saying which coefficient is not constant.
+
 ## Interconnection
 
 Three connections, each returning one normalised rational.

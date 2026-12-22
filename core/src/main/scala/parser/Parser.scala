@@ -256,6 +256,32 @@ object Parser extends JavaTokenParsers:
   private val exactPrecision = new ThreadLocal[Option[Int]]:
     override def initialValue(): Option[Int] = None
 
+  /** Whether a name may carry primes, `y'` and `y''` (F_0494): set only while the model of
+   *  `laplace(model, y, t, s[, initial])` is read, so `'` stays a parse error everywhere else and
+   *  is not claimed for good (a transpose could still take it).  A `ThreadLocal` as `depth` is. */
+  private val primesAllowed = new ThreadLocal[Boolean]:
+    override def initialValue(): Boolean = false
+
+  /** `p` read with [[primesAllowed]] set. */
+  private def withPrimes[T](p: => Parser[T]): Parser[T] = Parser { in =>
+    val previous = primesAllowed.get()
+    primesAllowed.set(true)
+    try p(in)
+    finally primesAllowed.set(previous)
+  }
+
+  /** The primes right after a name, with no space between, when [[primesAllowed]]; otherwise none.
+   *  It always succeeds, so a name without primes leaves no failure to compete with the real
+   *  parse error's message. */
+  private val primes: Parser[String] = Parser { in =>
+    val source = in.source
+    var end    = in.offset
+    while primesAllowed.get() && end < source.length && source.charAt(end) == '\'' do end += 1
+    val n = end - in.offset
+    // not `"'" * n`: inside the grammar a string literal lifts to a parser, whose `*` is repetition
+    Success(List.fill(n)('\'').mkString, in.drop(n))
+  }
+
   /** Renders an irrational constant for the mode in force.
    *
    *  In exact mode `pi` and `e` need no symbolic-atom redesign: they become *requests for
@@ -1067,6 +1093,12 @@ object Parser extends JavaTokenParsers:
     "laplace(" ~> guardedExpr ~ "," ~ variable ~ "," ~ variable <~ ")" ^^ {
       case e ~ _ ~ t ~ _ ~ s              => _Laplace(e, t, s)
     }                                                                                             |
+    // F_0494: a model in named unknowns, after the three-argument form so that one is read as
+    // before; the primes are read in the model only.
+    "laplace(" ~> withPrimes(guardedExpr) ~ ("," ~> unknownNames) ~ ("," ~> variable) ~ ("," ~> variable) ~
+      opt("," ~> guardedExpr) <~ ")" ^^ {
+      case e ~ us ~ t ~ s ~ init          => _LaplaceUnknown(e, us, t, s, init)
+    }                                                                                             |
     // fourierSeries(...) is listed before fourier(...) so the longer keyword wins; the
     // two are different operations -- a series in t versus a transform into w.
     "fourierSeries(" ~> guardedExpr ~ "," ~ variable ~ "," ~ guardedExpr ~ "," ~ guardedExpr <~ ")" ^^ {
@@ -1446,11 +1478,16 @@ object Parser extends JavaTokenParsers:
    *
    *  Matches `[a-zA-Z][a-zA-Z0-9_]*` and rejects any string in `ReservedWords`.
    *  The regex is greedy so `simplify` cannot fall back to variable `simplif` times `y`.
+   *  Inside a `laplace` model a name may end in primes, `y''`, the derivative of an unknown (F_0494).
    */
-  lazy val variable: Parser[_Variable]  = """[a-zA-Z][a-zA-Z0-9_]*""".r ^? (
-    { case s if !ReservedWords.contains(s) => _Variable(s) },
-    s => s"'$s' is a reserved word and cannot be used as a variable"
+  lazy val variable: Parser[_Variable]  = """[a-zA-Z][a-zA-Z0-9_]*""".r ~ primes ^? (
+    { case s ~ p if !ReservedWords.contains(s) => _Variable(s + p) },
+    { case s ~ _ => s"'$s' is a reserved word and cannot be used as a variable" }
   )
+
+  /** The unknowns of a `laplace` model (F_0494): one name, or a row of them, `[[y, u]]`. */
+  private lazy val unknownNames: Parser[List[_Variable]] =
+    "[" ~> "[" ~> rep1sep(variable, ",") <~ "]" <~ "]" | variable ^^ (v => List(v))
 
   /** The top-level production: a full logic expression (connectives bind loosest;
    *  a plain arithmetic or equation expression passes through unchanged).

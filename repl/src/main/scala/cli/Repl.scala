@@ -1249,6 +1249,9 @@ final class Session:
       case (f: transform._Fourier, Left(_: transform._Fourier)) => f.declineReason(env).map(w => s"fourier declined: $w")
       // F_0495: a z-transform no rule reads says so, rather than echoing the call with no word.
       case (zt: transform._ZTransform, Left(_: transform._ZTransform)) => zt.declineReason(env).map(w => s"ztrans declined: $w")
+      // F_0494: a model in an unknown function says why it was not transformed.
+      case (l: transform._LaplaceUnknown, Left(_: transform._LaplaceUnknown)) =>
+        l.declineReason(env).map(w => s"laplace declined: $w")
       case (f: transform._FourierCausal, Left(_: transform._FourierCausal)) =>
         f.declineReason(env).map(w => s"fourierCausal declined: $w")
       // F_0144: a dft or conv refused on its budget says which budget, rather than echoing back.
@@ -2958,7 +2961,14 @@ object Session:
          |  laplace(t^2, t, s)           -> (2.0 / (s ^ 3.0))
          |  laplace(sin(3*t), t, s)      -> 3/(s^2+9)
          |  laplace(exp(2*t)*cos(t), t, s) -> (s-2)/((s-2)^2+1) via first-shift
-         |Stays symbolic when no rule applies.""".stripMargin,
+         |Stays symbolic when no rule applies.
+         |A model in an unknown function y of t, its derivatives written y' and y'' (inside
+         |this call only), becomes an equation in Y that solve reads:
+         |  laplace(y'' + 3*y' + 2*y = 0, y, t, s)           initial values y0, dy0 as symbols
+         |  laplace(y'' + y = 0, y, t, s, [[1, 0]])           given as [[y(0), y'(0)]]
+         |  laplace(m*y'' + c*y' + k*y = u, [[y, u]], t, s, 0) -> k*Y + c*s*Y + m*s^2*Y = U
+         |  solve(laplace(...), Y)                            -> Y := U/(k + c*s + m*s^2)
+         |The model must be linear with constant coefficients; otherwise a note says why.""".stripMargin,
     "fourier" ->
       """|Compute the two-sided Fourier transform F{e(t)} = integral of e(t)*exp(-i*w*t) over
          |the whole line, as L{e(t)}(i*w) + L{e(-t)}(-i*w).  fourierCausal(e, t, w) is the

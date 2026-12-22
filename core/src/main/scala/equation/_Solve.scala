@@ -49,7 +49,14 @@ case class _Solve(eq: _Expression, v: _Variable) extends _Expression:
       // makes the whole thing symbolic rather than silently dropping a constraint.
       case And(a, b) => solveBoth(a, b, env)((l, r) => And(l, r))
       case Or(a, b)  => solveBoth(a, b, env)((l, r) => Or(l, r))
-      case _         => Left(this)
+      // F_0494: a call that answers an equation, `solve(laplace(model, y, t, s), Y)`, is solved as
+      // that equation; only a different relation is taken, so this cannot recurse on itself.
+      case other =>
+        other.eval(env) match
+          case Left(r @ (_: _Equation | _: _Comparison)) if r != other => _Solve(r, v).eval(env) match
+            case Left(_Solve(`r`, _)) => Left(this)
+            case answered             => answered
+          case _ => Left(this)
 
   /** Solves both operands of a connective and recombines, or stays symbolic. */
   private def solveBoth(a: _Expression, b: _Expression, env: Environment)
