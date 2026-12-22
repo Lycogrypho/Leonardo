@@ -11,8 +11,8 @@ package core
  *
  *  - a fraction, `3/2` or `-1/2` (an exact `_Rational`): `y / 3/2` is `(y/3)/2`, `x ^ -1/2` is
  *    `(x^-1)/2`, `3/2 ^ x` is `3/(2^x)`;
- *  - an imaginary, `2.0i`: `y / 2.0i` is `(y/2)*i`, since a digit followed by a name is an implicit
- *    product;
+ *  - an imaginary, `2.0i` or the exact `(1/2)i`: `y / 2.0i` is `(y/2)*i`, since a digit or a bracket followed
+ *    by a name is an implicit product;
  *  - a negative number as a power **base**: `-2 ^ x` is `-(2^x)`, the leading sign belonging to the
  *    first term (F_0070).  After an operator the sign is one token, so `x ^ -2.0` and `x / -2.0`
  *    keep their form.
@@ -43,9 +43,10 @@ private[leonardo] object OperandText:
     val i = text.indexOf('√')
     i > 0 && !(i == 1 && text.head == '-')
 
-  /** A pure imaginary with a written magnitude, as `_Complex.display` prints one (`2.0i`, `-1.5E-7i`);
-   *  a bare `i` is the constant, one token. */
-  private val Imaginary = """-?\d+(\.\d+)?([eE][-+]?\d+)?i""".r
+  /** A pure imaginary with a written magnitude, as `_Complex.display` prints one (`2.0i`, `-1.5E-7i`), or as
+   *  `_ExactComplex.display` prints a fractional one (`(1/2)i`, `-(1/3)i`, F_0523): `y / (1/2)i` is
+   *  `(y/(1/2))·i`.  A bare `i` is the constant, one token. */
+  private val Imaginary = """-?(\d+(\.\d+)?([eE][-+]?\d+)?|\(\d[^()]*\))i""".r
 
   /** Whether a `/` appears outside every bracket of `text`. */
   private def hasTopLevelSlash(text: String): Boolean =

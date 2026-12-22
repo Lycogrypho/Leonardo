@@ -177,7 +177,16 @@ class RoundTripTest extends AnyFlatSpec:
     ("a negative number as a base", Power(_Number(-2), _Variable("x")),   "x" -> 2.0, "((-2.0) ^ x)"),
     ("a negative exact base",       Power(_Rational(-2), _Variable("x")), "x" -> 2.0, "((-2) ^ x)"),
     ("an imaginary divisor",        Ratio(_Variable("y"), _Complex.of(0, 2)), "y" -> 4.0, "(y / (2.0i))"),
-    ("an imaginary base",           Power(_Complex.of(0, 3), _Variable("x")), "x" -> 2.0, "((3.0i) ^ x)")
+    ("an imaginary base",           Power(_Complex.of(0, 3), _Variable("x")), "x" -> 2.0, "((3.0i) ^ x)"),
+    // F_0523: an exact imaginary with a fractional magnitude prints `(1/2)i`, which no digit begins
+    ("an exact fractional imaginary divisor", Ratio(_Variable("y"), _ExactComplex.of(_Rational.Zero, rat(1, 2))),
+      "y" -> 4.0, "(y / ((1/2)i))"),
+    ("a negative one as a divisor",           Ratio(_Variable("y"), _ExactComplex.of(_Rational.Zero, rat(-1, 2))),
+      "y" -> 4.0, "(y / (-(1/2)i))"),
+    ("an exact fractional imaginary base",    Power(_ExactComplex.of(_Rational.Zero, rat(1, 2)), _Variable("x")),
+      "x" -> 2.0, "(((1/2)i) ^ x)"),
+    ("an exact fractional imaginary exponent", Power(_Variable("x"), _ExactComplex.of(_Rational.Zero, rat(1, 2))),
+      "x" -> 2.0, "(x ^ ((1/2)i))")
   )
 
   for (label, ast, (name, value), expected) <- tightSlotCases do
