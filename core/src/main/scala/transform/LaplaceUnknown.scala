@@ -137,11 +137,16 @@ private def transformedSide(side: _Expression, names: List[String], orders: Map[
   val present     = unknownVars.filter(side.freeVars.contains)
   val coefficients = present.map(w => w -> simplifyFullyInTier(derive(side, _Variable(w)), exact))
   val forbidden    = unknownVars.toSet + t.variable
+  lazy val staircase = staircaseOver(side, present.toSet)
   coefficients.find((_, c) => c.freeVars.exists(forbidden.contains)) match
     case Some((w, c)) =>
       val on = unknownVars.filter(c.freeVars.contains) ++ Option.when(c.freeVars.contains(t.variable))(t.variable)
       Left(s"the model is not linear with constant coefficients: the coefficient of $w, $c, depends on " +
            on.mkString(", "))
+    case None if staircase.isDefined =>
+      val f = staircase.get
+      Left(s"the model is not linear: $f is a staircase in ${present.filter(f.freeVars.contains).mkString(", ")}, " +
+           "flat between its jumps, not a multiple of it")
     case None =>
       val rest      = simplifyFullyInTier(substitute(side, present.map(_ -> (lit(0): _Expression)).toMap), exact)
       val restImage = if isZeroLiteral(rest) then lit(0) else laplaceOf(rest, t, s)
@@ -152,6 +157,14 @@ private def transformedSide(side: _Expression, names: List[String], orders: Map[
           Product(c, derivativeImage(u, k, initials, s, lit)): _Expression
         }
         Right(simplifyFullyInTier((images :+ restImage).reduceLeft(Sum.apply), exact))
+
+/** The first staircase (`floor`, `ceil`, `round`, `roundBy`, `roundTo`, `mod`) over one of `names` in `e`, if any
+ *  (F_0522).  `derive` reads a staircase as flat between its jumps, so linearity by derivatives alone took
+ *  `floor(y)` for `0·y` and `mod(y, 1)` for `y`. */
+private def staircaseOver(e: _Expression, names: Set[String]): Option[_Expression] = e match
+  case f @ (_: Floor | _: Ceil | _: Round | _: RoundBy | _: RoundTo | _: Mod) if f.freeVars.exists(names.contains) =>
+    Some(f)
+  case other => other.children.iterator.map(staircaseOver(_, names)).collectFirst { case Some(f) => f }
 
 /** `L{u⁽ᵏ⁾} = sᵏ·U − Σ s^(k−1−j)·u⁽ʲ⁾(0)`. */
 private def derivativeImage(u: String, k: Int, initials: Map[(String, Int), _Expression], s: _Variable,

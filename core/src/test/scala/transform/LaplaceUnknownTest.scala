@@ -107,6 +107,20 @@ class LaplaceUnknownTest extends AnyFlatSpec:
         case other => fail(s"$s parsed as $other")
   }
 
+  it should "decline a staircase of an unknown, which derive reads as flat (F_0522)" in {
+    for s <- List("laplace(y' + floor(y) = 0, y, t, s)", "laplace(floor(y) = u, [[y, u]], t, s)",
+                  "laplace(mod(y, 1) = u, [[y, u]], t, s)", "laplace(y' + round(y/1000) = 0, y, t, s)",
+                  "laplace(ceil(y') + y = 0, y, t, s)") do
+      parse(s) match
+        case n: _LaplaceUnknown =>
+          assert(n.eval(new Environment()) == Left(n), s)
+          assert(n.declineReason(new Environment()).exists(_.contains("not linear")), s"$s: ${n.declineReason(new Environment())}")
+        case other => fail(s"$s parsed as $other")
+    // A staircase of t alone is a forcing term, read as before.
+    assert(parse("laplace(y' + y = floor(t), y, t, s, 0)").asInstanceOf[_LaplaceUnknown].declineReason(new Environment())
+      .forall(!_.contains("not linear")))
+  }
+
   "the notation" should "round-trip, and the prime be read only inside the call" in {
     for s <- List("laplace(m*y'' + c*y' + k*y = u, [[y, u]], t, s, 0)", "laplace(y'' + y = 0, y, t, s, [[1, 2]])",
                   "laplace(y' = u', y, t, s)") do
