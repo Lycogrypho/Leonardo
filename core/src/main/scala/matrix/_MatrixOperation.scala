@@ -643,7 +643,7 @@ private def operandDecline(r: Either[_Expression, _Value], square: Boolean): Opt
         Option.when(k >= 0) {
           val at = s"entry (${k / lit.cols + 1}, ${k % lit.cols + 1})"
           lit.elems(k) match
-            case c: _Complex => s"$at, $c, is complex: the decomposition is over the real numbers"
+            case c @ (_: _Complex | _: _ExactComplex) => s"$at, $c, is complex: the decomposition is over the real numbers"
             case c           => s"$at, $c, did not evaluate to a number"
         }
       }

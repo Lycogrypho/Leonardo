@@ -60,6 +60,22 @@ class ExactComplexTest extends AnyFlatSpec:
     assert(_ExactComplex.pow(x, -1000, GcdPolicy.Eager, 6000L).isDefined)
   }
 
+  "the exact tier's readers" should "keep an exact complex or surd answer exact (F_0528)" in {
+    def exactNear(r: Either[_Expression, _Value], x: Double): Boolean = r match
+      case Right(v) if _Surd.isExact(v) => _Complex.parts(v).exists((re, im) => math.abs(re - x) < 1e-12 && im == 0.0)
+      case _                           => false
+    // damp of the real surd poles -2 ± √2: each ratio -re/|p| is exactly 1
+    eval("damp(1/(s^2 + 4*s + 2), s)") match
+      case Left(m: matrix._Matrix) => assert(m.elems.grouped(3).map(_(1)).forall(_ == q(1)), m)
+      case other                   => fail(s"damp: $other")
+    // norm of an exact complex is its exact modulus, as abs is
+    assert(eval("norm(3 + 4i)") == Right(q(5)), eval("norm(3 + 4i)"))
+    assert(exactNear(eval("norm([[1 + i, 1 - i]])"), 2.0), eval("norm([[1 + i, 1 - i]])"))
+    // lu of a complex cell says the decomposition is over the reals
+    val lu = Parser.parse("lu([[1, i], [0, 1]])", Some(30)).get.asInstanceOf[matrix._LUDecomposition]
+    assert(lu.declineReason(exactEnv).exists(_.contains("is complex")), lu.declineReason(exactEnv))
+  }
+
   it should "collapse to a rational when the imaginary part vanishes" in {
     assert(eval("i^2") == Right(q(-1)))
     assert(eval("(1 + 2i)*(1 - 2i)") == Right(q(5)))

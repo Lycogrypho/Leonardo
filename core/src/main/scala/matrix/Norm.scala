@@ -98,6 +98,17 @@ private def kindOf(v: _Value): Option[NormKind] = v match
 /** A vector's norm, or `None` when it has no answer here (see [[_Norm]]). */
 private def vectorNorm(cells: Vector[_Expression], k: NormKind, env: Environment): Option[Either[_Expression, _Value]] =
   val values = cells.collect { case v: _Value => v }
+  // F_0528: an exact complex cell enters by its exact modulus, a surd, as `abs` gives it, so the norm stays exact
+  val moduli = values.map {
+    case c: _ExactComplex => Abs(c).eval(env).toOption.filter(_Surd.isExact).getOrElse(c)
+    case v                => v
+  }
+  if moduli != values && moduli.forall(_Surd.isExact) then vectorNorm(moduli, k, env)
+  else vectorNormOfValues(cells, values, k, env)
+
+/** [[vectorNorm]] once no exact complex cell is left to read by its modulus. */
+private def vectorNormOfValues(cells: Vector[_Expression], values: Vector[_Value], k: NormKind,
+                               env: Environment): Option[Either[_Expression, _Value]] =
   val parts  = values.flatMap(_Complex.parts)
   // Exact cells are read over one field (F_0250): surds of one radical stay surds, so the 1- and
   // inf-norms are exact and a 2-norm whose squares are rational is the exact root.  Read as

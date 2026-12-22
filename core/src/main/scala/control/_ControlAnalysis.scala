@@ -123,6 +123,9 @@ case class _Damp(g: _Expression, v: _Variable) extends _Expression:
       // F_0502: an exact complex pole has a surd modulus, and its ratio `−re/|p|` stays a surd
       case (Right(re: _Rational), Right(wn: _Surd)) =>
         Ratio(re.negate, wn).eval(env).toOption.map(z => Vector(p, z, wn))
+      // F_0528: a real surd pole, `−2 ± √2`, has a surd part and modulus; their ratio is exact too
+      case (Right(re), Right(wn)) if _Surd.isExact(re) && _Surd.isExact(wn) =>
+        Ratio(Product(_Rational(-1), re), wn).eval(env).toOption.filter(_Surd.isExact).map(z => Vector(p, z, wn))
       case (Right(re), Right(wn)) =>
         for (x, _) <- _Complex.parts(re); (w, _) <- _Complex.parts(wn) yield
           Vector(p, _Number(-x / w + 0.0), wn)   // + 0.0: an undamped pair's ratio is 0, never -0
