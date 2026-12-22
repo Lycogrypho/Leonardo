@@ -61,36 +61,51 @@ object _ExactComplex:
       im     <- b.multiply(c, policy).subtract(a.multiply(d, policy), policy).divide(den, policy)
     yield of(re, im)
 
-  /** `x^k` for an integer `k`, by binary exponentiation; a negative power is the reciprocal's.  `None` when `x`
-   *  is not exact, for `0` to a negative power, or when the result's estimated size, `|k|` times the operand's
-   *  bits, passes `maxBits` (the `_Rational.pow` rule).
+  /** `x^k` for an integer `k`; a negative power is the reciprocal's.  `None` when `x` is not exact, for `0` to a
+   *  negative power, or when the result's size passes `maxBits`.
+   *
+   *  **No gcd until the end** (F_0525), the `_Rational.pow` rule (F_0256): the base is written over one integer
+   *  denominator, `(A + Bi)/D` from the parts in lowest terms, the Gaussian integer `A + Bi` is raised by binary exponentiation in `BigInt`, and
+   *  each part of `(A + Bi)ᵏ/Dᵏ` is reduced once by `policy`.  Multiplying through `_Rational` ran about six gcds
+   *  per step on parts of up to `maxBits`.  The size is bounded from the base actually raised, the reciprocal for
+   *  `k < 0`: `|k|` times the larger of `bits(|A| + |B|)` and `bits(D)`, which bound the parts before reduction.
    *  @param x       the base
    *  @param k       the exponent
    *  @param policy  the reduction policy
    *  @param maxBits the size budget, [[Limit.MaxExactPowerBits]]
    *  @return the power, or `None` */
   private[leonardo] def pow(x: _Value, k: Int, policy: GcdPolicy, maxBits: Long): Option[_Value] =
-    exactParts(x).flatMap { (a, b) =>
-      val bits = (math.max(a.maxBitLength, b.maxBitLength) + 1).toLong
-      if bits * math.abs(k.toLong) > maxBits then None
-      else
-        val base = if k >= 0 then Some(x) else divide(_Rational.One, x, policy)
-        base.flatMap { b0 =>
-          @annotation.tailrec
-          def loop(factor: _Value, e: Long, acc: _Value): Option[_Value] =
-            if e == 0 then Some(acc)
-            else
-              val next = if (e & 1L) == 1L then multiply(acc, factor, policy) else Some(acc)
-              next match
-                case None    => None
-                case Some(n) =>
-                  if e == 1 then Some(n)
-                  else multiply(factor, factor, policy) match
-                    case None    => None
-                    case Some(f) => loop(f, e >> 1, n)
-          loop(b0, math.abs(k.toLong), _Rational.One)
-        }
+    val base = if k >= 0 then exactParts(x) else divide(_Rational.One, x, policy).flatMap(exactParts)
+    base.flatMap { (a0, b0) =>
+      // each part reduced once (a parsed `3/7` may arrive as `21/49`), so `D` is the least common denominator
+      val ((an, ad), (bn, bd)) = (_Rational.reduce(a0.num, a0.den), _Rational.reduce(b0.num, b0.den))
+      val d      = lcm(ad, bd)
+      val (p, q) = (an * (d / ad), bn * (d / bd))
+      val e      = math.abs(k.toLong)
+      val bits   = math.max((p.abs + q.abs).bitLength, d.bitLength).toLong
+      // `|Int.MinValue|` passes `Int` only where `D = 1`, whose power is never taken
+      Option.when(bits * e <= maxBits && (d == 1 || e <= Int.MaxValue)) {
+        val (re, im) = gaussianPow(p, q, e)
+        val dk       = if d == 1 then d else d.pow(e.toInt)
+        // A part coprime to D is coprime to Dᵏ, and that test is one division by the small D: only a part that
+        // shares a prime with D needs the reduction, a gcd on parts of up to maxBits.
+        def part(n: BigInt): _Rational =
+          _Rational.make(n, dk, if (n % d).gcd(d) == 1 then GcdPolicy.Lazy else policy)
+        of(part(re), part(im))
+      }
     }
+
+  private def lcm(a: BigInt, b: BigInt): BigInt = if a == b then a else a / a.gcd(b) * b
+
+  /** `(a + bi)ᵉ` over the Gaussian integers, by binary exponentiation. */
+  private def gaussianPow(a: BigInt, b: BigInt, e: Long): (BigInt, BigInt) =
+    @annotation.tailrec
+    def loop(fa: BigInt, fb: BigInt, e: Long, ra: BigInt, rb: BigInt): (BigInt, BigInt) =
+      if e == 0 then (ra, rb)
+      else
+        val (na, nb) = if (e & 1L) == 1L then (ra * fa - rb * fb, ra * fb + rb * fa) else (ra, rb)
+        if e == 1 then (na, nb) else loop(fa * fa - fb * fb, 2 * fa * fb, e >> 1, na, nb)
+    loop(a, b, e, BigInt(1), BigInt(0))
 
 
 /** An exact complex number `re + im·i` with rational parts, a Gaussian rational (F_0502).

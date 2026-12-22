@@ -38,6 +38,28 @@ class ExactComplexTest extends AnyFlatSpec:
     assert(parts("(1 + i)^(-2)") == (q(0), q(-1, 2)))
   }
 
+  "an integer power" should "equal the repeated product, over mixed denominators and negative exponents (F_0525)" in {
+    val x = eval("1/3 + (2/5)*i").toOption.get
+    for k <- List(-7, -2, -1, 0, 1, 2, 3, 8, 13) do
+      val byProduct = (1 to math.abs(k)).foldLeft(_Rational.One: _Value)((acc, _) =>
+        _ExactComplex.multiply(acc, x, GcdPolicy.Eager).get)
+      val expected = if k >= 0 then byProduct else _ExactComplex.divide(_Rational.One, byProduct, GcdPolicy.Eager).get
+      for policy <- List(GcdPolicy.Eager, GcdPolicy.Lazy) do
+        assert(_ExactComplex.pow(x, k, policy, 1L << 20) == Some(expected), s"k = $k, $policy")
+    assert(parts("(1/2 + i/2)^2") == (q(0), q(1, 2)))
+  }
+
+  it should "never pass its size budget, a negative exponent included" in {
+    // (3 + 4i)^-1000 = (3 - 4i)^1000 / 25^1000: the denominator alone is 4644 bits.  Estimated from the base's
+    // own parts (3 bits) it looked like 4000.
+    def bits(v: _Value): Long = _ExactComplex.exactParts(v).fold(Long.MaxValue)((a, b) => math.max(a.maxBitLength, b.maxBitLength))
+    val x = eval("3 + 4i").toOption.get
+    for (k, budget) <- List((-1000, 4500L), (1000, 2500L), (-1000, 6000L)) do
+      val r = _ExactComplex.pow(x, k, GcdPolicy.Eager, budget)
+      assert(r.forall(bits(_) <= budget), s"k = $k within $budget: ${r.map(bits)} bits")
+    assert(_ExactComplex.pow(x, -1000, GcdPolicy.Eager, 6000L).isDefined)
+  }
+
   it should "collapse to a rational when the imaginary part vanishes" in {
     assert(eval("i^2") == Right(q(-1)))
     assert(eval("(1 + 2i)*(1 - 2i)") == Right(q(5)))
