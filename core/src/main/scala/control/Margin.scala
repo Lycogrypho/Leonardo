@@ -54,15 +54,19 @@ private[control] def marginOf(g: _Expression, v: _Variable): Either[String, Marg
           q = c * c + d * d
           if q > 0
         yield ((a * c + b * d) / q, (b * c - a * d) / q)                                // N/D at i*w
-        val phaseCrossings = positiveRealRoots(imaginary).flatMap(w => at(w).collect {
-          case (re, im) if re < 0 && math.hypot(re, im) > 0 => (1 / math.hypot(re, im), w) })
-        val gainCrossings = positiveRealRoots(magnitude).flatMap(w => at(w).map((re, im) =>
-          (math.toDegrees(math.atan2(-im, -re)), w)))                                  // the angle of −G(iw)
-        val (gm, wpc) = phaseCrossings.minByOption((m, _) => math.abs(math.log(m)))
-          .getOrElse((Double.PositiveInfinity, Double.PositiveInfinity))
-        val (pm, wgc) = gainCrossings.minByOption((p, _) => math.abs(p))
-          .getOrElse((Double.PositiveInfinity, Double.PositiveInfinity))
-        Right(Margins(gm, wpc, pm, wgc))
+        for
+          phaseWs <- positiveRealRoots(imaginary, "phase-crossover")
+          gainWs  <- positiveRealRoots(magnitude, "gain-crossover")
+        yield
+          val phaseCrossings = phaseWs.flatMap(w => at(w).collect {
+            case (re, im) if re < 0 && math.hypot(re, im) > 0 => (1 / math.hypot(re, im), w) })
+          val gainCrossings = gainWs.flatMap(w => at(w).map((re, im) =>
+            (math.toDegrees(math.atan2(-im, -re)), w)))                                // the angle of −G(iw)
+          val (gm, wpc) = phaseCrossings.minByOption((m, _) => math.abs(math.log(m)))
+            .getOrElse((Double.PositiveInfinity, Double.PositiveInfinity))
+          val (pm, wgc) = gainCrossings.minByOption((p, _) => math.abs(p))
+            .getOrElse((Double.PositiveInfinity, Double.PositiveInfinity))
+          Margins(gm, wpc, pm, wgc)
     }
 
 /** A real polynomial in `s`, coefficient `k` of `sᵏ` at index `k`, read at `s = iw`: its real and imaginary
@@ -76,13 +80,23 @@ private def axisValueAt(c: Vector[Double], w: Double): Option[(Double, Double)] 
   val (re, im) = c.foldRight((0.0, 0.0)) { case (x, (a, b)) => (x - b * w, a * w) }  // Horner: (a + bi)·iw + x
   Option.when(re.isFinite && im.isFinite)((re, im))
 
-/** The positive real roots of `p`, real by [[realAmong]]'s relative test and positive beyond the same scale. */
-private def positiveRealRoots(p: Vector[Double]): Vector[Double] =
-  rootsAtScale(p).toVector.flatten.flatMap(r => _Complex.parts(r)) match
-    case roots if roots.isEmpty => Vector.empty
-    case roots =>
-      val scale = roots.map((re, im) => math.hypot(re, im)).max
-      roots.filter(realAmong(roots, 1e-9)).map(_._1).filter(_ > 1e-9 * scale).distinct.sorted
+/** The positive real roots of `p`, real by [[realAmong]]'s relative test and positive beyond the same scale, or why
+ *  they are unknown (F_0524): a coefficient past the `Double` range, or a failed root finder, is never read as
+ *  "no crossover", which would answer an infinite margin.
+ *  @param p    the polynomial in `w`
+ *  @param name what it locates, for the reason
+ *  @return the roots, ascending, or the reason */
+private def positiveRealRoots(p: Vector[Double], name: String): Either[String, Vector[Double]] =
+  if !p.forall(_.isFinite) then
+    Left(s"the $name polynomial's coefficients pass the Double range: write G in a smaller frequency unit")
+  else if degreeOf(p) < 1 then Right(Vector.empty)
+  else rootsAtScale(p).toRight(s"the root finder failed on the $name polynomial").map { rs =>
+    rs.flatMap(r => _Complex.parts(r)) match
+      case roots if roots.isEmpty => Vector.empty
+      case roots =>
+        val scale = roots.map((re, im) => math.hypot(re, im)).max
+        roots.filter(realAmong(roots, 1e-9)).map(_._1).filter(_ > 1e-9 * scale).distinct.sorted
+  }
 
 /** The products and sums of the axis polynomials, **untrimmed**: `scalar.polyAdd` trims by an absolute
  *  epsilon, which drops the genuine tiny coefficients of a plant in large frequency units (F_0121). */

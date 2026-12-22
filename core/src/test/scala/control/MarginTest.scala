@@ -75,6 +75,18 @@ class MarginTest extends AnyFlatSpec:
     assert(margin(parse("1/(s^2 + 1)"), s).isEmpty, "G(iw) is real at every frequency")
   }
 
+  it should "decline, never answer inf, when the root finder fails on a crossover polynomial (F_0524)" in
+  {
+    // 2e160/(s + 1e20)^8: |G(0)| = 2, so |G| crosses 1, and eight poles take the phase past -180 degrees; both
+    // margins are finite.  An answer must say so, or decline -- never read a failed root finder as "no crossover".
+    val m = margin(parse("2e160/(s + 1e20)^8"), s)
+    assert(m.forall(x => x.gain.isFinite && x.phase.isFinite), m)
+    // |D(iw)|² reaches 1e320: the reason names the Double range.
+    val n = parse("margin(2e160/(s + 1e20)^8, s)").asInstanceOf[_Margin]
+    assert(n.eval(env) == Left(n))
+    assert(n.declineReason(env).exists(_.contains("Double range")), n.declineReason(env))
+  }
+
   "margin(G, s)" should "answer the row [[Gm, wpc, Pm, wgc]] at the prompt" in
   {
     parse("margin(1/(s*(s + 1)*(s + 2)), s)").eval(env) match
