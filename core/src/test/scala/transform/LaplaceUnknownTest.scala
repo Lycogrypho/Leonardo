@@ -99,7 +99,8 @@ class LaplaceUnknownTest extends AnyFlatSpec:
       "laplace(y' + y0 = 0, y, t, s)",                  // so is y0
       "laplace(y' + y = 0, y, t, s, [[1, 2]])",         // one initial value for a first-order model
       "laplace(y' = u, [[y, u]], t, s, [[1]])",         // a row with several unknowns
-      "laplace(y' = exp(t^2), y, t, s)") do             // no transform for the rest
+      "laplace(y' = exp(t^2), y, t, s)",                // no transform for the rest
+      "laplace(y'' + y = u, [[y, dy0]], t, s)") do       // y'(0)'s symbol dy0 names an unknown (F_0529)
       parse(s) match
         case n: _LaplaceUnknown =>
           assert(n.eval(new Environment()) == Left(n), s)
@@ -129,4 +130,7 @@ class LaplaceUnknownTest extends AnyFlatSpec:
     for s <- List("y'", "y' + 1", "laplace(y', t, s)", "derive(y', t)") do
       assert(!Parser.parse(s).successful, s)
     assert(parse("laplace(sin(t), t, s)").isInstanceOf[_Laplace])
+    // F_0529: a fourth argument that is not a variable names both forms, not a bare variable error
+    val bad = Parser.parse("laplace(sin(t), t, s, 1)")
+    assert(!bad.successful && bad.toString.contains("laplace(f, t, s)"), bad)
   }

@@ -80,7 +80,8 @@ private def laplaceOfModel(n: _LaplaceUnknown, env: Environment): Either[String,
     _ <- capitals.find(c => env.get(c).isDefined).toLeft(()).left
            .map(c => s"$c is bound in the session, and it would name a transform")
     icNames = names.flatMap(u => (0 until orders(u)).map(j => (u, j) -> initialName(u, j))).toMap
-    _ <- icNames.values.find(taken.contains).toLeft(()).left
+    // F_0529: an unknown's own name too, `[[y, dy0]]` with `y''`
+    _ <- icNames.values.find(c => taken.contains(c) || names.contains(c)).toLeft(()).left
            .map(c => s"$c is already a name in the model, and it would name an initial value")
     initials <- initialValues(n, names, orders, icNames, env)
     keep     = names.toSet ++ derived + t + s

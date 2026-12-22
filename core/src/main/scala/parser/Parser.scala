@@ -1095,7 +1095,10 @@ object Parser extends JavaTokenParsers:
     }                                                                                             |
     // F_0494: a model in named unknowns, after the three-argument form so that one is read as
     // before; the primes are read in the model only.
-    "laplace(" ~> withPrimes(guardedExpr) ~ ("," ~> unknownNames) ~ ("," ~> variable) ~ ("," ~> variable) ~
+    // A fourth argument that is not a variable names both forms (F_0529), not a bare variable error.
+    "laplace(" ~> withPrimes(guardedExpr) ~ ("," ~> unknownNames) ~ ("," ~> variable) ~
+      // the empty regex skips the whitespace first, so the failure sits where variable's does, and replaces it
+      ("," ~> (variable | ("""\s*""".r ~> failure("laplace takes laplace(f, t, s) or laplace(model, y, t, s[, initial])")))) ~
       opt("," ~> guardedExpr) <~ ")" ^^ {
       case e ~ us ~ t ~ s ~ init          => _LaplaceUnknown(e, us, t, s, init)
     }                                                                                             |

@@ -333,12 +333,16 @@ def bode(g: _Expression, v: _Variable, w: Double): Option[(Double, Double)] =
  */
 private def responseAt(g: _Expression, v: _Variable, w: Double,
                        env: Environment): Option[(Double, Double)] =
+  valueOnAxis(g, v, w, env).map((re, im) => (math.hypot(re, im), math.atan2(im, re)))
+
+/** `G(i*w)` as `(re, im)` when finite: the one substitution [[bode]] reads in polar form and [[nyquist]] as it is
+ *  (F_0529: through the polar form a real `−2` came back with `im = 2·sin π ≈ 2.4·10⁻¹⁶`).  A real value is
+ *  `(d, 0)`, `−0` read as `0`, so its phase is `0` or `π`. */
+private def valueOnAxis(g: _Expression, v: _Variable, w: Double, env: Environment): Option[(Double, Double)] =
   substitute(g, Map(v.variable -> _Complex.of(0, w))).eval(env) match
-    case Right(c @ (_: _Complex | _: _ExactComplex)) =>
-      _Complex.parts(c).filter((re, im) => re.isFinite && im.isFinite)
-        .map((re, im) => (math.hypot(re, im), math.atan2(im, re)))
-    case Right(_Number(d)) if d.isFinite => Some((math.abs(d), if d < 0 then math.Pi else 0.0))
-    case _                               => None
+    case Right(c @ (_: _Complex | _: _ExactComplex)) => _Complex.parts(c).filter((re, im) => re.isFinite && im.isFinite)
+    case Right(_Number(d)) if d.isFinite             => Some((d + 0.0, 0.0))
+    case _                                           => None
 
 /** [[https://en.wikipedia.org/wiki/Nyquist_stability_criterion Nyquist]] point: the real and imaginary parts of `G(i*w)`.
  *
@@ -351,7 +355,7 @@ private def responseAt(g: _Expression, v: _Variable, w: Double,
  *  @return `(real, imaginary)`, or `None` where the response is not finite
  */
 def nyquist(g: _Expression, v: _Variable, w: Double): Option[(Double, Double)] =
-  bode(g, v, w).map((mag, phase) => (mag * math.cos(phase), mag * math.sin(phase)))
+  valueOnAxis(g, v, w, new Environment())
 
 /** The geometrically spaced grid both sweeps are read on (issue F_0004).
  *
@@ -535,7 +539,5 @@ def frequencyResponse(g: _Expression, v: _Variable, wMin: Double, wMax: Double,
 def nyquistSweep(g: _Expression, v: _Variable, wMin: Double, wMax: Double,
                  points: Int, env: Environment): Vector[(Double, Double)] =
   logGrid(wMin, wMax, points).flatMap { w =>
-    responseAt(g, v, w, env)
-      .map((mag, phase) => (mag * math.cos(phase), mag * math.sin(phase)))
-      .filter((re, im) => re.isFinite && im.isFinite)
+    valueOnAxis(g, v, w, env)
   }

@@ -174,6 +174,8 @@ private def routhValue(r: Either[_Expression, _Value]): Option[(Q, Boolean)] = r
 
 /** The textbook array of `G`'s denominator (F_0490), or why it cannot be built: exact coefficients enter
  *  exactly, numeric ones by their binary values, and a plant with one free name keeps it as the parameter.
+ *  **A parametric denominator is read as written**: a factor common to it and the numerator is not cancelled, as the
+ *  numeric routes cancel it, since that needs a gcd over the rational functions of the parameter (F_0529).
  *  @param g the transfer function, its session bindings already substituted
  *  @param s the frequency variable
  *  @return the array or the reason */
@@ -206,6 +208,7 @@ private[control] def routhTextbook(g: _Expression, s: _Variable): Either[String,
               val polys = cs.map(_.getOrElse(Vector.empty).flatten)
               val exact = polys.forall(_.forall(_._2))
               val desc  = polys.reverse.map(c => routhCell(c.map(_._1), Vector(Q.one)))
-              if desc.size < 2 || routhIsZero(desc.head) then Left(notRational)
+              // F_0529: a denominator free of s, `1/K`, is its one-row table, as a numeric one is
+              if desc.isEmpty || routhIsZero(desc.head) then Left(notRational)
               else routhArrayOf(desc, s, p, epsName, exact)
             case _ => Left(notRational)

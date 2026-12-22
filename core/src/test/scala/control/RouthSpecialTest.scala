@@ -102,6 +102,12 @@ class RouthSpecialTest extends AnyFlatSpec:
     assert(n.note(env).exists(nt => !nt.contains(" eps ") && nt.contains("eps1")), n.note(env))
   }
 
+  "a denominator free of s" should "give its one-row table with a gain as it does without one (F_0529)" in
+  {
+    val k = table(parse("routhTable(1/K, s)").eval(env))
+    assert(k.size == 1 && k.head.size == 1 && close(at(k.head.head, "K", 3), 3), k)
+  }
+
   "a regular table" should "carry no note" in
   {
     assert(parse("routhTable(1/(s^3 + 2*s^2 + 3*s + 4), s)").asInstanceOf[_Routh].note(env).isEmpty)

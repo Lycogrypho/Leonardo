@@ -360,8 +360,12 @@ case class _DcGain(g: _Expression, v: _Variable) extends _Expression:
 
 /** The frequency response of `G` at one frequency, for [[_Bode]] and [[_Nyquist]] (F_0094). */
 private def responseOf(g: _Expression, v: _Variable, w: _Expression, env: Environment): Either[String, (Double, Double)] =
+  pointOf(g, v, w, env).map((re, im) => (math.hypot(re, im), math.atan2(im, re)))
+
+/** `G(i*w)` as `(re, im)`, or why it is not a finite number: [[responseOf]] before its polar form. */
+private def pointOf(g: _Expression, v: _Variable, w: _Expression, env: Environment): Either[String, (Double, Double)] =
   finiteReal(w, env).toRight("the frequency must be a finite real number").flatMap { f =>
-    responseAt(resolved(g, v, env), v, f, env).toRight(
+    valueOnAxis(resolved(g, v, env), v, f, env).toRight(
       s"G(i*w) is not a finite number at w = $w: a pole on the imaginary axis there, or a coefficient that is not a number")
   }
 
@@ -394,13 +398,12 @@ case class _Nyquist(g: _Expression, v: _Variable, w: _Expression) extends _Expre
   override def children: List[_Expression] = List(g, w)
   override def rebuild(c: List[_Expression]): _Expression = _Nyquist(c.head, v, c(1))
   override def eval(env: Environment): Either[_Expression, _Value] =
-    responseOf(g, v, w, env).fold(_ => Left(this),
-      (m, p) => Right(_MatrixValue(1, 2, Array(m * math.cos(p), m * math.sin(p)))))
+    pointOf(g, v, w, env).fold(_ => Left(this), (re, im) => Right(_MatrixValue(1, 2, Array(re, im))))
 
   /** Why this call stays unevaluated, or `None` when it answers.
    *  @param env the evaluation environment
    *  @return the reason */
-  def declineReason(env: Environment): Option[String] = responseOf(g, v, w, env).left.toOption
+  def declineReason(env: Environment): Option[String] = pointOf(g, v, w, env).left.toOption
 
 
 /** `d2c(G, z, s, Ts, method)` -- [[d2c]] at the prompt (F_0094): the continuous plant a discrete one
@@ -463,6 +466,10 @@ case class _C2dModel(sys: _Expression, ts: _Expression, method: DiscretisationMe
                  s"a model row is discretised by zoh only; $word applies to a transfer function, c2d(G, s, z, Ts, $word)")
       a     <- matrixOperand(cells(0), None).filter(m => m.rows == m.cols).toRight("A must be a square numeric matrix")
       b     <- matrixOperand(cells(1), None).filter(_.rows == a.rows).toRight("B must be a numeric matrix with as many rows as A")
+      // F_0529: C and D pass through, but a row whose blocks do not conform is not a model
+      c     <- matrixOperand(cells(2), None).filter(_.cols == a.rows).toRight("C must be a numeric matrix with as many columns as A")
+      _     <- matrixOperand(cells(3), Some((c.rows, b.cols))).filter(d => d.rows == c.rows && d.cols == b.cols)
+                 .toRight("D must be a numeric matrix with as many rows as C and as many columns as B")
       dis   <- c2dExact(a, b, t).toRight("the matrix exponential of [[A, B], [0, 0]]*Ts did not stay finite")
     yield _Matrix(1, 4, Vector(dis._1, dis._2, cells(2).toExpression, cells(3).toExpression))
 
@@ -475,8 +482,9 @@ case class _C2dModel(sys: _Expression, ts: _Expression, method: DiscretisationMe
 
 /** `margin(G, s)` -- [[margin]] at the prompt (F_0491): the row `[[Gm, wpc, Pm, wgc]]`, MATLAB's order, the gain
  *  margin as a ratio and the phase margin in degrees.  **A margin that does not exist is `inf` in both of its
- *  cells**, with a [[note]] saying so: the row keeps its shape, and the grammar has `inf` but no NaN.  A row
- *  holding `inf` is a symbolic `_Matrix`, since a dense matrix holds finite numbers only.
+ *  cells**, with a [[note]] saying so: the row keeps its shape, and the grammar has `inf` but no NaN.  **The row is
+ *  always a symbolic `_Matrix`**, finite or not, so its type does not depend on the plant: a dense matrix holds
+ *  finite numbers only.
  *  @param g the open-loop transfer function
  *  @param v the frequency variable, excluded from `children` */
 case class _Margin(g: _Expression, v: _Variable) extends _Expression:

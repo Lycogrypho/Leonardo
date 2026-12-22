@@ -87,6 +87,13 @@ class ControlAnalysisPromptTest extends AnyFlatSpec:
     assert(run("nyquist(1/s, s, 0)").isLeft)
   }
 
+  it should "give an exactly real point where G(i*w) is real, not a polar round trip (F_0529)" in
+  {
+    // -2 read as (2, pi) gave im = 2*sin(pi) = 2.4e-16
+    assert(cells(run("nyquist(-2/(s + 1), s, 0)")) == Vector(-2.0, 0.0))
+    assert(nyquist(parse("-2/(s + 1)"), _Variable("s"), 0) == Some((-2.0, 0.0)))
+  }
+
   "d2c" should "invert c2d by tustin, forward and backward" in
   {
     for m <- Seq("tustin", "forward", "backward") do
@@ -126,6 +133,15 @@ class ControlAnalysisPromptTest extends AnyFlatSpec:
     assert(reason(s"c2d($sys, -1, zoh)").exists(_.contains("positive")))
     assert(reason("c2d(5, 0.1, zoh)").exists(_.contains("stateSpace")))
     assert(reason(s"c2d($sys, 0.1, zoh)").isEmpty)
+  }
+
+  it should "decline a C or D whose shape does not fit A and B (F_0529)" in
+  {
+    for (sys, words) <- Seq(
+           "stateSpace([[0, 1], [0, 0]], [[0], [1]], [[1, 0, 0]], [[0]])" -> "C must",
+           "stateSpace([[0, 1], [0, 0]], [[0], [1]], [[1, 0]], [[0, 0]])" -> "D must") do
+      assert(run(s"c2d($sys, 0.1, zoh)").isLeft, sys)
+      assert(reason(s"c2d($sys, 0.1, zoh)").exists(_.contains(words)), reason(s"c2d($sys, 0.1, zoh)"))
   }
 
   "the F_0094 productions" should "round-trip and reserve their names" in
