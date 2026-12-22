@@ -27,7 +27,7 @@ import spire.math.Rational as Q
 private[leonardo] type QPoly = Vector[Q]
 
 /** The coefficient vector with trailing zeros removed (index = power). */
-private def qTrim(p: QPoly): QPoly =
+private[leonardo] def qTrim(p: QPoly): QPoly =
   var n = p.length
   while n > 0 && p(n - 1).isZero do n -= 1
   p.take(n)
@@ -35,7 +35,8 @@ private def qTrim(p: QPoly): QPoly =
 /** The degree; `-1` for the zero polynomial. */
 private def qDeg(p: QPoly): Int = qTrim(p).length - 1
 
-private def qAdd(a: QPoly, b: QPoly): QPoly =
+/** The sum of two polynomials, trimmed. */
+private[leonardo] def qAdd(a: QPoly, b: QPoly): QPoly =
   qTrim(Vector.tabulate(math.max(a.length, b.length))(i =>
     a.lift(i).getOrElse(Q.zero) + b.lift(i).getOrElse(Q.zero)))
 

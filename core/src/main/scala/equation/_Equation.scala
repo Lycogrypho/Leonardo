@@ -40,9 +40,9 @@ private[equation] def compareSides(
     case (Right(a: _Value), Right(b: _Value)) if _Surd.involves(a, b) =>
       exactAgree(a, b, env).map(e => _Bool(e)).toRight(wrap(a, b))
     // F_0502: two exact values, one complex, compare part by part at the working precision; beside an inexact
-    // value the `Double` arm below compares them.
-    case (Right(a: _Value), Right(b: _Value)) if exactComplexAgree(a, b, env).isDefined =>
-      exactComplexAgree(a, b, env).map(e => _Bool(e)).toRight(wrap(a, b))
+    // value they compare as Doubles, as the last value arm below does.
+    case (Right(a: _Value), Right(b: _Value)) if _ExactComplex.involves(a, b) =>
+      exactComplexAgree(a, b, env).orElse(closeAsComplex(a, b, tolerance)).map(e => _Bool(e)).toRight(wrap(a, b))
     case (Right(_Number(a)), Right(_Number(b))) =>
       Right(_Bool(math.abs(a - b) <= tolerance))
     case (Right(x: _MatrixValue), Right(y: _MatrixValue)) =>
@@ -57,9 +57,7 @@ private[equation] def compareSides(
     // Both sides are concrete: for-comprehension extracts (re,im) via _Complex.parts;
     // None on non-numeric values -> close = None -> stays symbolic. No double-call of parts.
     case (Right(av: _Value), Right(bv: _Value)) =>
-      val close = for (ar, ai) <- _Complex.parts(av); (br, bi) <- _Complex.parts(bv)
-        yield math.abs(ar - br) <= tolerance && math.abs(ai - bi) <= tolerance
-      close.map(b => _Bool(b)).toRight(wrap(av, bv))
+      closeAsComplex(av, bv, tolerance).map(b => _Bool(b)).toRight(wrap(av, bv))
     // F_0164: two matrices of values when either is not dense -- an exact matrix stays the
     // symbolic carrier, so the dense arm above never sees it and `[[1/2]] == [[1/2]]` echoed.
     // Computed once (F_0212): a guard and a body each called it, comparing every cell twice.
@@ -96,6 +94,12 @@ private[leonardo] def exactAgree(a: _Value, b: _Value, env: Environment): Option
   val digits = env.workingPrecision + GuardDigits
   for qa <- _Surd.exactOf(a, digits); qb <- _Surd.exactOf(b, digits)
   yield agreeToWorkingPrecision(qa, qb, env)
+
+/** Whether two numbers agree part by part within `tolerance`, read as `Double` complex numbers; `None` when either
+ *  is not a number. */
+private def closeAsComplex(a: _Value, b: _Value, tolerance: Double): Option[Boolean] =
+  for (ar, ai) <- _Complex.parts(a); (br, bi) <- _Complex.parts(b)
+  yield math.abs(ar - br) <= tolerance && math.abs(ai - bi) <= tolerance
 
 /** Whether two exact values, at least one an exact complex number, agree part by part to the working precision
  *  (F_0502, the F_0177 rule); `None` when neither is an exact complex or either is not exact.
@@ -159,10 +163,7 @@ private def matrixEqual(ra: Either[_Expression, _Value], rb: Either[_Expression,
   def cellEqual(a: _Value, b: _Value): Option[Boolean] = (a, b) match
     case (x: _Rational, y: _Rational) => Some(agreeToWorkingPrecision(x, y, env))
     case (x, y) if _Surd.involves(x, y) => exactAgree(x, y, env)
-    case (x, y) if exactComplexAgree(x, y, env).isDefined => exactComplexAgree(x, y, env)
-    case _ =>
-      for (ar, ai) <- _Complex.parts(a); (br, bi) <- _Complex.parts(b)
-      yield math.abs(ar - br) <= tolerance && math.abs(ai - bi) <= tolerance
+    case _ => exactComplexAgree(a, b, env).orElse(closeAsComplex(a, b, tolerance))
   for
     (r1, c1, xs) <- _MatrixValue.cellsOf(ra)
     (r2, c2, ys) <- _MatrixValue.cellsOf(rb)

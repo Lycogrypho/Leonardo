@@ -549,17 +549,24 @@ case class _Riccati(kind: RiccatiKind, args: List[_Expression]) extends _Express
           case _ => Left(NotNumeric("sys is not the [[A, B, C, D]] row stateSpace builds"))
 
   override def eval(env: Environment): Either[_Expression, _Value] =
-    exactStep(env).orElse(exactRiccati(env)).getOrElse(detailed(env) match
-      case Right(Left(m))       => Right(m)
-      case Right(Right((x, y))) => Left(_Matrix(1, 2, Vector(x, y)))
-      case Left(_)              => Left(this))
+    exactStep(env).getOrElse {
+      // Solved once: the exact path recognises this solution, and the Double answer is it when that fails.
+      val numeric = detailed(env)
+      exactRiccati(env, numeric).getOrElse(numeric match
+        case Right(Left(m))       => Right(m)
+        case Right(Right((x, y))) => Left(_Matrix(1, 2, Vector(x, y)))
+        case Left(_)              => Left(this))
+    }
 
   /** `dare` and `dlqr` over the rationals when every operand is exact (F_0500): the `Double` solution, recognised
    *  and proved rational by `riccatiRecognised`, as an exact `P` or `[[K, P]]`; `None` sends the call to
    *  [[detailed]], whose `Double` answer stands, as it does for an irrational solution.
-   *  @param env the evaluation environment
+   *  @param env     the evaluation environment
+   *  @param numeric what [[detailed]] answered
    *  @return the exact answer, or `None` */
-  private def exactRiccati(env: Environment): Option[Either[_Expression, _Value]] =
+  private def exactRiccati(env: Environment,
+                           numeric: Either[RiccatiFailure, Either[_MatrixValue, (_MatrixValue, _MatrixValue)]])
+      : Option[Either[_Expression, _Value]] =
     if (kind != RiccatiKind.Dare && kind != RiccatiKind.Dlqr) || args.size != RiccatiKind.arity(kind) then None
     else
       val ev = args.map(_.eval(env))
@@ -568,7 +575,7 @@ case class _Riccati(kind: RiccatiKind, args: List[_Expression]) extends _Express
         b      <- qOperand(ev(1), None)
         q      <- qOperand(ev(2), Some((a.size, a.size)))
         r      <- qOperand(ev(3), None)
-        p      <- detailed(env).toOption.map { case Left(p) => p; case Right((_, p)) => p }
+        p      <- numeric.toOption.map { case Left(p) => p; case Right((_, p)) => p }
         (k, x) <- riccatiRecognised(a, b, q, r, p, env.limits(Limit.MaxExactMatrixWork))
       yield
         if kind == RiccatiKind.Dare then Left(qMatrixExpr(x))

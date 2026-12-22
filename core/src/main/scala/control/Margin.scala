@@ -98,14 +98,12 @@ private def positiveRealRoots(p: Vector[Double], name: String): Either[String, V
         roots.filter(realAmong(roots, 1e-9)).map(_._1).filter(_ > 1e-9 * scale).distinct.sorted
   }
 
-/** The products and sums of the axis polynomials, **untrimmed**: `scalar.polyAdd` trims by an absolute
- *  epsilon, which drops the genuine tiny coefficients of a plant in large frequency units (F_0121). */
+/** The sums of the axis polynomials, **untrimmed**: `scalar.polyAdd` trims by an absolute epsilon, which drops
+ *  the genuine tiny coefficients of a plant in large frequency units (F_0121).  `scalar.polyMul` does not trim. */
 private def axisAdd(a: Vector[Double], b: Vector[Double]): Vector[Double] =
   Vector.tabulate(math.max(a.size, b.size))(k => a.lift(k).getOrElse(0.0) + b.lift(k).getOrElse(0.0))
 
 private def axisSub(a: Vector[Double], b: Vector[Double]): Vector[Double] = axisAdd(a, b.map(-_))
 
 private def axisMul(a: Vector[Double], b: Vector[Double]): Vector[Double] =
-  if a.isEmpty || b.isEmpty then Vector.empty
-  else Vector.tabulate(a.size + b.size - 1)(k =>
-    (math.max(0, k - b.size + 1) to math.min(k, a.size - 1)).map(i => a(i) * b(k - i)).sum)
+  if a.isEmpty || b.isEmpty then Vector.empty else polyMul(a, b)

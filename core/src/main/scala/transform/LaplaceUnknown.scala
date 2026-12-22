@@ -63,16 +63,18 @@ private def laplaceOfModel(n: _LaplaceUnknown, env: Environment): Either[String,
   val (t, s)  = (n.t.variable, n.s.variable)
   val free    = n.e.freeVars
   val derived = free.filter(_.contains('\''))
+  val parts   = derived.map(d => d -> primedParts(d)).toMap
+  val deepest = parts.values.groupMapReduce(_._1)(_._2)(math.max)
   for
     _ <- Either.cond(names.distinct.size == names.size, (), "an unknown is named twice")
     _ <- names.find(u => u == t || u == s).toLeft(()).left.map(u => s"$u names the unknown and a variable of the transform")
     _ <- names.find(u => transformedName(u) == u).toLeft(()).left
            .map(u => s"$u starts with a capital, so its transform could not be told from it: name it in lower case")
-    _ <- derived.find(d => !names.contains(primedParts(d)._1)).toLeft(()).left
-           .map(d => s"$d is the derivative of ${primedParts(d)._1}, which is not a named unknown")
+    _ <- derived.find(d => !names.contains(parts(d)._1)).toLeft(()).left
+           .map(d => s"$d is the derivative of ${parts(d)._1}, which is not a named unknown")
     _ <- Either.cond(t != s, (), "the time and the transform variable must differ")
     _ <- Either.cond(!free.contains(s), (), s"$s is the transform's variable, so the model cannot use it")
-    orders = names.map(u => u -> derived.map(primedParts).collect { case (b, k) if b == u => k }.maxOption.getOrElse(0)).toMap
+    orders = names.map(u => u -> deepest.getOrElse(u, 0)).toMap
     taken  = (free -- derived -- names) + t + s
     capitals = names.map(transformedName)
     _ <- capitals.find(c => taken.contains(c) || names.contains(c)).toLeft(()).left
@@ -134,7 +136,9 @@ private def transformedSide(side: _Expression, names: List[String], orders: Map[
                             initials: Map[(String, Int), _Expression], t: _Variable, s: _Variable,
                             lit: Int => _Value): Either[String, _Expression] =
   val exact       = lit(0).isInstanceOf[_Rational]
-  val unknownVars = names.flatMap(u => (0 to orders(u)).map(k => u + "'" * k))
+  val unknowns    = names.flatMap(u => (0 to orders(u)).map(k => (u + "'" * k, (u, k))))
+  val unknownVars = unknowns.map(_._1)
+  val partsOf     = unknowns.toMap
   val present     = unknownVars.filter(side.freeVars.contains)
   val coefficients = present.map(w => w -> simplifyFullyInTier(derive(side, _Variable(w)), exact))
   val forbidden    = unknownVars.toSet + t.variable
@@ -154,7 +158,7 @@ private def transformedSide(side: _Expression, names: List[String], orders: Map[
       if containsLaplace(restImage) then Left(s"$rest has no Laplace transform the rule table knows")
       else
         val images = coefficients.map { (w, c) =>
-          val (u, k) = primedParts(w)
+          val (u, k) = partsOf(w)
           Product(c, derivativeImage(u, k, initials, s, lit)): _Expression
         }
         Right(simplifyFullyInTier((images :+ restImage).reduceLeft(Sum.apply), exact))

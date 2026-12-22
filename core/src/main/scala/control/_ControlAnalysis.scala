@@ -178,45 +178,46 @@ case class _Routh(g: _Expression, v: _Variable) extends _Expression:
     rows.nonEmpty && rows.size == rows(0).size + rows.lift(1).fold(0)(_.size) &&
       rows.last.nonEmpty && !rows.last.forall(zero)
 
-  /** The textbook table, when neither present table answered regularly (F_0490). */
-  private def textbook(env: Environment): Option[Either[String, RouthArray]] =
-    val b = resolved(g, v, env)
-    Option.when(!routhTableExact(b, v).exists(regular(_, _.isZero)) && !routhTable(b, v).exists(regular(_, _ == 0.0)))(
-      routhTextbook(b, v))
-
-  override def eval(env: Environment): Either[_Expression, _Value] =
+  /** The plant read in `env`, the answer, and the textbook table when neither present table answered regularly
+   *  (F_0490), from one reading of the tables: [[eval]], [[declineReason]] and [[note]] each take their part. */
+  private def outcome(env: Environment): (_Expression, Either[_Expression, _Value], Option[Either[String, RouthArray]]) =
     val b = resolved(g, v, env)
     // Exact coefficients give an exact table (F_0487), a matrix of exact cells; else the Double one.
     routhTableExact(b, v).filter(regular(_, _.isZero)) match
       case Some(rows) =>
         val width = rows.map(_.size).max
-        Left(_Matrix(rows.size, width, rows.flatMap(_.padTo(width, Q.zero)).map(exactQ)))
+        (b, Left(_Matrix(rows.size, width, rows.flatMap(_.padTo(width, Q.zero)).map(exactQ))), None)
       case None => routhTable(b, v).filter(regular(_, _ == 0.0)) match
         case Some(rows) =>
           val width = rows.map(_.size).max
-          Right(_MatrixValue(rows.size, width, rows.flatMap(_.padTo(width, 0.0)).toArray))
+          (b, Right(_MatrixValue(rows.size, width, rows.flatMap(_.padTo(width, 0.0)).toArray)), None)
         // F_0490: a free gain, a zero first entry or a row of zeros -- the textbook table, with its notes.
-        case None => routhTextbook(b, v) match
-          case Left(_) => Left(this)
-          case Right(array) =>
-            val cells = array.cells
-            val width = cells.map(_.size).max
-            val dense = Option.when(array.parameter.isEmpty && !array.exact)(cells.flatten.collect { case _Number(d) => d })
-              .filter(ds => ds.size == cells.size * width && ds.forall(_.isFinite))
-            dense.fold(Left(_Matrix(cells.size, width, cells.flatten)))(ds => Right(_MatrixValue(cells.size, width, ds.toArray)))
+        case None =>
+          val textbook = routhTextbook(b, v)
+          val answer: Either[_Expression, _Value] = textbook match
+            case Left(_) => Left(this)
+            case Right(array) =>
+              val cells = array.cells
+              val width = cells.map(_.size).max
+              val dense = Option.when(array.parameter.isEmpty && !array.exact)(cells.flatten.collect { case _Number(d) => d })
+                .filter(ds => ds.size == cells.size * width && ds.forall(_.isFinite))
+              dense.fold(Left(_Matrix(cells.size, width, cells.flatten)))(ds => Right(_MatrixValue(cells.size, width, ds.toArray)))
+          (b, answer, Some(textbook))
+
+  override def eval(env: Environment): Either[_Expression, _Value] = outcome(env)._2
 
   /** Why this call stays unevaluated, or `None` when it answers.
    *  @param env the evaluation environment
    *  @return the reason */
   def declineReason(env: Environment): Option[String] =
-    Option.when(eval(env) == Left(this))(
-      textbook(env).flatMap(_.left.toOption).getOrElse(rootsDecline(resolved(g, v, env), v)))
+    val (b, answer, textbook) = outcome(env)
+    Option.when(answer == Left(this))(textbook.flatMap(_.left.toOption).getOrElse(rootsDecline(b, v)))
 
   /** The special cases the table met, each naming its row, or `None` for a regular table (F_0490).
    *  @param env the evaluation environment
    *  @return the note */
   def note(env: Environment): Option[String] =
-    textbook(env).flatMap(_.toOption).map(_.notes).filter(_.nonEmpty).map(ns => s"routhTable: ${ns.mkString("; ")}")
+    outcome(env)._3.flatMap(_.toOption).map(_.notes).filter(_.nonEmpty).map(ns => s"routhTable: ${ns.mkString("; ")}")
 
 
 /** `isStable(G, s)` or `isStableDiscrete(G, z)` — [[isStable]] / [[isStableDiscrete]] at the
@@ -341,7 +342,9 @@ case class _DcGain(g: _Expression, v: _Variable) extends _Expression:
       case Some((n, d)) =>
         val (n0, d0) = (n.headOption.getOrElse(Q.zero), d.headOption.getOrElse(Q.zero))
         if d0.isZero then Left(infinite)
-        else exactQ(n0 / d0).eval(env).left.map(_ => notRational(v))
+        else
+          val q = n0 / d0
+          _Rational.of(q.numerator.toBigInt, q.denominator.toBigInt).toRight(notRational(v))
       case None => coeffsOf(b, v) match
         case None => Left(notRational(v))
         case Some((n, d)) =>
@@ -506,12 +509,22 @@ case class _Margin(g: _Expression, v: _Variable) extends _Expression:
   /** What an answer's `inf` cells mean, or `None` when both margins are finite.
    *  @param env the evaluation environment
    *  @return the note */
-  def note(env: Environment): Option[String] = margins(env).toOption.flatMap { m =>
+  def note(env: Environment): Option[String] = margins(env).toOption.flatMap(m => infiniteNote(m.gain, m.phase))
+
+  /** [[note]] read from an answer this node gave, without computing the margins again.
+   *  @param answer the row [[eval]] answered
+   *  @return the note, or `None` when both margins are finite or `answer` is not the row */
+  def noteFor(answer: _Expression): Option[String] = answer match
+    case _Matrix(1, 4, cells) => (cells(0), cells(2)) match
+      case (_Number(gm), _Number(pm)) => infiniteNote(gm, pm)
+      case _                          => None
+    case _ => None
+
+  private def infiniteNote(gain: Double, phase: Double): Option[String] =
     val parts = Seq(
-      Option.when(m.gain.isPosInfinity)("no phase crossover, so the gain margin is infinite"),
-      Option.when(m.phase.isPosInfinity)("no gain crossover, so the phase margin is infinite")).flatten
+      Option.when(gain.isPosInfinity)("no phase crossover, so the gain margin is infinite"),
+      Option.when(phase.isPosInfinity)("no gain crossover, so the phase margin is infinite")).flatten
     Option.when(parts.nonEmpty)(s"margin: ${parts.mkString("; ")}")
-  }
 
 
 /** `ss2tf(sys, s)` -- [[ss2tf]] at the prompt (F_0492): the transfer function of a model row, one expression for

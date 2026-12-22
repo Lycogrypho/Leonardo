@@ -37,19 +37,23 @@ case class _Expm(m: _Expression) extends _MatrixOperation:
       yield answer
     }
 
+  /** The operand evaluated once, and the numeric exponential of what it evaluated to. */
+  private def attempt(env: Environment): (Either[_Expression, _Value], Either[_Expression, _Value]) =
+    val operand = m.eval(env)
+    (operand, _MatrixExponential(operand.fold(identity, identity)).eval(env))
+
   override def eval(env: Environment): Either[_Expression, _Value] =
-    _MatrixExponential(m).eval(env) match
-      case Right(v) => Right(v)
-      case Left(_) => m.eval(env) match
-        case Left(x) => closed(x, env) match
-          case Some(Right(answer)) => Left(answer)
-          case _                   => Left(_Expm(x))
-        case Right(_) => Left(this)
+    attempt(env) match
+      case (_, Right(v))       => Right(v)
+      case (Left(x), Left(_))  => closed(x, env) match
+        case Some(Right(answer)) => Left(answer)
+        case _                   => Left(_Expm(x))
+      case (Right(_), Left(_)) => Left(this)
 
   /** Why this call stays unevaluated, or `None` when it answers or its operand is a free name.
    *  @param env the evaluation environment
    *  @return the reason */
   def declineReason(env: Environment): Option[String] =
-    m.eval(env) match
-      case Left(x) if _MatrixExponential(m).eval(env).isLeft => closed(x, env).flatMap(_.left.toOption)
-      case _                                                 => None
+    attempt(env) match
+      case (Left(x), Left(_)) => closed(x, env).flatMap(_.left.toOption)
+      case _                  => None

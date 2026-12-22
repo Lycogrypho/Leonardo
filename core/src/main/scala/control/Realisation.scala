@@ -30,13 +30,6 @@ def ss2tf(sys: _Expression, s: _Variable): Option[_Expression] = ss2tfOf(sys, s,
  *  @return the model row, or `None` for an improper, constant or non-rational `G` */
 def tf2ss(g: _Expression, s: _Variable): Option[_Expression] = tf2ssOf(g, s).toOption
 
-/** A polynomial without its zero top coefficients. */
-private def realisationTrim(p: QPoly): QPoly = p.reverse.dropWhile(_.isZero).reverse
-
-/** The sum of two rational polynomials, untrimmed. */
-private def realisationAdd(p: QPoly, q: QPoly): QPoly =
-  Vector.tabulate(math.max(p.size, q.size))(i => p.lift(i).getOrElse(Q.zero) + q.lift(i).getOrElse(Q.zero))
-
 /** A `Double` fraction from its exact lowest terms: the denominator made monic, the coefficients rounded once. */
 private def realisationDoubleFraction(num: QPoly, den: QPoly, s: _Variable): _Expression =
   val lead = den.last
@@ -94,8 +87,8 @@ private def ss2tfNumerators(adj: Vector[QPoly], det: QPoly, b: QMat, c: QMat, d:
     // charged before the work: the combination from the sizes known, the lowest terms once the numerator is
     acc.filter(_._2 + combine <= maxWork).flatMap { (done, spent) =>
       val viaStates = (for k <- 0 until n; l <- 0 until n yield adj(k * n + l).map(_ * c(i)(k) * b(l)(j)))
-        .foldLeft(Vector.empty[Q])(realisationAdd)
-      val num   = realisationTrim(realisationAdd(viaStates, det.map(_ * d(i)(j))))
+        .foldLeft(Vector.empty[Q])(qAdd)
+      val num   = qAdd(viaStates, det.map(_ * d(i)(j)))
       val total = spent + combine + m * m * m * widest(num) * wDet
       Option.when(total <= maxWork)((done :+ num, total))
     }
@@ -112,8 +105,8 @@ private[control] def tf2ssOf(g: _Expression, s: _Variable): Either[String, _Expr
   val read = qRationalCoeffs(g, s).map((n, d) => (n, d, true))
     .orElse(coeffsOf(g, s).flatMap((n, d) => for qn <- binary(n); qd <- binary(d) yield (qn, qd, false)))
   read.toRight(s"G is not a rational function of ${s.variable} with numeric coefficients").flatMap { (n0, d0, exact) =>
-    val (num, den) = qLowestTerms(realisationTrim(n0), realisationTrim(d0))
-    val (rawNum, rawDen) = (realisationTrim(num), realisationTrim(den))
+    val (num, den) = qLowestTerms(n0, d0)
+    val (rawNum, rawDen) = (qTrim(num), qTrim(den))
     val order = rawDen.size - 1
     if order < 1 then Left("G is a constant gain: its realisation has no state")
     else if rawNum.size - 1 > order then

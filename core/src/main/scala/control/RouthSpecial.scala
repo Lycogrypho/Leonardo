@@ -39,22 +39,17 @@ private type RouthCell = (QPoly, QPoly)
 /** The cap on an entry's degree in the parameter: the exact tier's own ([[MaxRationalDegree]]). */
 private def routhCapped(c: RouthCell): Boolean = c._1.size <= MaxRationalDegree + 1 && c._2.size <= MaxRationalDegree + 1
 
-private def routhTrim(p: QPoly): QPoly = p.take(p.lastIndexWhere(c => !c.isZero) + 1)
-
-private def routhPolyAdd(a: QPoly, b: QPoly): QPoly =
-  routhTrim(Vector.tabulate(math.max(a.size, b.size))(k => a.lift(k).getOrElse(Q.zero) + b.lift(k).getOrElse(Q.zero)))
-
 /** An entry in lowest terms; the zero entry is `0/1`. */
 private def routhCell(n: QPoly, d: QPoly): RouthCell =
-  val (nn, dd) = (routhTrim(n), routhTrim(d))
+  val (nn, dd) = (qTrim(n), qTrim(d))
   if nn.isEmpty then (Vector.empty, Vector(Q.one)) else qLowestTerms(nn, dd)
 
 private def routhConst(q: Q): RouthCell = routhCell(Vector(q), Vector(Q.one))
-private def routhIsZero(c: RouthCell): Boolean = routhTrim(c._1).isEmpty
+private def routhIsZero(c: RouthCell): Boolean = qTrim(c._1).isEmpty
 private def routhMul(a: RouthCell, b: RouthCell): RouthCell = routhCell(qTimesPoly(a._1, b._1), qTimesPoly(a._2, b._2))
 private def routhDiv(a: RouthCell, b: RouthCell): RouthCell = routhCell(qTimesPoly(a._1, b._2), qTimesPoly(a._2, b._1))
 private def routhSub(a: RouthCell, b: RouthCell): RouthCell =
-  routhCell(routhPolyAdd(qTimesPoly(a._1, b._2), qTimesPoly(b._1, a._2).map(-_)), qTimesPoly(a._2, b._2))
+  routhCell(qAdd(qTimesPoly(a._1, b._2), qTimesPoly(b._1, a._2).map(-_)), qTimesPoly(a._2, b._2))
 
 /** An entry as an expression in the parameter, its literals in the plant's tier. */
 private def routhCellExpr(c: RouthCell, p: Option[_Variable], exact: Boolean): _Expression =
