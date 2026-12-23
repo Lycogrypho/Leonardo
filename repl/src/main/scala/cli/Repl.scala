@@ -236,8 +236,43 @@ final class Session:
       announced ++= calls ++ fresh
       List(
         Option.when(calls.nonEmpty)(callNote(calls)),
-        Option.when(fresh.nonEmpty)(s"  note: new ${nameWord(fresh)}: ${fresh.mkString(", ")}")
+        Option.when(fresh.nonEmpty)(s"  note: new ${nameWord(fresh)}: ${fresh.mkString(", ")}"),
+        intervalBesideMatrixNote(line)
       ).flatten
+
+  /** `[a, b]` written beside a name that holds a matrix (F_0535, Leonardo_Training/L_0145).
+   *
+   *  `[a, b]` is an interval literal, so `T[1, 1]`, `T*[1, 1]` and `[1, 1]*T` multiply `T` by the
+   *  interval from 1 to 1 and answer `T` itself: the grammar's reading, and a correct one, but not
+   *  what a reader who writes an entry or a row means.  Read off the input text, as the call-syntax
+   *  note is, because the product is the same AST whichever way it was written.  Appended, never
+   *  folded into the answer.
+   *
+   *  @param line the trimmed input
+   *  @return the note, when an interval literal sits beside a matrix name
+   */
+  private def intervalBesideMatrixNote(line: String): Option[String] =
+    def isMatrix(n: String): Boolean =
+      !Parser.ReservedWords.contains(n) &&
+        (bindings.get(n).exists(_.isInstanceOf[_MatrixValue]) || definitions.get(n).exists(d => constantMatrix(d).isDefined))
+    def row(inner: String): String = s"[[${inner.trim}]]"
+    val after = Session.IntervalAfterName.findAllMatchIn(line).collectFirst {
+      case m if isMatrix(m.group(2)) =>
+        val (n, inner) = (m.group(2), m.group(4))
+        val written    = s"[${inner.trim}]"
+        if m.group(3) != null then
+          s"  note: '$written' is an interval, not a row, so '$n*$written' scales '$n' by it; a row is '${row(inner)}'"
+        else
+          val entry = inner.split(",").map(_.trim).toList match
+            case List(i, j) => s"an entry of '$n' is 'at($n, $i, $j)', "
+            case _          => ""
+          s"  note: '$written' is an interval, so '$n$written' multiplies '$n' by it; ${entry}a row is '${row(inner)}'"
+    }
+    after.orElse(Session.IntervalBeforeName.findAllMatchIn(line).collectFirst {
+      case m if isMatrix(m.group(3)) =>
+        val written = s"[${m.group(1).trim}]"
+        s"  note: '$written' is an interval, not a row, so it scales '${m.group(3)}'; a row is '${row(m.group(1))}'"
+    })
 
   /** Singular or plural, so a one-name note does not read as a list. */
   private def nameWord(names: List[String]): String =
@@ -2497,6 +2532,18 @@ object Session:
    *  character before `start` itself, which is exact on both platforms.
    */
   val CallSyntax: scala.util.matching.Regex = """([a-zA-Z][a-zA-Z0-9_]*)\(""".r
+
+  /** A name followed by an interval literal, `T[1, 1]`, `T [1, 1]` or `T*[1, 1]` (F_0535): group 2 the name,
+   *  group 3 the `*` when one was written, group 4 the interval's text.  `[[` is a matrix literal and does not
+   *  match.  No lookbehind (see [[CallSyntax]]): the character before the name is consumed instead, which
+   *  is harmless here, since only the first match is read. */
+  private[cli] val IntervalAfterName: scala.util.matching.Regex =
+    """(^|[^A-Za-z0-9_.])([A-Za-z][A-Za-z0-9_]*)\s*(\*\s*)?\[(?!\s*\[)([^\[\]]*)\]""".r
+
+  /** An interval literal followed by a name, `[1, 1]*T` (F_0535): group 1 the interval's text, group 3 the
+   *  name.  A row of a matrix literal is followed by `,` or `]`, never by a name, so it does not match. */
+  private[cli] val IntervalBeforeName: scala.util.matching.Regex =
+    """\[([^\[\]]*)\]\s*(\*\s*)?([A-Za-z][A-Za-z0-9_]*)""".r
 
   /** The index of the `)` closing the bracket opened just before `from`, or `None` when it never
    *  closes (F_0294); square brackets nest inside, so a matrix argument is one argument. */
