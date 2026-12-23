@@ -9,10 +9,10 @@ has_children: true
 # Lessons: at the prompt
 <div style="clear:both"></div>
 
-Eleven short lessons on using Leonardo as a **calculator you talk to** — no Scala, no build, no
-installation. Everything here runs in the
-[browser REPL](https://lycogrypho.github.io/Leonardo/app/): open it in another tab and type
-along.
+Would you like a calculator that also does algebra? These eleven short lessons show you how to use
+Leonardo as **a calculator you talk to**. You need no Scala, no build and no installation. Everything
+here runs in the [browser REPL](https://lycogrypho.github.io/Leonardo/app/): open it in another tab
+and type along.
 
 **[Start with R1 — Five minutes](r1.md)**, or pick a lesson below.
 
@@ -37,14 +37,15 @@ If you would rather call Leonardo from your own Scala code, the other branch is
 
 ## What this branch assumes
 
-Ordinary mathematics — that you know what a derivative is. It does **not** assume you have used
-a computer algebra system before, and it teaches the *command language*, not the library.
+You need ordinary mathematics: you should know what a derivative is. You do not need to have used a
+computer algebra system before. These lessons teach the *command language*, not the library.
 
-Each lesson ends with an exercise, and every transcript on these pages is **executed when the
-site is built**, so what you read is what the library actually answers.
+Each lesson ends with an exercise. Every transcript on these pages runs when the site is built, so
+what you read is what the library really answers.
 
 ## A note on the two REPLs
 
-They are the same program. `Session` — the whole command language — is shared, so a command that
-works in the browser works in the terminal, with two exceptions called out where they arise: the
-terminal cannot draw, and the browser has no file system. [R10](r10.md) covers the differences.
+Is the browser REPL different from the terminal one? No: they are the same program. Both run the
+same `Session`, which holds the whole command language. So a command that works in the browser also
+works in the terminal, with two exceptions. The terminal cannot draw, and the browser has no file
+system. The lessons point these out where they come up, and [R10](r10.md) covers the differences.
