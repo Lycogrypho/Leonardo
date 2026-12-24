@@ -21,8 +21,12 @@ case class _DistributionOf(kind: DistKind, args: List[_Expression]) extends _Exp
 
   override def eval(env: Environment): Either[_Expression, _Value] =
     val reduced = args.map(_.eval(env))
+    val exact   = reduced.collect { case Right(r: _Rational) => r }
     val numbers = reduced.flatMap(realReading)   // a constant under `exact on` read as `exact off` does (F_0408)
-    if numbers.size != args.size then Left(_DistributionOf(kind, reduced.map(_.toExpression)))
+    // Every parameter an exact rational, in a family with exact kernels: the exact value (F_0534).
+    if exact.size == args.size && _ExactDistribution.hasExactKernel(kind) then
+      _ExactDistribution.of(kind, exact.toVector).toRight(_DistributionOf(kind, reduced.map(_.toExpression)))
+    else if numbers.size != args.size then Left(_DistributionOf(kind, reduced.map(_.toExpression)))
     else _Distribution.of(kind, numbers.toVector) match
       case Some(d) => Right(d)
       case None    => Left(_DistributionOf(kind, reduced.map(_.toExpression)))   // invalid parameters
@@ -86,26 +90,56 @@ case class _DistributionQuery(query: Query, dist: _Expression, args: List[_Expre
    *  failure mode here is not an error but silently answering a different question.
    */
   private def evalPredicate(env: Environment): Either[_Expression, _Value] =
-    probabilityOfPredicate(dist, env)
-      .map(p => Right(_Number(p)))
-      .getOrElse(Left(this))
+    exactProbabilityOfPredicate(dist, env).getOrElse(   // F_0534: an exact random variable first
+      probabilityOfPredicate(dist, env)
+        .map(p => Right(_Number(p)))
+        .getOrElse(Left(this)))
 
   /** `pdf` / `cdf` / `prob(d, lo, hi)` / `quantile` — the numeric-argument forms. */
   private def evalNumeric(env: Environment): Either[_Expression, _Value] =
     val rd = dist.eval(env)
     val ra = args.map(_.eval(env))
     val xs = ra.flatMap(realReading)   // F_0408
-    (rd, xs.size == args.size) match
-      case (Right(d: _Distribution), true) =>
-        val result = (query, xs) match
-          case (Query.Pdf, List(x))          => d.pdf(x)
-          case (Query.Cdf, List(x))          => d.cdf(x)
-          case (Query.Prob, List(lo, hi))    => d.probability(lo, hi)
-          case (Query.Quantile, List(p))     => quantileOf(d, p)
-          case _                             => None      // wrong arity: stays symbolic
-        result.map(v => Right(_Number(v)))
-              .getOrElse(Left(_DistributionQuery(query, rd.toExpression, ra.map(_.toExpression))))
-      case _ => Left(_DistributionQuery(query, rd.toExpression, ra.map(_.toExpression)))
+    val exactAnswer = rd match
+      case Right(d: _ExactDistribution) => exactQuery(d, ra, env)
+      case _                            => None
+    // Without an exact answer an exact distribution answers through its Double view, as before F_0534.
+    val numeric = rd.map(v => _ExactDistribution.doubleView(v).getOrElse(v))
+    exactAnswer.getOrElse {
+      (numeric, xs.size == args.size) match
+        case (Right(d: _Distribution), true) =>
+          val result = (query, xs) match
+            case (Query.Pdf, List(x))          => d.pdf(x)
+            case (Query.Cdf, List(x))          => d.cdf(x)
+            case (Query.Prob, List(lo, hi))    => d.probability(lo, hi)
+            case (Query.Quantile, List(p))     => quantileOf(d, p)
+            case _                             => None      // wrong arity: stays symbolic
+          result.map(v => Right(_Number(v)))
+                .getOrElse(Left(_DistributionQuery(query, rd.toExpression, ra.map(_.toExpression))))
+        case _ => Left(_DistributionQuery(query, rd.toExpression, ra.map(_.toExpression)))
+    }
+
+  /** The exact answer of a query on an exact distribution (F_0534): every argument an exact rational, or an
+   *  infinite end of `prob`'s interval.  The closed form is evaluated here, so the poisson's and the exponential's
+   *  `exp` is read as the same expression typed at the prompt would be.
+   *  @return the answer, or `None` when the query has no exact form here */
+  private def exactQuery(d: _ExactDistribution, ra: List[Either[_Expression, _Value]],
+                         env: Environment): Option[Either[_Expression, _Value]] =
+    // An end of the interval: an exact rational, or the infinity on its own side (`None`); the other infinity
+    // is left to the Double view.
+    def end(r: Either[_Expression, _Value], lower: Boolean): Option[Option[_Rational]] = r match
+      case Right(x: _Rational) => Some(Some(x))
+      case Right(_Number(x)) if x == (if lower then Double.NegativeInfinity else Double.PositiveInfinity) => Some(None)
+      case _                   => None
+    val point = ra.collect { case Right(x: _Rational) => x }
+    val form = (query, ra) match
+      case (Query.Pdf, List(_)) if point.size == 1      => d.pdf(point.head, env)
+      case (Query.Cdf, List(_)) if point.size == 1      => d.cdf(point.head, env)
+      case (Query.Quantile, List(_)) if point.size == 1 => d.quantile(point.head, env)
+      case (Query.Prob, List(lo, hi)) =>
+        for l <- end(lo, lower = true); h <- end(hi, lower = false); f <- d.probability(l, h, env) yield f
+      case _ => None
+    form.map(_.eval(env))
 
 
 /** The expectation `expect(e, X)`, or `expect(d)` for a distribution's own mean.

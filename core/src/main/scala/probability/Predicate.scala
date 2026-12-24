@@ -4,6 +4,7 @@ package probability
 import core.*
 import equation.{_Comparison, CompareOp, _EqualityCheck, _Equation}
 import logic.And
+import scalar.{Product, Sum}
 
 
 /** Turns a predicate over a random variable into a probability.
@@ -57,9 +58,90 @@ private[probability] def probabilityOfPredicate(pred: _Expression,
                                                 env: Environment): Option[Double] =
   for
     v <- randomVariableOf(pred, env)
-    d <- env.get(v).collect { case dist: _Distribution => dist }
+    d <- env.get(v).flatMap(_ExactDistribution.doubleView)
     p <- evaluatePredicate(pred, v, d, env)
   yield p
+
+/** The probability that `pred` holds, exactly, when its random variable is bound to an
+ *  [[_ExactDistribution]] and every bound is an exact rational (F_0534): the same shapes as
+ *  [[probabilityOfPredicate]], read with exact bounds.
+ *
+ *  @param pred the predicate expression
+ *  @param env  supplies the bindings that say which name is random
+ *  @return the evaluated probability, or `None` to let [[probabilityOfPredicate]] answer
+ */
+private[probability] def exactProbabilityOfPredicate(pred: _Expression,
+                                                     env: Environment): Option[Either[_Expression, _Value]] =
+  for
+    v <- randomVariableOf(pred, env)
+    d <- env.get(v).collect { case dist: _ExactDistribution => dist }
+    f <- exactPredicateForm(pred, v, d, env)
+  yield f.eval(env)
+
+/** [[evaluatePredicate]] over exact bounds, as an expression to evaluate. */
+private def exactPredicateForm(pred: _Expression, v: String, d: _ExactDistribution,
+                               env: Environment): Option[_Expression] = pred match
+  case _EqualityCheck(l, r) => exactPointMass(l, r, v, d, env)
+  case _Equation(l, r)      => exactPointMass(l, r, v, d, env)
+  case _Comparison(l, CompareOp.Ne, r) =>
+    exactPointMass(l, r, v, d, env).map(p => Sum(_Rational.One, Product(_Rational(-1), p)))
+  case _ => exactBoundsOf(pred, v, env).flatMap(b => d.mass(b.lo, b.loIncl, b.hi, b.hiIncl, env))
+
+/** `P(X = c)` exactly: the mass at `c` for a discrete family, an exact `0` for a continuous one. */
+private def exactPointMass(l: _Expression, r: _Expression, v: String,
+                           d: _ExactDistribution, env: Environment): Option[_Expression] =
+  exactConstantSide(l, r, v, env).flatMap { (c, _) =>
+    if d.isDiscrete then d.pdf(c, env) else Some(_Rational.Zero)
+  }
+
+/** [[boundsOf]] with exact ends. */
+private def exactBoundsOf(pred: _Expression, v: String, env: Environment): Option[ExactBounds] =
+  pred match
+    case And(a, b) =>
+      for ba <- exactBoundsOf(a, v, env); bb <- exactBoundsOf(b, v, env) yield ba.meet(bb)
+    case _Comparison(l, op, r) =>
+      exactConstantSide(l, r, v, env).flatMap { (c, varOnLeft) =>
+        (if varOnLeft then op else flip(op)) match
+          case CompareOp.Lt => Some(ExactBounds(None, false, Some(c), false))
+          case CompareOp.Le => Some(ExactBounds(None, false, Some(c), true))
+          case CompareOp.Gt => Some(ExactBounds(Some(c), false, None, false))
+          case CompareOp.Ge => Some(ExactBounds(Some(c), true, None, false))
+          case CompareOp.Ne => None
+      }
+    case _ => None
+
+/** [[constantSide]] with the constant an exact rational; a decimal constant leaves the exact path. */
+private def exactConstantSide(l: _Expression, r: _Expression, v: String,
+                              env: Environment): Option[(_Rational, Boolean)] =
+  def bare(e: _Expression): Boolean = e match
+    case w: _Variable => w.variable == v
+    case _            => false
+  def constant(e: _Expression): Option[_Rational] =
+    if e.freeVars.contains(v) then None
+    else e.eval(env) match
+      case Right(q: _Rational) => Some(q)
+      case _                   => None
+  if bare(l) then constant(r).map((_, true))
+  else if bare(r) then constant(l).map((_, false))
+  else None
+
+/** [[Bounds]] with exact ends, `None` for an infinite one (F_0534). */
+private case class ExactBounds(lo: Option[_Rational], loIncl: Boolean, hi: Option[_Rational], hiIncl: Boolean):
+  /** Intersects two bounds, which is what `and` means. */
+  def meet(that: ExactBounds): ExactBounds =
+    val (l, li) = (lo, that.lo) match
+      case (None, _)                     => (that.lo, that.loIncl)
+      case (_, None)                     => (lo, loIncl)
+      case (Some(a), Some(b)) if b > a   => (that.lo, that.loIncl)
+      case (Some(a), Some(b)) if b < a   => (lo, loIncl)
+      case _                             => (lo, loIncl && that.loIncl)
+    val (h, hi2) = (hi, that.hi) match
+      case (None, _)                     => (that.hi, that.hiIncl)
+      case (_, None)                     => (hi, hiIncl)
+      case (Some(a), Some(b)) if b < a   => (that.hi, that.hiIncl)
+      case (Some(a), Some(b)) if b > a   => (hi, hiIncl)
+      case _                             => (hi, hiIncl && that.hiIncl)
+    ExactBounds(l, li, h, hi2)
 
 /** The single random variable a predicate is about, or `None` if there is not exactly one.
  *
@@ -68,7 +150,7 @@ private[probability] def probabilityOfPredicate(pred: _Expression,
  *  `prob(X < Y)` from being answered as though `Y` were a constant.
  */
 private def randomVariableOf(pred: _Expression, env: Environment): Option[String] =
-  val randoms = pred.freeVars.filter(n => env.get(n).exists(_.isInstanceOf[_Distribution]))
+  val randoms = pred.freeVars.filter(n => env.get(n).exists(_ExactDistribution.isDistribution))
   Option.when(randoms.size == 1)(randoms.head)
 
 /** Evaluates a recognised predicate against the distribution. */

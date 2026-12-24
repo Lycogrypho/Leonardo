@@ -442,6 +442,8 @@ final class Session:
     // display form rounded to 15 decimal PLACES, so `normal(0, 1e-20)` saved as `normal(0.0, 0.0)`.
     case d: probability._Distribution =>
       s"${probability.DistKind.keyword(d.kind)}(${d.params.map(serializeDouble).mkString(", ")})"
+    // F_0534: every parameter as its exact fraction, written under `exact on` (see `script`).
+    case d: probability._ExactDistribution => d.toString
     // F_0088: the three value kinds whose `toString` is their DISPLAY form, rounded at
     // DefaultPrecision -- so a saved matrix, complex number or fuzzy degree reloaded with five
     // decimals and a shared link reproduced a session computing different numbers. Each is
@@ -609,11 +611,18 @@ final class Session:
     val headers = settingPairs.collect { case (k, v) if k != "exact" => s"$k $v" }
     val groups  = List(false, true)
       .map(exact => exact -> entryLines(serializeValue, serialized(_).toString,
-                                        e => _Rational.containsExact(e) == exact))
+                                        e => savedExact(e) == exact))
       .filter(_._2.nonEmpty)
     val body    = groups.flatMap((exact, lines) => s"exact ${onOff(exact)}" :: lines)
     val mode    = Option.unless(groups.lastOption.map(_._1).contains(exactMode))(s"exact ${onOff(exactMode)}")
     (headers ++ body ++ mode).mkString("\n")
+
+  /** Whether an entry must be re-read under `exact on`: it holds an exact value, or it is an exact distribution
+   *  (F_0534), whose parameters are exact but which `core` cannot see.
+   *  @param e the bound value or the definition
+   *  @return true for the exact group */
+  private def savedExact(e: _Expression): Boolean =
+    _Rational.containsExact(e) || e.isInstanceOf[probability._ExactDistribution]
 
   /** Execute a whole script body (e.g. the contents of a `:load` file), returning the
    *  newline-joined non-empty outputs of its commands. Blank lines and `#` comments are

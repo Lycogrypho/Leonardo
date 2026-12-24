@@ -138,7 +138,7 @@ case class _Posterior(prior: _Expression, likelihood: _Expression, data: _Expres
     val rd = data.eval(env)
     val updated =
       for
-        pd <- rp.toOption.collect { case d: _Distribution => d }
+        pd <- rp.toOption.flatMap(_ExactDistribution.doubleView)   // an exact prior updates as its Double view
         lk <- likelihoodShape(likelihood, env)
         d  <- conjugateUpdate(pd, lk, rd)
       yield d

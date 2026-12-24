@@ -3,7 +3,7 @@ package statistics
 
 import core.*
 import matrix._Matrix
-import probability.{_Distribution, _DistributionQuery, DistKind, Query}
+import probability.{_Distribution, _ExactDistribution, _DistributionQuery, DistKind, Query}
 
 
 /** The single-sample statistics. */
@@ -49,8 +49,9 @@ case class _Statistic(kind: StatKind, arg: _Expression) extends _Expression:
   override def eval(env: Environment): Either[_Expression, _Value] =
     val r = arg.eval(env)
     val result = r match
-      case Right(d: _Distribution) => fromDistribution(d, env)
-      case other                   => sampleOf(other).flatMap(fromSample(_, env))
+      case Right(d: _Distribution)      => fromDistribution(d, env)
+      case Right(d: _ExactDistribution) => fromDistribution(d, env)   // F_0534
+      case other                        => sampleOf(other).flatMap(fromSample(_, env))
     result.toRight(_Statistic(kind, r.toExpression))
 
   /** A distribution's own moment; the population/sample distinction does not arise.
@@ -59,7 +60,7 @@ case class _Statistic(kind: StatKind, arg: _Expression) extends _Expression:
    *  one-argument branches of `_Expectation`/`_Variance` stay the single definition of what a
    *  distribution's moments are, instead of being left as dead code with a copy here.
    */
-  private def fromDistribution(d: _Distribution, env: Environment): Option[_Value] = kind match
+  private def fromDistribution(d: _Value, env: Environment): Option[_Value] = kind match
     case StatKind.Mean =>
       probability.Moments.expectation(d, None, env).flatMap(_.toOption)
     case StatKind.Variance | StatKind.PVariance =>
@@ -70,7 +71,11 @@ case class _Statistic(kind: StatKind, arg: _Expression) extends _Expression:
       }
     // The distribution's own quantile query, so the two cannot disagree about where 0.5 falls.
     case StatKind.Median =>
-      _DistributionQuery(Query.Quantile, d, List(_Number(0.5))).eval(env).toOption
+      // An exact distribution asks with an exact half, so its median is exact too (F_0534).
+      val half = d match
+        case _: _ExactDistribution => _Rational.of(BigInt(1), BigInt(2)).getOrElse(_Number(0.5))
+        case _                     => _Number(0.5)
+      _DistributionQuery(Query.Quantile, d, List(half)).eval(env).toOption
 
   /** The statistic of a sample. */
   private def fromSample(xs: Vector[_Value], env: Environment): Option[_Value] = kind match
@@ -128,7 +133,7 @@ case class _Quantile(x: _Expression, p: _Expression, method: Option[_Expression]
     val (rx, rp) = (x.eval(env), p.eval(env))
     val rm       = method.map(_.eval(env))
     val answer: Option[Either[_Expression, _Value]] = rx match
-      case Right(d: _Distribution) =>
+      case Right(d) if probability._ExactDistribution.isDistribution(d) =>   // F_0534: an exact one too
         Option.when(rm.isEmpty)(_DistributionQuery(Query.Quantile, d, List(rp.toExpression)).eval(env))
       case other =>
         for

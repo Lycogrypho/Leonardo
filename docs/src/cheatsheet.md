@@ -321,6 +321,23 @@ Invalid parameters (`normal(0, -1)`) leave the call as written.
 | `expect(binomial(10, 0.3))` | `3.0` | |
 | `expect(geometric(0.25))` | `4.0` | |
 
+Under `exact on` a distribution with exact parameters stays exact.  The binomial, geometric, hypergeometric and
+uniform answer `pdf`, `cdf`, `prob` (both forms), `quantile` and their moments as fractions.  The poisson and the
+exponential answer their closed forms, with `exp` read at the working precision, and their moments exactly.  The
+other families answer in decimals as above:
+
+<!-- cheatsheet-setup: exact on -->
+| Syntax | Result | Notes |
+|---|---|---|
+| `binomial(10, 1/2)` | `binomial(10, 1/2)` | Was `binomial(10.0, 0.5)` before 3.9.2 |
+| `pdf(binomial(10, 1/2), 3)` | `15/128` | `binom(10, 3)·(1/2)^10` |
+| `prob(binomial(10, 1/2), 2, 4)` | `375/1024` | |
+| `quantile(binomial(10, 1/2), 1/2)` | `5` | |
+| `variance(hypergeometric(20, 7, 5))` | `273/304` | |
+| `pdf(geometric(1/4), 3)` | `9/64` | |
+| `expect(uniform(0, 3))` | `3/2` | |
+| `expect(exponential(1/3))` | `3` | |
+
 ### Bayesian inference
 
 | Syntax | Result | Notes |

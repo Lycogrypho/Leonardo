@@ -229,9 +229,8 @@ case class _Draw(dist: _Expression, n: _Expression, seed: _Expression, offset: O
    *  @return the column, or the reason */
   def detailed(env: Environment): Either[SamplingFailure, _MatrixValue] =
     for
-      d <- dist.eval(env) match
-             case Right(d: _Distribution) => Right(d)
-             case _                       => Left(SamplingFailure.NotADistribution)
+      d <- dist.eval(env).toOption.flatMap(_ExactDistribution.doubleView)   // an exact one draws as its Double view
+             .toRight(SamplingFailure.NotADistribution)
       k <- countOf(n.eval(env)).filter(c => c == math.floor(c) && c >= 1 && c <= env.limits(Limit.MaxDrawCount))
              .toRight(SamplingFailure.InvalidCount(countOf(n.eval(env)).getOrElse(Double.NaN), env.limits.count(Limit.MaxDrawCount)))
       s <- exactInteger(seed.eval(env)).toRight(SamplingFailure.InvalidInteger("the seed"))

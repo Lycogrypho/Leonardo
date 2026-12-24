@@ -41,6 +41,8 @@ object ToScala:
     case i: _Interval => for lo <- apply(i.lo); hi <- apply(i.hi) yield s"core._Interval.of($lo, $hi).get"
     case d: probability._Distribution =>
       for k <- apply(d.kind); ps <- apply(d.params) yield s"probability._Distribution.of($k, $ps).get"
+    case d: probability._ExactDistribution =>   // F_0534
+      for k <- apply(d.kind); ps <- apply(d.params) yield s"probability._ExactDistribution.of($k, $ps).get"
     case m: _MatrixValue =>
       Right(s"core._MatrixValue(${m.rows}, ${m.cols}, Array[Double](${m.toVector.map(dbl).mkString(", ")}))")
     case n: _Number   => Right(s"core._Number(${dbl(n.d)})")

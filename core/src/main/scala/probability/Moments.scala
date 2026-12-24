@@ -35,7 +35,7 @@ object Moments:
   def expectation(e: _Expression, x: Option[_Variable],
                   env: Environment): Option[Either[_Expression, _Value]] =
     x match
-      case None    => distributionOf(e, env).flatMap(d => d.mean.map(m => Right(_Number(m))))
+      case None    => e.eval(env).toOption.flatMap(meanOf).map(Right(_))
       case Some(v) => rewriteE(e, v, env).map(_.eval(env))
 
   /** `Var(e)`, where `x` names the random variable (or `None` for a bare distribution).
@@ -48,7 +48,7 @@ object Moments:
   def variance(e: _Expression, x: Option[_Variable],
                env: Environment): Option[Either[_Expression, _Value]] =
     x match
-      case None    => distributionOf(e, env).flatMap(d => d.variance.map(v => Right(_Number(v))))
+      case None    => e.eval(env).toOption.flatMap(varianceOf).map(Right(_))
       case Some(v) => rewriteVar(e, v, env).map(_.eval(env))
 
   /** Rewrites `E[e]` by linearity into an expression free of any expectation.
@@ -62,9 +62,7 @@ object Moments:
       case _ if isConstant(e, v, env) => Some(e)
       // E[X] = the distribution's mean.
       case w: _Variable if w.variable == v.variable =>
-        env.get(v.variable) match
-          case Some(d: _Distribution) => d.mean.map(m => _Number(m))
-          case _                      => None
+        env.get(v.variable).flatMap(meanOf)
       // E[a + b] = E[a] + E[b]  -- holds unconditionally, no independence needed.
       case Sum(a, b)                 =>
         for ea <- rewriteE(a, v, env); eb <- rewriteE(b, v, env) yield Sum(ea, eb)
@@ -87,9 +85,7 @@ object Moments:
       // rule -- a hard-coded _Number would demote an exact computation around it.
       case _ if isConstant(e, v, env) => Some(_Rational.literalLike(0, e))
       case w: _Variable if w.variable == v.variable =>
-        env.get(v.variable) match
-          case Some(d: _Distribution) => d.variance.map(x => _Number(x))
-          case _                      => None
+        env.get(v.variable).flatMap(varianceOf)
       // Var(a + c) = Var(a) for a shift free of the random variable.
       case Sum(a, b) if isConstant(a, v, env) => rewriteVar(b, v, env)
       case Sum(a, b) if isConstant(b, v, env) => rewriteVar(a, v, env)
@@ -120,9 +116,16 @@ object Moments:
    *  @param env supplies the bindings that say which names are random
    */
   private def isConstant(e: _Expression, v: _Variable, env: Environment): Boolean =
-    !dependsOn(e, v) && e.freeVars.forall(n => !env.get(n).exists(_.isInstanceOf[_Distribution]))
-  /** The distribution an expression denotes, if it denotes one. */
-  private def distributionOf(e: _Expression, env: Environment): Option[_Distribution] =
-    e.eval(env) match
-      case Right(d: _Distribution) => Some(d)
-      case _                       => None
+    !dependsOn(e, v) && e.freeVars.forall(n => !env.get(n).exists(_ExactDistribution.isDistribution))
+
+  /** A distribution's mean in its own tier: exact for an [[_ExactDistribution]] (F_0534), else a `Double`. */
+  private def meanOf(v: _Value): Option[_Value] = v match
+    case d: _ExactDistribution => d.mean.orElse(d.approximate.mean.map(_Number(_)))
+    case d: _Distribution      => d.mean.map(_Number(_))
+    case _                     => None
+
+  /** A distribution's variance in its own tier, as [[meanOf]]. */
+  private def varianceOf(v: _Value): Option[_Value] = v match
+    case d: _ExactDistribution => d.variance.orElse(d.approximate.variance.map(_Number(_)))
+    case d: _Distribution      => d.variance.map(_Number(_))
+    case _                     => None

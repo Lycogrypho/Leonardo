@@ -28,6 +28,15 @@ the form `## <version>` or `## <version> - <date>` so the extractor finds it.
 *Gathered for the next release; set its version and date before tagging.  Its number is decided at
 release time from MiMa's report.*
 
+**Exact distributions under `exact on`.**  A distribution whose parameters are exact stays exact:
+`B := binomial(10, 1/2)` echoes `binomial(10, 1/2)`, where it was `binomial(10.0, 0.5)`.  The binomial, geometric,
+hypergeometric and uniform answer `pdf`, `cdf`, `prob` (both forms), `quantile`, `expect`, `variance` and `median` as
+exact fractions: `pdf(B, 3)` is `15/128`, `variance(hypergeometric(20, 7, 5))` is `273/304`, and with `X` bound to
+`B`, `prob(X < 3)` is `7/128` and `expect(2*X + 3, X)` is `13`.  The poisson and the exponential answer their closed
+forms, `λᵏ/k!·exp(−λ)` and `1 − exp(−λx)`, evaluated as the same expression typed at the prompt is, and have exact
+moments.  Every other family, and anything past the exact work budgets, answers in decimals as before.  A saved
+session writes an exact distribution under `exact on`.  In Scala the value is `probability._ExactDistribution`.
+
 **A note on `T[1, 1]` for a matrix `T`.**  `[a, b]` is an interval literal, so `T[1, 1]`, `T*[1, 1]` and
 `[1, 1]*T` multiply `T` by the interval from 1 to 1 and answer `T` itself.  The answer is unchanged, but the REPL now
 adds a note saying that `[1, 1]` was read as an interval, that an entry is `at(T, 1, 1)` and that a row is `[[1, 1]]`.

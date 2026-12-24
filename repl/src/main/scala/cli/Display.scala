@@ -129,6 +129,8 @@ private[cli] final class Display(precision: Int, symmetric: Boolean, prettyOn: B
       case s: _Surd        => Some(s.display(precision))   // F_0231: `3 + 2√13`, before the widening arm
       case b: _Based       => Some(b.display(precision))
       case d: probability._Distribution => Some(d.display(precision))
+      case d: probability._ExactDistribution =>   // F_0534: each parameter as its fraction
+        Some(if fullFractions then d.toString else d.display(precision))
       case n: _Number      => Some(n.display(precision))
       case c: _Complex     => Some(c.display(precision))
       case c: _ExactComplex => Some(c.display(precision))   // F_0502

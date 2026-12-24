@@ -2477,6 +2477,17 @@ package "probability" <<Rectangle>> {
         read it AS a number (contrast _Rational)
     }
 
+    class "_ExactDistribution" <<value>> [[developer.html]] {
+        + kind: DistKind
+        + params: Vector[_Rational]
+        + approximate: _Distribution   the Double view
+        + pdf / cdf / probability / quantile (env): Option[_Expression]
+        + mean / variance: Option[_Rational]
+        __ companion __
+        + of(kind, params): Option   exact families only (F_0534)
+        doubleView(v): what every reader without an exact form reads
+    }
+
     enum "DistKind" <<data>> [[developer.html]] {
         Normal  Uniform  Exponential
         Binomial  Poisson
@@ -2571,6 +2582,9 @@ package "probability" <<Rectangle>> {
     "Sampling"           ..>  "SamplingFailure"
     "_Distribution"      ..>  "DistKind"
     "_DistributionOf"    ..>  "_Distribution" : eval
+    "_DistributionOf"    ..>  "_ExactDistribution" : eval, every param exact
+    "_ExactDistribution" ..|> "_Value"
+    "_ExactDistribution" ..>  "_Distribution" : approximate (Double view)
     "_DistributionQuery" ..>  "_Distribution" : pdf/cdf/quantile
     "_DistributionQuery" ..>  "Query"
     "_DistributionQuery" ..>  "Predicate"     : prob(X < c) form

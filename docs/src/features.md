@@ -348,7 +348,10 @@ Discretisation `c2d`/`d2c` always names its method ([`Zoh`](https://en.wikipedia
   form rather than a numeric integral. `expect` and `variance` carry a **linearity rule
   table**, so `expect(2*X + 3, X)` is rewritten symbolically to `2·E[X] + 3` before anything
   is computed — and `expect(X*Y, X)` deliberately stays symbolic, because it needs an
-  independence assumption the language cannot state.
+  independence assumption the language cannot state.  Under `exact on` a distribution with
+  exact parameters stays exact: the binomial, geometric, hypergeometric and uniform answer every
+  query and moment as a fraction (`pdf(binomial(10, 1/2), 3)` is `15/128`), and the poisson and
+  the exponential answer their closed forms.
 
   **Bayesian inference** comes in the two forms every textbook opens with. `bayes(prior,
   likelihood)` applies Bayes' theorem over a finite set of hypotheses — two rows (or two
