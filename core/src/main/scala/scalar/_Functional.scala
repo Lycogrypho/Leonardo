@@ -340,7 +340,11 @@ case class _DefIntegral(e: _Expression, v: _Variable, low_limit: _Expression, up
    *  one-sided limit of `F` agreeing with `F`'s value.  Exact on exact input; `None` otherwise. */
   private def byAntiderivative(lo: _Value, hi: _Value, a: Double, b: Double, env: Environment): Option[_Value] =
     val exact = _Rational.containsExactIn(e, env) || _Rational.containsExact(lo) || _Rational.containsExact(hi)
-    val f     = integrateInTier(integrand(env), v, exact)
+    // A named constant left symbolic under `exact on` (`√(2·pi)` in the normal density, F_0536) is read at the working
+    // precision (F_0289): the domain analysis cannot place a symbolic factor, and the exact paths came first
+    // ([[closedConstantDifference]], [[improperExact]]), so what is left here is a decimal anyway.
+    val g     = integrand(env)
+    val f     = integrateInTier(if containsConstant(g) then foldConstants(g, env) else g, v, exact)
     def unresolved(x: _Expression): Boolean = x match
       case _: _Integral | _: _Derivative => true
       case other                         => other.children.exists(unresolved)

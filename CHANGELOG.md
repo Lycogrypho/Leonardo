@@ -28,6 +28,11 @@ the form `## <version>` or `## <version> - <date>` so the extractor finds it.
 *Gathered for the next release; set its version and date before tagging.  Its number is decided at
 release time from MiMa's report.*
 
+**The Gaussian integral for any width.**  `integral(exp(-x^2/2), x, -inf, inf)` is `2.50663` (`√(2π)`), where only
+`exp(-x^2)` closed: `exp` of a quadratic whose `x²` coefficient is a negative number integrates through `erf` by
+completing the square, so the normal density integrates to `1` over the line and to its cdf over a half-line.  A
+coefficient that is not negative, or not a number, leaves the integral as written with a note saying why.
+
 **Exact distributions under `exact on`.**  A distribution whose parameters are exact stays exact:
 `B := binomial(10, 1/2)` echoes `binomial(10, 1/2)`, where it was `binomial(10.0, 0.5)`.  The binomial, geometric,
 hypergeometric and uniform answer `pdf`, `cdf`, `prob` (both forms), `quantile`, `expect`, `variance` and `median` as

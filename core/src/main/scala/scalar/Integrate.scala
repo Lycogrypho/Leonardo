@@ -133,6 +133,9 @@ private def resolve(e: _Expression, v: _Variable, subDepth: Int)(using t: Tier):
         // defined on the whole line, before Weierstrass's `tan(v/2)`
         .orElse(trigPowerProduct(e, v, subDepth))
         .orElse(integrateByWeierstrass(e, v))
+        // F_0536: exp of a quadratic with a negative v² coefficient, by completing the square; its constant
+        // factors reach it through `withoutConstants` below.
+        .orElse(gaussianPrimitive(e, v))
         .orElse(withoutConstants(e, v, subDepth))
         .getOrElse(compiled)
 

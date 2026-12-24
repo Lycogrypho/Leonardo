@@ -1282,6 +1282,7 @@ final class Session:
           lo <- d.low_limit.eval(env).toOption
           hi <- d.up_limit.eval(env).toOption
           w  <- Staircase.declineReason(d.e, d.v, lo, hi, env)
+                  .orElse(gaussianDeclineReason(d.e, d.v, lo, hi))   // F_0536
         yield s"integral declined: $w"
       // F_0077: a series that declined says why -- above all when a derivative outgrew
       // MaxDerivativeNodes, which used to be a hang rather than a refusal.

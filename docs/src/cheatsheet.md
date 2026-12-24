@@ -542,6 +542,8 @@ leaves the call as written.  An infinite bound is an [improper integral](https:/
 | `integral(integral(1, y, 0, 2*x), x, 0, 1)` | `1.0` | Iterated ([multiple integral](https://en.wikipedia.org/wiki/Multiple_integral)), inner limit in the outer variable |
 | `integral(exp(-x), x, 0, inf)` | `1.0` | Improper |
 | `integral(exp(-x^2), x, -inf, inf)` | `1.77245` | `√pi` |
+| `integral(exp(-x^2/2), x, -inf, inf)` | `2.50663` | `√(2·pi)`: `exp` of any quadratic with a negative `x²` coefficient, by completing the square into `erf` |
+| `integral(exp(-x^2/2)/√(2*pi), x, -inf, 1)` | `0.84134` | A half-line: the standard normal cdf at 1. A coefficient that is not negative, or not a number, declines with a note |
 | `integral(1/x^2, x, 0, 1)` | `inf` | Divergent: the infinity is the answer |
 | `integral(1/x, x, -1, 1)` | `integral((1.0 / x), x, -1.0, 1.0)` | A pole inside: declined |
 
