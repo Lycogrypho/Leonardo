@@ -337,6 +337,16 @@ enum Limit(val default: Long):
    *  `n = 12` 1.1·10⁵ in 1.1 s.  The lowest terms, a gcd over the rationals, dominate past `n = 6`. */
   case MaxExactResolventWork extends Limit(200000)
 
+  /** The work of one exact distribution query (F_0537), in 64-bit-word operations: each step of a kernel's sum is
+   *  charged the words of the integers it updates, and a lowest terms the product of the words of the numerator
+   *  and the denominator, weighted for a gcd's cost on Node.  A quantile's search shares one budget across its
+   *  steps.  Past it the query answers through the `Double` view.  Uncharged, `cdf(poisson(2), 9999)` under
+   *  `exact on` ran for minutes on the JVM.  Measured (2026-12-24) on Node at the cap: `cdf(poisson(7/3), 3000)`
+   *  0.42 s exact, `cdf(poisson(2), 9999)` 0.42 s to decline, `quantile(binomial(10000, 1/3), 1/2)` 0.35 s,
+   *  `cdf(binomial(10000, 1/3), 5000)` 0.28 s, `cdf(geometric(1/1000), 20000)` 0.21 s to decline; the JVM at most
+   *  0.31 s.  At twice the cap Node took 1.1 s. */
+  case MaxExactDistributionWork extends Limit(10000000)
+
 
 /** The budgets an evaluation runs under (F_0124): each [[Limit]]'s default, unless overridden.
  *

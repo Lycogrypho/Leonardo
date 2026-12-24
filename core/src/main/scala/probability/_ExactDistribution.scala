@@ -28,7 +28,7 @@ import scalar.{Exp, Ln, Product, Ratio, Sum}
  */
 final class _ExactDistribution private (val kind: DistKind, val params: Vector[_Rational],
                                         val approximate: _Distribution) extends _Value:
-  import _ExactDistribution.{One, Zero, parts, floorOf, ceilOf, choose, keepsDigits}
+  import _ExactDistribution.{One, Zero, Work, parts, floorOf, ceilOf, keepsDigits}
 
   /** Returns `Right(this)`: a distribution is already fully reduced. */
   override def eval(env: Environment): Either[_Expression, _Value] = Right(this)
@@ -91,7 +91,7 @@ final class _ExactDistribution private (val kind: DistKind, val params: Vector[_
     case DistKind.Exponential => if x.signum < 0 then Some(Zero) else Some(Product(q(0), expOfMinus(q(0).multiply(x))))
     case _ =>
       // A discrete family has no mass off the integers.
-      x.toBigIntExact.fold(Option[_Expression](Zero))(k => discreteMass(Some(k), Some(k), env))
+      x.toBigIntExact.fold(Option[_Expression](Zero))(k => discreteMass(Some(k), Some(k), env, Work(env)))
 
   /** `P(X ≤ x)`, as an expression to evaluate.
    *  @param x   the point
@@ -122,7 +122,8 @@ final class _ExactDistribution private (val kind: DistKind, val params: Vector[_
         else One.subtract(p).reciprocal().map(r => Ratio(Ln(r), q(0)))
       case DistKind.Binomial | DistKind.Geometric | DistKind.Hypergeometric =>
         val lowest = supportLow
-        def atMost(k: BigInt): Option[_Rational] = rationalMass(lowest, Some(k), env)
+        val work   = Work(env)   // one budget for the whole search (F_0537)
+        def atMost(k: BigInt): Option[_Rational] = rationalMass(lowest, Some(k), env, work)
         quantileOf(approximate, p.toDouble).flatMap { k0 =>
           @annotation.tailrec
           def up(k: BigInt): Option[BigInt] = atMost(k) match
@@ -164,7 +165,7 @@ final class _ExactDistribution private (val kind: DistKind, val params: Vector[_
     case _ =>
       val a = lo.map(l => if loIncl then ceilOf(l) else floorOf(l) + 1)
       val b = hi.map(h => if hiIncl then floorOf(h) else ceilOf(h) - 1)
-      discreteMass(a, b, env)
+      discreteMass(a, b, env, Work(env))
 
   /** The first point of a discrete support. */
   private def supportLow: BigInt = kind match
@@ -179,25 +180,25 @@ final class _ExactDistribution private (val kind: DistKind, val params: Vector[_
     case _                       => None
 
   /** `P(a ≤ X ≤ b)` over the integers for a discrete family, an end `None` when unbounded. */
-  private def discreteMass(a: Option[BigInt], b: Option[BigInt], env: Environment): Option[_Expression] =
-    if kind == DistKind.Poisson then poissonMass(a.getOrElse(BigInt(0)).max(BigInt(0)), b, env)
-    else rationalMass(a.getOrElse(supportLow), b, env)
+  private def discreteMass(a: Option[BigInt], b: Option[BigInt], env: Environment, w: Work): Option[_Expression] =
+    if kind == DistKind.Poisson then poissonMass(a.getOrElse(BigInt(0)).max(BigInt(0)), b, env, w)
+    else rationalMass(a.getOrElse(supportLow), b, env, w)
 
   /** `P(a ≤ X ≤ b)` for the binomial, the geometric and the hypergeometric, an exact rational. */
-  private def rationalMass(a: BigInt, b: Option[BigInt], env: Environment): Option[_Rational] =
+  private def rationalMass(a: BigInt, b: Option[BigInt], env: Environment, w: Work): Option[_Rational] =
     val lo = a.max(supportLow)
     val hi = (b, supportHigh) match
       case (Some(x), Some(y)) => Some(x.min(y))
       case (x, y)             => x.orElse(y)
     if hi.exists(_ < lo) then Some(Zero)
     else kind match
-      case DistKind.Binomial       => hi.flatMap(h => binomialSum(lo, h, env))
-      case DistKind.Hypergeometric => hi.flatMap(h => hyperSum(lo, h, env))
-      case DistKind.Geometric      => geometricMass(lo, hi, env)
+      case DistKind.Binomial       => hi.flatMap(h => binomialSum(lo, h, env, w))
+      case DistKind.Hypergeometric => hi.flatMap(h => hyperSum(lo, h, env, w))
+      case DistKind.Geometric      => geometricMass(lo, hi, env, w)
       case _                       => None
 
   /** `Σ C(n,k)·aᵏ·cⁿ⁻ᵏ / bⁿ` for `p = a/b`, `c = b − a`, over `lo ≤ k ≤ hi`: integer terms, one division. */
-  private def binomialSum(lo: BigInt, hi: BigInt, env: Environment): Option[_Rational] =
+  private def binomialSum(lo: BigInt, hi: BigInt, env: Environment, w: Work): Option[_Rational] =
     val (a, b) = parts(q(1))
     q(0).toBigIntExact
       .filter(n => n <= BigInt(env.limits(Limit.MaxExactFactorial)) &&
@@ -205,77 +206,89 @@ final class _ExactDistribution private (val kind: DistKind, val params: Vector[_
       .flatMap { n =>
         if a.signum == 0 then Some(if lo.signum <= 0 && hi.signum >= 0 then One else Zero)
         else if a == b then Some(if lo <= n && n <= hi then One else Zero)
-        else _Rational.of(binomialTerms(n, a, b - a, lo, hi), b.pow(n.toInt), GcdPolicy.Eager)
+        else
+          val c = b - a
+          for
+            coeff <- w.choose(n, lo)
+            aPow  <- w.power(a, lo)
+            cPow  <- w.power(c, n - lo)
+            first <- w.times(coeff, aPow).flatMap(w.times(_, cPow))
+            // C(n,k+1)·aᵏ⁺¹·cⁿ⁻ᵏ⁻¹ = C(n,k)·aᵏ·cⁿ⁻ᵏ · (n − k)·a / ((k + 1)·c), an exact division
+            sum   <- w.series(first, lo, hi, k => ((n - k) * a, (k + 1) * c))
+            den   <- w.power(b, n)
+            r     <- w.reduced(sum, den)
+          yield r
       }
 
-  /** `Σ C(n,k)·aᵏ·cⁿ⁻ᵏ` over `lo ≤ k ≤ hi`, each term from the last by exact integer steps; `c ≠ 0`. */
-  private def binomialTerms(n: BigInt, a: BigInt, c: BigInt, lo: BigInt, hi: BigInt): BigInt =
-    var coeff = choose(n, lo)
-    var aPow  = a.pow(lo.toInt)
-    var cPow  = c.pow((n - lo).toInt)
-    var sum   = BigInt(0)
-    var k     = lo
-    while k <= hi do
-      sum += coeff * aPow * cPow
-      if k < hi then
-        coeff = coeff * (n - k) / (k + 1)
-        aPow *= a
-        cPow /= c
-      k += 1
-    sum
-
   /** `Σ C(K,k)·C(N−K, n−k) / C(N, n)` over `lo ≤ k ≤ hi`, inside the support. */
-  private def hyperSum(lo: BigInt, hi: BigInt, env: Environment): Option[_Rational] =
+  private def hyperSum(lo: BigInt, hi: BigInt, env: Environment, w: Work): Option[_Rational] =
     (q(0).toBigIntExact, q(1).toBigIntExact, q(2).toBigIntExact) match
       case (Some(bigN), Some(bigK), Some(draws)) if bigN <= BigInt(env.limits(Limit.MaxExactFactorial)) =>
-        val m   = bigN - bigK
-        var c1  = choose(bigK, lo)
-        var c2  = choose(m, draws - lo)
-        var sum = BigInt(0)
-        var k   = lo
-        while k <= hi do
-          sum += c1 * c2
-          if k < hi then
-            c1 = c1 * (bigK - k) / (k + 1)
-            c2 = c2 * (draws - k) / (m - (draws - k) + 1)
-          k += 1
-        _Rational.of(sum, choose(bigN, draws), GcdPolicy.Eager)
+        val m = bigN - bigK
+        for
+          c1    <- w.choose(bigK, lo)
+          c2    <- w.choose(m, draws - lo)
+          first <- w.times(c1, c2)
+          // the term at k + 1 from the term at k: (K − k)·(n − k) / ((k + 1)·(N − K − n + k + 1)), an exact division
+          sum   <- w.series(first, lo, hi, k => ((bigK - k) * (draws - k), (k + 1) * (m - draws + k + 1)))
+          den   <- w.choose(bigN, draws)
+          r     <- w.reduced(sum, den)
+        yield r
       case _ => None
 
-  /** `(1 − p)^(a−1) − (1 − p)^b`, the second term absent when `b` is unbounded; `a ≥ 1`. */
-  private def geometricMass(a: BigInt, b: Option[BigInt], env: Environment): Option[_Rational] =
-    val fail = One.subtract(q(0))
-    def power(k: BigInt): Option[_Rational] =
-      if !k.isValidInt then None else fail.pow(k.toInt, env.rationalPolicy, env.limits(Limit.MaxExactPowerBits))
-    for
-      first <- power(a - 1)
-      r     <- b.fold(Option(first))(h => power(h).map(first.subtract(_)))
-    yield r
+  /** `(1 − p)^(a−1) − (1 − p)^b`, the second term absent when `b` is unbounded; `a ≥ 1`.  With `1 − p = f/g` in
+   *  lowest terms, the integer form `(f^(a−1)·g^(b−a+1) − fᵇ) / gᵇ`, each power charged before it is computed. */
+  private def geometricMass(a: BigInt, b: Option[BigInt], env: Environment, w: Work): Option[_Rational] =
+    val (f, g) = parts(One.subtract(q(0)))
+    b match
+      case None =>
+        for
+          num <- w.power(f, a - 1)
+          den <- w.power(g, a - 1)
+          r   <- w.reduced(num, den)
+        yield r
+      case Some(h) =>
+        for
+          fa   <- w.power(f, a - 1)
+          gh   <- w.power(g, h - a + 1)
+          lead <- w.times(fa, gh)
+          fh   <- w.power(f, h)
+          den  <- w.power(g, h)
+          r    <- w.reduced(lead - fh, den)
+        yield r
 
   /** `(Σ λᵏ/k!)·exp(−λ)` over `a ≤ k ≤ b`; `1 − (Σ_{k<a} λᵏ/k!)·exp(−λ)` when `b` is unbounded, as long as
    *  the tail keeps half the working digits. */
-  private def poissonMass(a: BigInt, b: Option[BigInt], env: Environment): Option[_Expression] =
+  private def poissonMass(a: BigInt, b: Option[BigInt], env: Environment, w: Work): Option[_Expression] =
     val rate = q(0)
     val cap  = BigInt(env.limits(Limit.MaxExactFactorial))
-    def partial(from: BigInt, to: BigInt): _Rational =
-      var term = One
-      var sum  = Zero
-      var k    = BigInt(0)
-      while k <= to do
-        if k >= from then sum = sum.add(term, env.rationalPolicy)
-        term = term.multiply(rate, env.rationalPolicy).divide(_Rational(k + 1), env.rationalPolicy).getOrElse(term)
-        k += 1
-      sum
     b match
-      case Some(h) if h < a  => Some(Zero)
+      case Some(h) if h < a   => Some(Zero)
       case Some(h) if h > cap => None
-      case Some(h)           => Some(Product(partial(a, h), expOfMinus(rate)))
-      case None if a <= 0    => Some(One)
-      case None if a > cap   => None
+      case Some(h)            => poissonSeries(a, h, w).map(s => Product(s, expOfMinus(rate)))
+      case None if a <= 0     => Some(One)
+      case None if a > cap    => None
       case None =>
         val tail = approximate.survival((a - 1).toDouble).getOrElse(0.0)
         if !keepsDigits(tail, env) then None
-        else Some(Sum(One, Product(partial(BigInt(0), a - 1).negate, expOfMinus(rate))))
+        else poissonSeries(BigInt(0), a - 1, w).map(s => Sum(One, Product(s.negate, expOfMinus(rate))))
+
+  /** `Σ λᵏ/k!` over `a ≤ k ≤ h` for `λ = p/d` (F_0537): the integer terms `uₖ = pᵏ·d^(h−k)·h!/k!` over the one
+   *  denominator `dʰ·h!`, each from the last by `uₖ₊₁ = uₖ·p / (d·(k + 1))`, an exact division, and one lowest
+   *  terms at the end.  Summed as fractions, each step reduced a denominator growing like `dᵏ·k!`. */
+  private def poissonSeries(a: BigInt, h: BigInt, w: Work): Option[_Rational] =
+    val (p, d) = parts(q(0))
+    for
+      fall  <- w.product(a + 1, h)   // h!/a!
+      low   <- w.product(BigInt(1), a)
+      pa    <- w.power(p, a)
+      dh    <- w.power(d, h - a)
+      first <- w.times(pa, dh).flatMap(w.times(_, fall))
+      sum   <- w.series(first, a, h, k => (p, d * (k + 1)))
+      dPow  <- w.power(d, h)
+      den   <- w.times(dPow, low).flatMap(w.times(_, fall))
+      r     <- w.reduced(sum, den)
+    yield r
 
   /** `exp(−t)`, or an exact `1` at `t = 0`. */
   private def expOfMinus(t: _Rational): _Expression = if t.isZero then One else Exp(t.negate)
@@ -349,17 +362,96 @@ object _ExactDistribution:
   /** The smallest integer at least `x`. */
   private def ceilOf(x: _Rational): BigInt = -floorOf(x.negate)
 
-  /** `C(n, k)`, `0` outside `0 ≤ k ≤ n`. */
-  private def choose(n: BigInt, k: BigInt): BigInt =
-    if k < 0 || k > n then BigInt(0)
-    else
-      val j   = k.min(n - k)
+  /** The work one query has done against [[Limit.MaxExactDistributionWork]] (F_0537), in 64-bit-word operations:
+   *  a step of a kernel's sum is charged the words of the integers it updates, a power its size times the
+   *  squarings, and a lowest terms the product of the words of the two parts.  Every method answers `None`, or
+   *  `false`, once the total passes the cap, so the query falls back to the `Double` view. */
+  private final class Work(cap: Long):
+    private var spent = 0L
+
+    private def charge(words: Long): Boolean =
+      spent = if words > cap - spent then cap + 1 else spent + words
+      spent <= cap
+
+    private def words(x: BigInt): Long = x.bitLength / 64 + 1
+
+    /** One step over the given integers. */
+    def steps(xs: BigInt*): Boolean = charge(xs.foldLeft(0L)(_ + words(_)))
+
+    /** The lowest terms of `n/d`, a gcd quadratic in their size, weighted by [[Work.GcdWeight]]. */
+    def lowestTerms(n: BigInt, d: BigInt): Boolean =
+      val (a, b) = (words(n), words(d))
+      charge(if a > cap / b / Work.GcdWeight then cap + 1 else a * b * Work.GcdWeight)
+
+    /** `x·y`, charged the product of their words. */
+    def times(x: BigInt, y: BigInt): Option[BigInt] =
+      val (a, b) = (words(x), words(y))
+      Option.when(charge(if a > cap / b then cap + 1 else a * b))(x * y)
+
+    /** `Σ tₖ` over `lo ≤ k ≤ hi`, each term from the last by `tₖ₊₁ = tₖ·m / d`, `(m, d) = ratio(k)`, a division
+     *  the caller knows is exact.  A step is charged the words of `tₖ` times those of `m` and `d`, and the sum's. */
+    def series(first: BigInt, lo: BigInt, hi: BigInt, ratio: BigInt => (BigInt, BigInt)): Option[BigInt] =
+      var t   = first
+      var sum = BigInt(0)
+      var k   = lo
+      var ok  = true
+      while ok && k <= hi do
+        sum += t
+        if k < hi then
+          val (m, d) = ratio(k)
+          ok = charge(words(t) * (words(m) + words(d)) + words(sum))
+          if ok then t = t * m / d
+        k += 1
+      Option.when(ok)(sum)
+
+    /** A power whose base has `baseBits` bits, raised to `k`, charged before it is computed. */
+    def powerOf(baseBits: Long, k: BigInt): Boolean =
+      k.signum <= 0 || {
+        val size = BigInt(baseBits) * k / 64 + 1
+        size <= BigInt(cap) && charge((size * (k.bitLength + 1)).min(BigInt(cap) + 1).toLong)
+      }
+
+    /** `xᵏ`, `1` for `k ≤ 0`. */
+    def power(x: BigInt, k: BigInt): Option[BigInt] =
+      if k.signum <= 0 then Some(BigInt(1))
+      else Option.when(k.isValidInt && powerOf(x.bitLength.toLong, k))(x.pow(k.toInt))
+
+    /** `∏ j` over `from ≤ j ≤ to`, `1` when empty. */
+    def product(from: BigInt, to: BigInt): Option[BigInt] =
       var acc = BigInt(1)
-      var i   = BigInt(1)
-      while i <= j do
-        acc = acc * (n - j + i) / i
-        i += 1
-      acc
+      var j   = from
+      var ok  = true
+      while ok && j <= to do
+        acc *= j
+        ok = steps(acc)
+        j += 1
+      Option.when(ok)(acc)
+
+    /** `C(n, k)`, `0` outside `0 ≤ k ≤ n`. */
+    def choose(n: BigInt, k: BigInt): Option[BigInt] =
+      if k < 0 || k > n then Some(BigInt(0))
+      else
+        val j   = k.min(n - k)
+        var acc = BigInt(1)
+        var i   = BigInt(1)
+        var ok  = true
+        while ok && i <= j do
+          acc = acc * (n - j + i) / i
+          ok = steps(acc)
+          i += 1
+        Option.when(ok)(acc)
+
+    /** `n/d` in lowest terms, charged for them. */
+    def reduced(n: BigInt, d: BigInt): Option[_Rational] =
+      if lowestTerms(n, d) then _Rational.of(n, d, GcdPolicy.Eager) else None
+
+  private object Work:
+    /** What one word product of a gcd costs against a word of a series step: measured on Node, where `BigInteger`
+     *  is emulated, a 200k-bit lowest terms took about 1.2 µs per word product and a series step 0.1 µs per word. */
+    val GcdWeight: Long = 12
+
+    /** A fresh budget for one query. */
+    def apply(env: Environment): Work = new Work(env.limits(Limit.MaxExactDistributionWork))
 
   /** Whether a closed form whose value is `ratio` times the larger of the two terms it subtracts keeps at least
    *  half the working digits, the share F_0534 asks of a difference evaluated at the working precision.  A ratio

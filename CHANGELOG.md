@@ -39,7 +39,9 @@ hypergeometric and uniform answer `pdf`, `cdf`, `prob` (both forms), `quantile`,
 exact fractions: `pdf(B, 3)` is `15/128`, `variance(hypergeometric(20, 7, 5))` is `273/304`, and with `X` bound to
 `B`, `prob(X < 3)` is `7/128` and `expect(2*X + 3, X)` is `13`.  The poisson and the exponential answer their closed
 forms, `λᵏ/k!·exp(−λ)` and `1 − exp(−λx)`, evaluated as the same expression typed at the prompt is, and have exact
-moments.  Every other family, and anything past the exact work budgets, answers in decimals as before.  A saved
+moments.  Every other family, and anything past the exact work budgets, answers in decimals as before.  Each exact
+query is charged against the new budget `MaxExactDistributionWork`, so a query far in a tail, such as
+`cdf(poisson(2), 9999)`, answers in decimals within a fraction of a second instead of freezing the session.  A saved
 session writes an exact distribution under `exact on`.  In Scala the value is `probability._ExactDistribution`.
 
 **A note on `T[1, 1]` for a matrix `T`.**  `[a, b]` is an interval literal, so `T[1, 1]`, `T*[1, 1]` and

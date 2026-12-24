@@ -135,3 +135,24 @@ class ExactDistributionTest extends AnyFlatSpec:
     // A family with no exact kernel for the query answers in decimals as before.
     assert(eval("quantile(poisson(2), 1/2)").isRight)
   }
+
+  // F_0537: the exact kernels charge their work; past the cap the Double view answers, never a freeze.
+  "an exact kernel" should "answer far in the poisson's tail without freezing" in {
+    // ran for minutes before F_0537: 10⁴ fractions with growing denominators, unbudgeted
+    assert(close(reading("cdf(poisson(2), 9999)"), 1.0))
+    assert(close(reading("cdf(poisson(7/3), 3000)"), 1.0))
+    val pois = _Distribution.of(DistKind.Poisson, Vector(7.0 / 3)).get
+    assert(close(reading("cdf(poisson(7/3), 4)"), pois.cdf(4.0).get))
+    assert(close(reading("prob(poisson(7/3), 2, 5)"), pois.probability(2.0, 5.0).get))
+  }
+
+  it should "leave a query past its work cap to the Double view" in {
+    val tight = exactEnv.withLimit(Limit.MaxExactDistributionWork, 10)
+    assert(rational("cdf(binomial(10, 1/2), 3)") == q(11, 64))
+    for s <- List("cdf(binomial(10, 1/2), 3)", "cdf(hypergeometric(20, 7, 12), 4)", "cdf(geometric(1/3), 40)",
+                  "quantile(binomial(10, 1/2), 1/3)") do
+      eval(s, tight) match
+        case Right(_: _Rational) => fail(s"$s stayed exact past the cap")
+        case Right(_Number(d))   => assert(close(d, reading(s, exactEnv)), s)
+        case other               => fail(s"$s gave $other")
+  }
