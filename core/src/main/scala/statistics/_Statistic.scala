@@ -66,8 +66,12 @@ case class _Statistic(kind: StatKind, arg: _Expression) extends _Expression:
     case StatKind.Variance | StatKind.PVariance =>
       probability.Moments.variance(d, None, env).flatMap(_.toOption)
     case StatKind.StdDev | StatKind.PStdDev =>
-      probability.Moments.variance(d, None, env).flatMap(_.toOption).collect {
-        case _Number(v) if v >= 0.0 => _Number(math.sqrt(v))
+      probability.Moments.variance(d, None, env).flatMap(_.toOption).flatMap {
+        // An exact variance keeps an exact root (F_0539): `1/4` gives `1/2`, `5/2` the surd `√10/2`.
+        case r: _Rational if r.signum >= 0 =>
+          scalar.Power(r, _Rational.of(BigInt(1), BigInt(2)).getOrElse(_Number(0.5))).eval(env).toOption
+        case _Number(v) if v >= 0.0 => Some(_Number(math.sqrt(v)))
+        case _                      => None
       }
     // The distribution's own quantile query, so the two cannot disagree about where 0.5 falls.
     case StatKind.Median =>

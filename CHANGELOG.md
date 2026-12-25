@@ -41,8 +41,12 @@ exact fractions: `pdf(B, 3)` is `15/128`, `variance(hypergeometric(20, 7, 5))` i
 forms, `λᵏ/k!·exp(−λ)` and `1 − exp(−λx)`, evaluated as the same expression typed at the prompt is, and have exact
 moments.  Every other family, and anything past the exact work budgets, answers in decimals as before.  Each exact
 query is charged against the new budget `MaxExactDistributionWork`, so a query far in a tail, such as
-`cdf(poisson(2), 9999)`, answers in decimals within a fraction of a second instead of freezing the session.  A saved
-session writes an exact distribution under `exact on`.  In Scala the value is `probability._ExactDistribution`.
+`cdf(poisson(2), 9999)`, answers in decimals within a fraction of a second instead of freezing the session.
+`stddev` of an exact distribution is the exact root of its variance (`stddev(exponential(2))` is `1/2`), and
+`variance(a*C + b, C)` squares a symbolic scale with an exact exponent under `exact on`, where it wrote `a^2.0`.
+`expect` of a sum of random variables answers by linearity in every mode: with `X` and `Y` bound to distributions,
+`expect(X + Y, X)` is `E[X] + E[Y]`.  A saved session writes an exact distribution under `exact on`.  In Scala the
+value is `probability._ExactDistribution`.
 
 **A note on `T[1, 1]` for a matrix `T`.**  `[a, b]` is an interval literal, so `T[1, 1]`, `T*[1, 1]` and
 `[1, 1]*T` multiply `T` by the interval from 1 to 1 and answer `T` itself.  The answer is unchanged, but the REPL now

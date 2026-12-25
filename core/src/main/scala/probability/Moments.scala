@@ -63,6 +63,10 @@ object Moments:
       // E[X] = the distribution's mean.
       case w: _Variable if w.variable == v.variable =>
         env.get(v.variable).flatMap(meanOf)
+      // E[Y] = Y's mean for another random variable (F_0540): linearity needs no independence, so
+      // E[X + Y] = E[X] + E[Y].  Only a product of two random variables needs it, and stays below.
+      case w: _Variable if env.get(w.variable).exists(_ExactDistribution.isDistribution) =>
+        env.get(w.variable).flatMap(meanOf)
       // E[a + b] = E[a] + E[b]  -- holds unconditionally, no independence needed.
       case Sum(a, b)                 =>
         for ea <- rewriteE(a, v, env); eb <- rewriteE(b, v, env) yield Sum(ea, eb)
@@ -83,7 +87,7 @@ object Moments:
     e match
       // Var(c) = 0.  The zero is built in the tier of the expression, per the numeric-tier
       // rule -- a hard-coded _Number would demote an exact computation around it.
-      case _ if isConstant(e, v, env) => Some(_Rational.literalLike(0, e))
+      case _ if isConstant(e, v, env) => Some(_Rational.literalLike(0, e, env))
       case w: _Variable if w.variable == v.variable =>
         env.get(v.variable).flatMap(varianceOf)
       // Var(a + c) = Var(a) for a shift free of the random variable.
@@ -91,12 +95,12 @@ object Moments:
       case Sum(a, b) if isConstant(b, v, env) => rewriteVar(a, v, env)
       // Var(c*a) = c^2 * Var(a).
       case Product(a, b) if isConstant(a, v, env) =>
-        rewriteVar(b, v, env).map(r => Product(Power(a, _Rational.literalLike(2, e)), r))
+        rewriteVar(b, v, env).map(r => Product(Power(a, _Rational.literalLike(2, e, env)), r))
       case Product(a, b) if isConstant(b, v, env) =>
-        rewriteVar(a, v, env).map(r => Product(Power(b, _Rational.literalLike(2, e)), r))
+        rewriteVar(a, v, env).map(r => Product(Power(b, _Rational.literalLike(2, e, env)), r))
       // Var(a/c) = Var(a)/c^2.
       case Ratio(a, b) if isConstant(b, v, env)   =>
-        rewriteVar(a, v, env).map(r => Ratio(r, Power(b, _Rational.literalLike(2, e))))
+        rewriteVar(a, v, env).map(r => Ratio(r, Power(b, _Rational.literalLike(2, e, env))))
       // Var(a + b) with BOTH random needs Cov(a, b), which is not expressible here.
       case _                                 => None
 

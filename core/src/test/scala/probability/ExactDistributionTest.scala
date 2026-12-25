@@ -156,3 +156,33 @@ class ExactDistributionTest extends AnyFlatSpec:
         case Right(_Number(d))   => assert(close(d, reading(s, exactEnv)), s)
         case other               => fail(s"$s gave $other")
   }
+
+  // F_0538 (Leonardo_Training/L_0148): the square of a symbolic scale is built in the session's tier.
+  "the moments of a linear form" should "square a symbolic scale exactly" in {
+    val env = exactEnv.withBinding("C", exactDist("uniform(10, 20)"))
+    val form = eval("variance(a*C + b, C)", env) match
+      case Left(x)  => x
+      case other    => fail(s"gave $other")
+    // a^2.0 with a = 3 would give the decimal 75.0
+    assert(form.eval(env.withBinding("a", q(3)).withBinding("b", q(1))) == Right(q(75)))
+  }
+
+  // F_0539 (Leonardo_Training/L_0150): the root of an exact variance is exact.
+  "stddev of an exact distribution" should "be the exact root of its variance" in {
+    assert(rational("stddev(exponential(2))") == q(1, 2))
+    assert(rational("stddev(exponential(1/2))") == q(2))
+    eval("stddev(binomial(10, 1/2))") match
+      case Right(s) => assert(_Surd.isExact(s) && close(s match { case _Number(d) => d; case _ => Double.NaN },
+                                                       math.sqrt(2.5)), s.toString)
+      case other    => fail(s"gave $other")
+    assert(eval("stddev(exponential(2))", new Environment(), exact = false) == Right(_Number(0.5)))
+  }
+
+  // F_0540 (Leonardo_Training/L_0149): linearity of expectation over several random variables.
+  "expect of a sum of random variables" should "answer by linearity, and variance stay as written" in {
+    val env = exactEnv.withBinding("X", exactDist("binomial(10, 1/2)")).withBinding("Y", exactDist("poisson(7)"))
+    assert(rational("expect(X + Y, X)", env) == q(12))
+    assert(rational("expect(2*X - Y/7 + 1, X)", env) == q(10))
+    assert(eval("variance(X + Y, X)", env).isLeft)
+    assert(eval("expect(X*Y, X)", env).isLeft)
+  }

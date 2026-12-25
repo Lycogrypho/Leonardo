@@ -308,7 +308,7 @@ These are `Double`-based in every mode (15 digits at most, even under `exact on`
 | `prob(d, lo, hi)` / `quantile(d, p)` | Interval probability (a discrete family includes `lo`) and the [inverse cdf](https://en.wikipedia.org/wiki/Quantile_function) |
 | `prob(X < 2)` | Predicate form, with `X` bound to a distribution and written bare on one side; `and` intersects, `or` is not supported, `2*X < 6` stays as written |
 | `expect(d)` / `variance(d)` | A distribution's own moments ([expected value](https://en.wikipedia.org/wiki/Expected_value), [variance](https://en.wikipedia.org/wiki/Variance)) |
-| `expect(e, X)` / `variance(e, X)` | Moments of an expression, by linearity: `expect(2*X + 3, X)` → `2*E[X] + 3`; `E[X^2]`, `E[sin X]` and `E[X*Y]` stay symbolic |
+| `expect(e, X)` / `variance(e, X)` | Moments of an expression, by linearity: `expect(2*X + 3, X)` → `2*E[X] + 3`; another random variable `Y` contributes its mean, so `expect(X + Y, X)` → `E[X] + E[Y]`; `variance(X + Y, X)`, `E[X^2]`, `E[sin X]` and `E[X*Y]` stay symbolic |
 
 Invalid parameters (`normal(0, -1)`) leave the call as written.
 
@@ -337,6 +337,7 @@ other families answer in decimals as above:
 | `pdf(geometric(1/4), 3)` | `9/64` | |
 | `expect(uniform(0, 3))` | `3/2` | |
 | `expect(exponential(1/3))` | `3` | |
+| `stddev(exponential(2))` | `1/2` | The exact root of the variance `1/4` |
 
 ### Bayesian inference
 
