@@ -479,7 +479,7 @@ val fastJ = jac.flatMap(j => compileMatrix(j, Seq(x, y), env))
 fastJ.map(f => f(Array(2.0, 0.5)).toVector)
 ```
 
-Measured on the JVM (F_0058), a compiled 3×3 Jacobian evaluates **7–10 times faster** than
+Measured on the JVM, a compiled 3×3 Jacobian evaluates **7–10 times faster** than
 walking the tree with `eval`, and within 1.3–1.6× of the same cells written by hand in Scala.
 The remaining gap to hand-written code is the cost of the functions themselves (`exp`, `sin`,
 `ln`), which compilation cannot remove.

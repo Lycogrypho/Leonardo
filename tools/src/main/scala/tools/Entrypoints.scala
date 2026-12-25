@@ -53,6 +53,9 @@ package tools
 /** Flags a grammar word parsed as a call but not reserved. See [[CheckReservedWords]]. */
 @main def reservedWords(args: String*): Unit = sys.exit(CheckReservedWords.run(args))
 
+/** Flags an entry ID in a page a reader reads. See [[CheckEntryIds]]. */
+@main def entryIds(args: String*): Unit = sys.exit(CheckEntryIds.run(args))
+
 /** Writes the architecture diagram as GraphML, or with `--check` refuses what the reader does not
  *  know and a stale committed copy. See [[PumlGraph]]. */
 @main def graphml(args: String*): Unit = sys.exit(PumlGraph.run(args))

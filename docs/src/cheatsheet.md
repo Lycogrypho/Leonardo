@@ -557,7 +557,7 @@ leaves the call as written.  An infinite bound is an [improper integral](https:/
 | `limit(1/x, x, 0, -)` | `-inf` | From the left |
 | `limit(atan(x), x, inf)` | `1.5708` | π/2 |
 | `limit((2*x^2 + 1)/(x^2 + 3), x, inf)` | `2.0` | Degree comparison of a rational function |
-| `limit((1 + 1/x)^x, x, inf)` | `2.71828` | `e`: the limit algebra reads it as `exp(x·ln(1 + 1/x))`, with `ln(1 + u) ~ u` (F_0286) |
+| `limit((1 + 1/x)^x, x, inf)` | `2.71828` | `e`: the limit algebra reads it as `exp(x·ln(1 + 1/x))`, with `ln(1 + u) ~ u` |
 | `limit(n/2^n, n, inf)` | `0.0` | Growth classes at infinity: an exponential beats a power |
 | `limit(ln(t), t, 0, +)` | `-inf` | An infinite one-sided limit |
 | `limit(x^(1/3), x, -8)` | `(1.0 + 1.73205i)` | The principal complex value, where the real tiers decline |

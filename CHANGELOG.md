@@ -483,7 +483,7 @@ The library and the REPL do not depend on it.  Additive: `Session.lastResult`.
   `f(2)` stays a product, with the note that says so.  `:save` writes the list.
 - `limit` answers what sampling cannot certify: a free parameter (`limit(((x + h)^2 - x^2)/h, h, 0)` is
   `2x`), growth at infinity (`n/2^n` is `0`, `(1 + 2/x)^x` is `e^2`, `x^2 - 3x + 4` is `inf`), infinite one-sided
-  limits (`ln(t)` at `0+` is `-inf`) and the cases F_0276 had to decline (`(sin(x)/x)^(1/x^2)` at `0` is
+  limits (`ln(t)` at `0+` is `-inf`) and the cases the sampling path had to decline (`(sin(x)/x)^(1/x^2)` at `0` is
   `e^(-1/6)`).  A generic answer notes what it assumed: `limit(x/(x - a), x, 2)` assumes `2 - a != 0`.
 - Improper integrals answer by the limits of their antiderivative: `integral(exp(-x), x, 0, inf)` is `1`,
   `integral(exp(-x^2), x, -inf, inf)` is `sqrt(pi)`, `integral(ln(x), x, 0, 1)` is `-1`; a divergent one

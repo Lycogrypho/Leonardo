@@ -240,6 +240,24 @@ class CheckersTest extends AnyFlatSpec:
 
   // --- the Scala version -------------------------------------------------------------
 
+  "the entry-ID guard" should "flag an ID in a page, each one" in
+  {
+    val dir = fixture("page.md" -> "Measured on the JVM (F_0058), and again by D_0123 and R_0069.\n")
+    assert(CheckEntryIds.offences(List(dir)).size == 3)
+  }
+
+  it should "accept a lookalike that is not a whole ID, and skip an exempt page" in
+  {
+    val dir = fixture("page.md" -> "A matrix A_12345, a name xF_0001, the term F_00.\n",
+                      "developer.md" -> "See F_0058.\n")
+    assert(CheckEntryIds.offences(List(dir)).isEmpty)
+  }
+
+  it should "find nothing in this repository's published pages" in
+  {
+    assert(CheckEntryIds.offences(CheckEntryIds.DefaultRoots).isEmpty)
+  }
+
   "the Scala-version guard" should "flag a build path that spells the version" in
   {
     val dir = fixture("w.yml" -> "    run: cat web/target/scala-3.3.8/leonardo-web-opt/main.js\n")

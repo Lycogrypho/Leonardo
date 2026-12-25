@@ -794,6 +794,7 @@ addCommandAlias("checks",
   ";tools/runMain it.grypho.scala.leonardo.tools.docLinks" +
   ";tools/runMain it.grypho.scala.leonardo.tools.csp" +
   ";tools/runMain it.grypho.scala.leonardo.tools.reservedWords" +
+  ";tools/runMain it.grypho.scala.leonardo.tools.entryIds" +
   ";tools/runMain it.grypho.scala.leonardo.tools.graphml --check" +
   ";checkPomIsolation")
 
