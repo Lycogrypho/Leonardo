@@ -610,7 +610,7 @@ lazy val mcp = (project in file("mcp"))
       "tools.jackson.core"       % "jackson-core"            % "3.2.4",
       "tools.jackson.core"       % "jackson-databind"        % "3.2.4",
       "tools.jackson.dataformat" % "jackson-dataformat-yaml" % "3.2.4",
-      "io.projectreactor"        % "reactor-core"            % "3.9.0"
+      "io.projectreactor"        % "reactor-core"            % "3.9.1"
     ),
     Compile / mainClass := Some("it.grypho.scala.leonardo.mcp.leonardoMcp"),
     // The grammar resource (the cheat sheet) and the version, bundled at build time.
