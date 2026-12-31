@@ -12,8 +12,10 @@ import java.nio.file.{Path, Paths}
  *  thirty of them when the rule was approved, written one at a time by authors who each meant to help: a
  *  condition that decays silently, which is what every guard here exists for.
  *
- *  **Scope:** the site's pages under `docs/src`, the README and the CHANGELOG.  [[Exempt]] names the
- *  maintainer pages the owner has not yet decided on; the structure diagram is not Markdown and is not read.
+ *  **Scope:** the site's pages under `docs/src`, the README and the CHANGELOG.  The rule exempts a document
+ *  written for maintainers, on request: [[Exempt]] lists the Markdown ones (D_0544).  The structure diagram,
+ *  `docs/structure.puml` and the SVG drawn from it, is exempt too and needs no line there: this reads
+ *  Markdown only.
  */
 object CheckEntryIds:
 
@@ -26,7 +28,8 @@ object CheckEntryIds:
   /** The reader-facing documents. */
   val DefaultRoots: Vector[Path] = Vector("docs/src", "README.md", "CHANGELOG.md").map(Paths.get(_))
 
-  /** Pages left out by name, pending the owner's decision on maintainer documentation (D_0541). */
+  /** The maintainer pages granted the rule's exemption (D_0544): their IDs lead a maintainer to the reasoning in
+   *  `Done.md` and `DesignNotes.md`.  A page is added here only once Lycogrypho has granted it. */
   val Exempt: Set[String] = Set("developer.md")
 
   /** Every `path:line: id` under `roots` that names an entry.
