@@ -101,6 +101,22 @@ trait _MatrixSumShaped extends _Expression:
   def right: _Expression
 
 
+/** A node whose answer is phrased in a variable its operands need not name: `invlaplace(F, s, t)` answers a function of
+ *  `t`, `integral(1, t)` is `t` (F_0548).
+ *
+ *  The variable stays out of `children`, so a substitution cannot rewrite it, and is reported free here.  Without that
+ *  an unevaluated call read as a constant to the call around it, and `laplace(invlaplace(F, s, t), t, s)` answered
+ *  `f(t)/s`.  Lives in `core` for the reason [[_MatrixShaped]] does: `scalar`, `transform` and `control` all have such
+ *  nodes.
+ */
+trait _AnswersIn extends _Expression:
+  /** The variable the answer is phrased in. */
+  def answerVariable: _Variable
+
+  /** The operands' free variables and [[answerVariable]]. */
+  override lazy val freeVars: Set[String] = children.flatMap(_.freeVars).toSet + answerVariable.variable
+
+
 /** Marker trait for a node that is notation for an ordinary expression it evaluates into (F_0488), even with
  *  free variables: `feedback(G, H, s)` is the rational it normalises to, `step(G, s, t)` the response in `t`.
  *
@@ -113,7 +129,8 @@ trait _Rewrites extends _Expression
 
 /** `e` with every [[_Rewrites]] node replaced by the expression it evaluates into in `env` (F_0488), bottom-up, so a
  *  control call nested in another reads its operand already rewritten.  A node whose evaluation is itself (no rule
- *  applies) is kept.
+ *  applies) is kept.  An [[_AnswersIn]] node is evaluated with its answer's variable unbound (F_0548), so a session
+ *  value of `p` does not reach the `p` a nested `laplace(f, t, p)` hands to the call around it.
  *
  *  @param e   the expression
  *  @param env the environment, with the variable a pass reads over left unbound
@@ -125,8 +142,13 @@ private[leonardo] def rewriteCalls(e: _Expression, env: Environment): _Expressio
   // Rebuilt only when a child changed: an expression with no such call passes through as the same instance.
   val inner = if next.corresponds(kids)(_ eq _) then e else e.rebuild(next)
   inner match
-    case r: _Rewrites => r.eval(env).toExpression
+    case r: _Rewrites => r.eval(answerScope(r, env)).toExpression
     case other        => other
+
+/** `env` with the variable `e`'s answer is phrased in left unbound, when `e` is an [[_AnswersIn]] node. */
+private def answerScope(e: _Expression, env: Environment): Environment = e match
+  case a: _AnswersIn => env.withoutBindings(List(a.answerVariable.variable))
+  case _             => env
 
 /** Companion for the concrete real scalar value [[_Number]]. */
 object _Number:

@@ -5,6 +5,22 @@ import core.*
 import scalar.*
 
 
+/** What the seven transform nodes share (F_0548): the answer is phrased in the output variable, which an enclosing call
+ *  must see, and an enclosing call reads the function they answer rather than the unevaluated node. */
+sealed trait _Transform extends _Functional with _Rewrites with _AnswersIn
+
+/** `e` with the calls inside it replaced by the functions they answer (F_0548), so a table reads `exp(-t)` where the
+ *  operand says `invlaplace(1/(s + 1), s, t)`.
+ *
+ *  @param e      the operand of a transform
+ *  @param binder the transform's own variable, left unbound
+ *  @param env    the evaluation environment
+ *  @return the operand to look up
+ */
+private[transform] def composedOperand(e: _Expression, binder: _Variable, env: Environment): _Expression =
+  rewriteCalls(e, env.withoutBindings(List(binder.variable)))
+
+
 /** AST node for the Laplace transform: `laplace(e, t, s)` in the grammar.
  *
  *  Computes `L{e(t)}` with Laplace variable `s` via the rule table in
@@ -18,14 +34,15 @@ import scalar.*
  *  @param t the time variable (binder -- excluded from `children`)
  *  @param s the complex frequency variable (free in the result)
  */
-case class _Laplace(e: _Expression, t: _Variable, s: _Variable) extends _Functional:
+case class _Laplace(e: _Expression, t: _Variable, s: _Variable) extends _Transform:
+  override def answerVariable: _Variable = s
   override def toString: String = s"laplace($e, $t, $s)"
   override def children: List[_Expression] = List(e)
   override def rebuild(c: List[_Expression]): _Expression = _Laplace(c.head, t, s)
   override def eval(env: Environment): Either[_Expression, _Value] =
-    val result = laplaceOf(e, t, s)
-    if result == this then Left(this)
-    else result.eval(env)
+    laplaceOf(composedOperand(e, t, env), t, s) match
+      case _: _Laplace => Left(this)
+      case result      => result.eval(env)
 
 
 /** AST node for the two-sided Fourier transform: `fourier(e, t, w)` in the grammar.
@@ -42,12 +59,13 @@ case class _Laplace(e: _Expression, t: _Variable, s: _Variable) extends _Functio
  *  @param t the time variable (binder -- excluded from `children`)
  *  @param w the angular frequency variable (free in the result)
  */
-case class _Fourier(e: _Expression, t: _Variable, w: _Variable) extends _Functional:
+case class _Fourier(e: _Expression, t: _Variable, w: _Variable) extends _Transform:
+  override def answerVariable: _Variable = w
   override def toString: String = s"fourier($e, $t, $w)"
   override def children: List[_Expression] = List(e)
   override def rebuild(c: List[_Expression]): _Expression = _Fourier(c.head, t, w)
   override def eval(env: Environment): Either[_Expression, _Value] =
-    fourierOf(boundParameters(e, t, env), t, w) match
+    fourierOf(boundParameters(composedOperand(e, t, env), t, env), t, w) match
       case _: _Fourier => Left(this)
       case result      => result.eval(env)
 
@@ -56,7 +74,7 @@ case class _Fourier(e: _Expression, t: _Variable, w: _Variable) extends _Functio
    *  @return the reason, or `None`
    */
   def declineReason(env: Environment): Option[String] =
-    fourierDecline(boundParameters(e, t, env), t, w, causal = false)
+    fourierDecline(boundParameters(composedOperand(e, t, env), t, env), t, w, causal = false)
 
 
 /** AST node for the causal Fourier transform: `fourierCausal(e, t, w)` in the grammar (F_0141).
@@ -70,12 +88,13 @@ case class _Fourier(e: _Expression, t: _Variable, w: _Variable) extends _Functio
  *  @param t the time variable (binder -- excluded from `children`)
  *  @param w the angular frequency variable (free in the result)
  */
-case class _FourierCausal(e: _Expression, t: _Variable, w: _Variable) extends _Functional:
+case class _FourierCausal(e: _Expression, t: _Variable, w: _Variable) extends _Transform:
+  override def answerVariable: _Variable = w
   override def toString: String = s"fourierCausal($e, $t, $w)"
   override def children: List[_Expression] = List(e)
   override def rebuild(c: List[_Expression]): _Expression = _FourierCausal(c.head, t, w)
   override def eval(env: Environment): Either[_Expression, _Value] =
-    causalFourierOf(boundParameters(e, t, env), t, w) match
+    causalFourierOf(boundParameters(composedOperand(e, t, env), t, env), t, w) match
       case _: _FourierCausal => Left(this)
       case result            => result.eval(env)
 
@@ -84,7 +103,7 @@ case class _FourierCausal(e: _Expression, t: _Variable, w: _Variable) extends _F
    *  @return the reason, or `None`
    */
   def declineReason(env: Environment): Option[String] =
-    fourierDecline(boundParameters(e, t, env), t, w, causal = true)
+    fourierDecline(boundParameters(composedOperand(e, t, env), t, env), t, w, causal = true)
 
 
 /** AST node for the z-transform: `ztrans(x, n, z)` in the grammar.
@@ -105,14 +124,15 @@ case class _FourierCausal(e: _Expression, t: _Variable, w: _Variable) extends _F
  *  @param n the discrete index variable (binder -- excluded from `children`)
  *  @param z the complex frequency variable (free in the result)
  */
-case class _ZTransform(x: _Expression, n: _Variable, z: _Variable) extends _Functional:
+case class _ZTransform(x: _Expression, n: _Variable, z: _Variable) extends _Transform:
+  override def answerVariable: _Variable = z
   override def toString: String = s"ztrans($x, $n, $z)"
   override def children: List[_Expression] = List(x)
   override def rebuild(c: List[_Expression]): _Expression = _ZTransform(c.head, n, z)
   override def eval(env: Environment): Either[_Expression, _Value] =
-    val result = zTransformIn(x, n, z, env)
-    if result == this then Left(this)
-    else result.eval(env)
+    zTransformIn(composedOperand(x, n, env), n, z, env) match
+      case _: _ZTransform => Left(this)
+      case result         => result.eval(env)
 
   /** Why this call stays unevaluated, or `None` when it answers (F_0495): the REPL appends it, so a sequence the
    *  table does not read is not refused silently.
@@ -137,12 +157,13 @@ case class _ZTransform(x: _Expression, n: _Variable, z: _Variable) extends _Func
  *  @param z the z-domain variable (binder -- excluded from `children`)
  *  @param n the discrete index variable (free in the result)
  */
-case class _InverseZTransform(f: _Expression, z: _Variable, n: _Variable) extends _Functional:
+case class _InverseZTransform(f: _Expression, z: _Variable, n: _Variable) extends _Transform:
+  override def answerVariable: _Variable = n
   override def toString: String = s"invztrans($f, $z, $n)"
   override def children: List[_Expression] = List(f)
   override def rebuild(c: List[_Expression]): _Expression = _InverseZTransform(c.head, z, n)
   override def eval(env: Environment): Either[_Expression, _Value] =
-    inverseZTransformOf(boundParameters(f, z, env), z, n) match
+    inverseZTransformOf(boundParameters(composedOperand(f, z, env), z, env), z, n) match
       case _: _InverseZTransform => Left(this)
       case result                => result.eval(env)
 
@@ -159,12 +180,13 @@ case class _InverseZTransform(f: _Expression, z: _Variable, n: _Variable) extend
  *  @param s the Laplace frequency variable (binder -- excluded from `children`)
  *  @param t the time variable (free in the result)
  */
-case class _InverseLaplace(f: _Expression, s: _Variable, t: _Variable) extends _Functional:
+case class _InverseLaplace(f: _Expression, s: _Variable, t: _Variable) extends _Transform:
+  override def answerVariable: _Variable = t
   override def toString: String = s"invlaplace($f, $s, $t)"
   override def children: List[_Expression] = List(f)
   override def rebuild(c: List[_Expression]): _Expression = _InverseLaplace(c.head, s, t)
   override def eval(env: Environment): Either[_Expression, _Value] =
-    inverseLaplaceOf(boundParameters(f, s, env), s, t) match
+    inverseLaplaceOf(boundParameters(composedOperand(f, s, env), s, env), s, t) match
       case _: _InverseLaplace => Left(this)
       case result             => result.eval(env)
 

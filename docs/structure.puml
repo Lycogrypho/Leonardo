@@ -81,6 +81,11 @@ package "core" {
         + right: _Expression
     }
 
+    interface "_AnswersIn" <<trait>> [[expressions.html]] {
+        + answerVariable: _Variable
+        __ the variable of the answer, free in the call __
+    }
+
     class "_Number" <<value>> [[expressions.html]] {
         + d: Double
         + display(precision: Int): String
@@ -307,6 +312,7 @@ package "core" {
     "_MatrixShaped" --|> "_Expression"
     "_MatrixProductShaped" --|> "_Expression"
     "_MatrixSumShaped"     --|> "_Expression"
+    "_AnswersIn"           --|> "_Expression"
     "_Number"      ..|> "_Value"
     "_Bool"        ..|> "_Value"
     "_Truth"       ..|> "_Value"
@@ -589,6 +595,7 @@ package "scalar" {
     "_Functional"  --|> "_Expression"
     "_Derivative"  --|> "_Functional"
     "_Integral"    --|> "_Functional"
+    "_Integral"    ..|> "_AnswersIn"
     "_DefIntegral" --|> "_Functional"
     "_Limit"       --|> "_Functional"
     "_Taylor"        --|> "_Functional"
@@ -1238,6 +1245,13 @@ package "transform" {
     "_InverseLaplace" --|> "_Functional"
     "_ZTransform"        --|> "_Functional"
     "_InverseZTransform" --|> "_Functional"
+    ' The transform nodes answer in their output variable, which an enclosing call must see
+    "_Laplace"           ..|> "_AnswersIn"
+    "_Fourier"           ..|> "_AnswersIn"
+    "_FourierCausal"     ..|> "_AnswersIn"
+    "_InverseLaplace"    ..|> "_AnswersIn"
+    "_ZTransform"        ..|> "_AnswersIn"
+    "_InverseZTransform" ..|> "_AnswersIn"
     "_ZTransform"        ..> "ZTransform"        : zTransformOf() at eval
 
     class "_Dft / _Conv" <<case>> [[developer.html]] {
@@ -1928,6 +1942,8 @@ package "control" {
     "_Feedback"        --|> "_Expression"
     "_StepResponse"    --|> "_Expression"
     "_ImpulseResponse" --|> "_Expression"
+    "_StepResponse"    ..|> "_AnswersIn"
+    "_ImpulseResponse" ..|> "_AnswersIn"
 
     "TransferFunction" ..> "Polynomial"     : rationalCoeffs: one fraction, then cancel
     "_StepResponse"    ..> "InverseLaplaceTransform" : 3.17, re-spelled

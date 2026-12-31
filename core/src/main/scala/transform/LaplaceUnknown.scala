@@ -24,7 +24,8 @@ import scalar.*
  *  @param initial  the initial values, a value or a row, optional
  */
 case class _LaplaceUnknown(e: _Expression, unknowns: List[_Variable], t: _Variable, s: _Variable,
-                           initial: Option[_Expression]) extends _Functional:
+                           initial: Option[_Expression]) extends _Functional with _Rewrites with _AnswersIn:
+  override def answerVariable: _Variable = s
   override def toString: String =
     val us = unknowns match
       case List(u) => u.toString
@@ -33,14 +34,17 @@ case class _LaplaceUnknown(e: _Expression, unknowns: List[_Variable], t: _Variab
   override def children: List[_Expression] = e :: initial.toList
   override def rebuild(c: List[_Expression]): _Expression = _LaplaceUnknown(c.head, unknowns, t, s, c.tail.headOption)
   override def eval(env: Environment): Either[_Expression, _Value] =
-    laplaceOfModel(this, env) match
+    laplaceOfModel(composed(env), env) match
       case Right(r) => r.eval(env)
       case Left(_)  => Left(this)
 
   /** Why this call stays unevaluated, or `None` when it answers.
    *  @param env the evaluation environment, whose bound parameters are read
    *  @return the reason, or `None` */
-  def declineReason(env: Environment): Option[String] = laplaceOfModel(this, env).left.toOption
+  def declineReason(env: Environment): Option[String] = laplaceOfModel(composed(env), env).left.toOption
+
+  /** This call with the transforms inside its model replaced by what they answer (F_0548). */
+  private def composed(env: Environment): _LaplaceUnknown = copy(e = composedOperand(e, t, env))
 
 
 /** The name a primed name derives, and how many primes it carries: `y''` is `("y", 2)`. */

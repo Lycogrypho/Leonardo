@@ -856,7 +856,8 @@ case class _Arx(u: _Expression, y: _Expression, na: _Expression, nb: _Expression
  *  @param b  the `nb×m` input coefficients
  *  @param nk the input delay
  *  @param z  the discrete frequency variable */
-case class _Arx2Tf(a: _Expression, b: _Expression, nk: _Expression, z: _Variable) extends _Expression:
+case class _Arx2Tf(a: _Expression, b: _Expression, nk: _Expression, z: _Variable) extends _Expression with _AnswersIn:
+  override def answerVariable: _Variable = z
   override def children: List[_Expression] = List(a, b, nk)
   override def rebuild(c: List[_Expression]): _Expression = _Arx2Tf(c(0), c(1), c(2), z)
   override def toString: String = s"arx2tf($a, $b, $nk, $z)"

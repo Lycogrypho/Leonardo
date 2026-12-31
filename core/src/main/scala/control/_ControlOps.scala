@@ -46,7 +46,8 @@ case class _Feedback(g: _Expression, h: _Expression, v: _Variable) extends _Rewr
     feedback(connectionBlock(g, v, env), connectionBlock(h, v, env), v).eval(env)
 
 /** Unit-step response: `step(G, s, t)` = `L^-1{G(s)/s}`. */
-case class _StepResponse(g: _Expression, s: _Variable, t: _Variable) extends _Rewrites:
+case class _StepResponse(g: _Expression, s: _Variable, t: _Variable) extends _Rewrites with _AnswersIn:
+  override def answerVariable: _Variable = t
   override def toString: String = s"step($g, $s, $t)"
   override def children: List[_Expression] = List(g)
   override def rebuild(c: List[_Expression]): _Expression = _StepResponse(c.head, s, t)
@@ -55,7 +56,8 @@ case class _StepResponse(g: _Expression, s: _Variable, t: _Variable) extends _Re
     if result == this then Left(this) else result.eval(env)
 
 /** Impulse response: `impulse(G, s, t)` = `L^-1{G(s)}`. */
-case class _ImpulseResponse(g: _Expression, s: _Variable, t: _Variable) extends _Rewrites:
+case class _ImpulseResponse(g: _Expression, s: _Variable, t: _Variable) extends _Rewrites with _AnswersIn:
+  override def answerVariable: _Variable = t
   override def toString: String = s"impulse($g, $s, $t)"
   override def children: List[_Expression] = List(g)
   override def rebuild(c: List[_Expression]): _Expression = _ImpulseResponse(c.head, s, t)

@@ -184,6 +184,11 @@ private def integrateImpl(e: _Expression, v: _Variable, depth: Int)(using t: Tie
   case s: _Pade    => s.detailed(new Environment()).fold(_ => _Integral(e, v), integrateImpl(_, v, depth))
   case s: _Laurent => s.detailed(new Environment()).fold(_ => _Integral(e, v), integrateImpl(_, v, depth))
 
+  // An integral of an integral: the inner one closed first, since integral(1, t) is t and not a constant (F_0548).
+  case _Integral(inner, iv) => integrateImpl(inner, iv, depth) match
+    case _: _Integral => if dependsOn(e, v) then _Integral(e, v) else Product(e, v)
+    case closed       => integrateImpl(closed, v, depth)
+
   // integral(c, v) = c*v          (c independent of v)
   case _ if !dependsOn(e, v) => Product(e, v)
 

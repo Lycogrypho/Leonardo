@@ -260,6 +260,13 @@ non-zero integer when it agrees with one to the working precision (a carried `ln
 into one power (which is complex at negative `x` where the original is real), and cancelling `x^(1/3)` left
 `x^1.85E-17` in each term.  Exponents are now compared, merged and cancelled exactly.
 
+**Fixed: a transform inside another call.**  A call that answers in a variable of its own, such as
+`invlaplace(F, s, t)` in `t`, was read as a constant by the call around it:
+`laplace(invlaplace(1/(s + 1), s, t), t, s)` answered `exp(-t)/s`, `integral(integral(1, t), t)` answered `t^2`, and
+`ztrans`, `taylor` and `integral` of a transform were wrong the same way.  The outer call now reads the function the
+inner one answers, so these are `1/(s + 1)` and `t^2/2`.  In Scala, `freeVars` of such a node includes that variable
+(the new trait `core._AnswersIn`).
+
 ## 3.9.1 — 2026-12-10
 
 A patch release, binary-compatible with 3.9.0: LaTeX for matrix operations, relations and connectives, more exact

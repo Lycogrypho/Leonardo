@@ -259,7 +259,8 @@ case class _IsStable(g: _Expression, v: _Variable, discrete: Boolean = false) ex
  *
  *  A `core._Rewrites` (F_0487): notation for the rational it evaluates into, so `limit` reads that rational. */
 case class _C2d(g: _Expression, s: _Variable, z: _Variable, ts: _Expression, method: DiscretisationMethod,
-                prewarp: Option[_Expression] = None) extends _Rewrites:
+                prewarp: Option[_Expression] = None) extends _Rewrites with _AnswersIn:
+  override def answerVariable: _Variable = z
   override def toString: String =
     s"c2d($g, $s, $z, $ts, ${DiscretisationMethod.keyword(method)}${prewarp.fold("")(w => s", $w")})"
   override def children: List[_Expression] = List(g, ts) ++ prewarp.toList
@@ -418,7 +419,8 @@ case class _Nyquist(g: _Expression, v: _Variable, w: _Expression) extends _Expre
  *  @param ts     the sample period
  *  @param method the method `G` was discretised with */
 case class _D2c(g: _Expression, z: _Variable, s: _Variable, ts: _Expression, method: DiscretisationMethod)
-    extends _Expression:
+    extends _Expression with _AnswersIn:
+  override def answerVariable: _Variable = s
   override def toString: String = s"d2c($g, $z, $s, $ts, ${DiscretisationMethod.keyword(method)})"
   override def children: List[_Expression] = List(g, ts)
   override def rebuild(c: List[_Expression]): _Expression = _D2c(c.head, z, s, c(1), method)
@@ -532,7 +534,8 @@ case class _Margin(g: _Expression, v: _Variable) extends _Expression:
  *  [[declineReason]] says why.
  *  @param sys the model row
  *  @param v   the frequency variable, excluded from `children` */
-case class _Ss2tf(sys: _Expression, v: _Variable) extends _Expression:
+case class _Ss2tf(sys: _Expression, v: _Variable) extends _Expression with _AnswersIn:
+  override def answerVariable: _Variable = v
   override def toString: String = s"ss2tf($sys, $v)"
   override def children: List[_Expression] = List(sys)
   override def rebuild(c: List[_Expression]): _Expression = _Ss2tf(c.head, v)

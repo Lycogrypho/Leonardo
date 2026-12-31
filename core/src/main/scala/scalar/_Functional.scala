@@ -52,11 +52,13 @@ case class _Derivative(e: _Expression, v: _Variable) extends _Functional:
     // The answer with like terms collected and common factors cancelled (F_0292, the owner's
     // decision): `derive(sin(x)^2 + cos(x)^2, x)` is 0.  Only this answer, not `derive` itself, which
     // every other pass calls.
-    val derivative = simplifyAlgebraic(deriveInTier(e, v, _Rational.containsExactIn(e, env)))
+    // A transform or a control call in the body is read as the function it answers (F_0548).
+    val body       = rewriteCalls(e, env.withoutBindings(List(v.variable)))
+    val derivative = simplifyAlgebraic(deriveInTier(body, v, _Rational.containsExactIn(e, env)))
     // derive returns this same _Derivative node when it cannot reduce further (e.g.
     // differentiating an integral w.r.t. an unrelated variable). Re-evaluating that
     // would call derive on the identical node forever, so stay symbolic instead.
-    if derivative == this then Left(this)
+    if derivative == this || derivative == _Derivative(body, v) then Left(this)
     else derivative.eval(env)
 
 
@@ -68,7 +70,8 @@ case class _Derivative(e: _Expression, v: _Variable) extends _Functional:
  *  @param e the integrand
  *  @param v the integration variable (binder -- excluded from `children`)
  */
-case class _Integral(e: _Expression, v: _Variable) extends _Functional:
+case class _Integral(e: _Expression, v: _Variable) extends _Functional with _AnswersIn:
+  override def answerVariable: _Variable = v
   override def toString: String = s"integral($e, $v)"
   override def children: List[_Expression] = List(e)
   override def rebuild(c: List[_Expression]): _Expression = _Integral(c.head, v)
@@ -81,11 +84,13 @@ case class _Integral(e: _Expression, v: _Variable) extends _Functional:
     // its free names.
     // The answer tidied by the F_0292 pass, as `_Derivative`'s is (F_0412): the substitution tiers
     // leave `(x^2)^1` and `1/2*(u/(5/2))`.  Only this answer, not `integrate` itself.
-    val antiderivative = simplifyAlgebraic(integrateInTier(e, v, _Rational.containsExactIn(e, env)))
+    // A transform or a control call in the integrand is read as the function it answers (F_0548).
+    val body           = rewriteCalls(e, env.withoutBindings(List(v.variable)))
+    val antiderivative = simplifyAlgebraic(integrateInTier(body, v, _Rational.containsExactIn(e, env)))
     // integrate returns this same _Integral node when no rule applies. Re-evaluating
     // it would call integrate on the identical node forever, so stay symbolic instead
     // (mirrors _Derivative.eval's termination guard).
-    if antiderivative == this then Left(this)
+    if antiderivative == this || antiderivative == _Integral(body, v) then Left(this)
     else antiderivative.eval(env)
 
 
@@ -629,7 +634,7 @@ case class _Taylor(e: _Expression, v: _Variable, point: _Expression, n: _Express
       case Right(_Number(d)) if d.isWhole && d >= 0 && d <= env.limits(Limit.MaxTaylorOrder) =>
         // point is NOT required to reduce: expanding about a symbolic centre is
         // meaningful, so it is passed through as it stands.
-        taylorDetailedIn(e, v, point, d.toInt, env.limits,
+        taylorDetailedIn(rewriteCalls(e, env.withoutBindings(List(v.variable))), v, point, d.toInt, env.limits,
                          _Rational.containsExactIn(e, env) || _Rational.containsExactIn(point, env))
       case _ => Left(orderRangeTo(env.limits(Limit.MaxTaylorOrder)))
 
