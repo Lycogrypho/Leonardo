@@ -170,6 +170,8 @@ Riemann sum (see [Calculus](calculus.md)):
 lesson.show("sum(k, k, 1, n)", "sum(k^2, k, 1, n)", "sum(2^k, k, 0, n)", "sum(sin(k), k, 1, n)", "exact on", "sum(k^2, k, 1, n)", "exact off")
 ```
 
+The Bernoulli, Stirling, Bell and partition numbers are on the [Number theory](numbertheory.md) page.
+
 ### Size caps
 
 The same 1000-term cap applies to a numeric range, with the same note. **Symbolic terms are held

@@ -358,6 +358,18 @@ enum Limit(val default: Long):
    *  which reads two endpoints, 2.5 s. */
   case MaxExactExpBits extends Limit(20000)
 
+  /** The work of one number-theory call, in 32-bit-word operations: a product or remainder is charged the square of
+   *  its words, a sum its words, and each call to `BigInt` a fixed cost besides.  It is what ends the factorisation
+   *  of a product of two large primes.
+   *
+   *  A unit takes about 10 ns on Node, and less on the JVM, so a call stops within about a second.  That factors the
+   *  product of two 10-digit primes, not of two 13-digit ones. */
+  case MaxNumberTheoryWork extends Limit(100000000)
+
+  /** The largest `x` whose primes `primepi(x)` counts, in time `x^(3/4)` and memory `x^(1/2)`: at the default, 0.7 s
+   *  on Node and 0.2 s on the JVM. */
+  case MaxPrimeCount extends Limit(100000000000L)
+
 
 /** The budgets an evaluation runs under (F_0124): each [[Limit]]'s default, unless overridden.
  *

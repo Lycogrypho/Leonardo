@@ -1269,6 +1269,9 @@ final class Session:
       // echoing the call back with no hint that a cap or a non-whole bound was the reason.
       case (r: _Reduction, Left(_: _Reduction)) => r.declineReason(env).map(w => s"${r.kind.word} declined: $w")
       case (t: _Tabulate, Left(_: _Tabulate))   => rangeRefusal(t.lo, t.hi, env).map(w => s"tabulate declined: $w")
+      // F_0005: a number-theory call says why it stays as written
+      case (n: numbertheory._NumberTheory, Left(_: numbertheory._NumberTheory)) =>
+        n.declineReason(env).map(w => s"${n.name} declined: $w")
       // F_0473: a readout that declined says why; one of a Double says its digits are the binary value's.
       case (d: _Decimal, Left(_: _Decimal)) => _Decimal.declineReason(d, env).map(w => s"decimal declined: $w")
       case (d: _Decimal, Right(_: _DecimalText)) if _Decimal.readsDouble(d, env) =>
@@ -3125,6 +3128,8 @@ object Session:
       |mindnf(e), mincnf(e) a minimal sum of products / product of sums (fewest terms,
       |                     then fewest literals); a note says when several exist
       |equivalent(f, g)     true when two formulas agree on every row of the truth table
+      |number theory        gcd( lcm( modinv( crt( isprime( factorint( totient( primepi(
+      |                     cfrac( farey( bernoulli( stirling1( stirling2( bell( partitions(
       |floor( ceil( round( mod(   integer parts and the remainder with the divisor's sign;
       |                     round sends a tie away from zero
       |re( im( arg( conj(   the parts of a complex number, element-wise on a matrix

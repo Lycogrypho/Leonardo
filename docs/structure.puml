@@ -2371,6 +2371,49 @@ package "optimize" <<Rectangle>> {
 }
 
 ' ===================================================
+' PACKAGE: numbertheory (imports core + scalar + matrix) -- F_0005
+' ===================================================
+package "numbertheory" <<Rectangle>> {
+
+    class "_NumberTheory" <<case>> [[numbertheory.html]] {
+        f: NumberFunction, args
+        exact in, exact out; Double in, Double out
+        a Double past 2^53 is refused
+        declineReason(env): the REPL's note
+    }
+    enum "NumberFunction" <<data>> [[numbertheory.html]] {
+        gcd | lcm | modinv | crt | isprime
+        factorint | totient | primepi | cfrac | farey
+        bernoulli | stirling1 | stirling2 | bell | partitions
+    }
+    class "Integers" <<utility>> [[numbertheory.html]] {
+        gcd / lcm / inverse / Chinese remainder
+        isPrime: Miller-Rabin, a proof below 3.3*10^24
+        factorise: small primes, then Pollard-Brent rho
+        primeCount: Legendre's sieve, no list of primes
+        continuedFraction / fareySequence
+        Meter: one budget, MaxNumberTheoryWork
+    }
+    class "Combinatorial" <<utility>> [[numbertheory.html]] {
+        bernoulliNumber (B(1) = -1/2)
+        stirlingFirst (signed) / stirlingSecond
+        bellNumber / partitionCount
+    }
+    enum "NumberTheoryFailure" <<data>> [[numbertheory.html]] {
+        InvalidInput | NotInvertible | Inconsistent
+        PrimalityUnproven | OverBudget
+    }
+
+    "_NumberTheory" --|> "NamedFunction"
+    "_NumberTheory" ..> "NumberFunction"
+    "_NumberTheory" ..> "Integers"
+    "_NumberTheory" ..> "Combinatorial"
+    "_NumberTheory" ..> "_Matrix" : a list of answers is a row
+    "Integers" ..> "NumberTheoryFailure"
+    "Combinatorial" ..> "NumberTheoryFailure"
+}
+
+' ===================================================
 ' PACKAGE: statistics (imports core + scalar + matrix + probability)
 ' ===================================================
 package "statistics" <<Rectangle>> {
@@ -2695,6 +2738,7 @@ package "parser" {
 "Parser" ..> "_IntervalOf"     : [lo, hi] literal (after the matrix rule)
 "Parser" ..> "_VectorOperator" : grad / div / curl / laplacian / jacobian / hessian (6.24)
 "Parser" ..> "_Sequence"       : fib / lucas / pell / jacobsthal (6.28)
+"Parser" ..> "_NumberTheory"  : gcd / isprime / factorint / crt / bell ... (F_0005)
 "Parser" ..> "_Tabulate"       : tabulate(e, k, lo, hi)
 "Parser" ..> "_TabulateMatrix" : tabulate(e, r, c, m, n)
 "Parser" ..> "_Reduction"      : sum / product(e, k, lo, hi)

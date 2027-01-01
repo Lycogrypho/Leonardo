@@ -282,8 +282,8 @@ centroid(bell, _Variable("x"), 0.0, 10.0)
 At the REPL a curve is usually given a name first, and then used by that name:
 
 ```
-leonardo> bell := truth(1 / (1 + (x - 5)^2))
-leonardo> defuzz(bell, x, 0, 10)
+leonardo> cauchy := truth(1 / (1 + (x - 5)^2))
+leonardo> defuzz(cauchy, x, 0, 10)
 5.0
 ```
 

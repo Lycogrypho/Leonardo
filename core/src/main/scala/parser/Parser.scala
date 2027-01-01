@@ -14,6 +14,7 @@ import logic.*
 import domain.*
 import vector.*
 import control.*
+import numbertheory.{NumberFunction, _NumberTheory}
 import optimize.{_Stationary, _Convex, _Lagrange, _KKT, _Minimize, _QP, MinimizeMethod, _LsqFit, _CurveFit, _Nlp, NlpMethod, _LP, _NSolve}
 
 
@@ -190,6 +191,9 @@ object Parser extends JavaTokenParsers:
                                                          // slot, the real/complex precedent
     "fib", "lucas", "pell", "jacobsthal",                // numeric sequences
     "binom", "catalan", "harmonic", "tabulate",          // combinatorial + the tabulator
+    "gcd", "lcm", "modinv", "crt", "isprime", "factorint", "totient", "primepi",  // F_0005 number theory;
+    "cfrac", "farey", "bernoulli", "stirling1", "stirling2", "bell", "partitions", // `factor` stays free
+                                                         // for polynomials
     "sum", "product",                                    // F_0037 finite reductions. Both are
                                                          // plausible variable names, so they
                                                          // are reserved only because a
@@ -1009,6 +1013,10 @@ object Parser extends JavaTokenParsers:
     "jacobsthal(" ~> guardedExpr <~ ")" ^^ { n => _Sequence(SeqKind.Jacobsthal, n) }                      |
     "catalan("    ~> guardedExpr <~ ")"                                  ^^ Catalan.apply                 |
     "harmonic("   ~> guardedExpr <~ ")"                                  ^^ Harmonic.apply                |
+    // F_0005: each with the number of arguments it takes, gcd and lcm with two or more.
+    NumberFunction.values.toList.map { f =>
+      (f.word + "(") ~> rep1sep(guardedExpr, ",") <~ ")" ^? { case as if f.takes(as.size) => _NumberTheory(f, as) }
+    }.reduceLeft(_ | _)                                                                                   |
     "binom(" ~> guardedExpr ~ "," ~ guardedExpr <~ ")" ^^ { case n ~ _ ~ k => Binom(n, k) }              |
     // F_0471: tabulate(e, r, c, m, n), the m-by-n matrix of e over two BINDERS; first, so the four-argument form
     // below cannot claim the input and then fail on the fifth argument.

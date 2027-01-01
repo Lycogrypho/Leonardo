@@ -1,6 +1,6 @@
 ---
 title: MCP server
-nav_order: 18
+nav_order: 19
 ---
 
 # Leonardo as a tool for an AI assistant (MCP)

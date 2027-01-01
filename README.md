@@ -342,7 +342,11 @@ More: [Control Systems](https://lycogrypho.github.io/Leonardo/control.html).
 - the factorial and gamma family with `erf`, `digamma` and the incomplete gamma and beta
 - Fibonacci and its relatives over one shared recurrence, plus a generic `tabulate`.
 
-More: [Sequences](https://lycogrypho.github.io/Leonardo/sequences.html).
+- number theory: proven primality, factorisation, `gcd`, the totient, prime counting, modular inverses, the
+  [Chinese remainder theorem](https://en.wikipedia.org/wiki/Chinese_remainder_theorem), continued fractions, and the
+  Bernoulli, Stirling, Bell and partition numbers.
+
+More: [Sequences](https://lycogrypho.github.io/Leonardo/sequences.html), [Number theory](https://lycogrypho.github.io/Leonardo/numbertheory.html).
 </details>
 </li>
 <li>
@@ -437,7 +441,7 @@ import conventions and a fuller tour.
 - [Features](https://lycogrypho.github.io/Leonardo/features.html)
 - [Cheat Sheet](https://lycogrypho.github.io/Leonardo/cheatsheet.html)
 - [REPL Guide](https://lycogrypho.github.io/Leonardo/repl.html)
-- The domain pages: [Expressions](https://lycogrypho.github.io/Leonardo/expressions.html), [Calculus](https://lycogrypho.github.io/Leonardo/calculus.html), [Matrices](https://lycogrypho.github.io/Leonardo/matrix.html), [Equations](https://lycogrypho.github.io/Leonardo/equations.html), [Logic](https://lycogrypho.github.io/Leonardo/logic.html), [Sequences](https://lycogrypho.github.io/Leonardo/sequences.html), [Control Systems](https://lycogrypho.github.io/Leonardo/control.html), [Optimization](https://lycogrypho.github.io/Leonardo/optimization.html)
+- The domain pages: [Expressions](https://lycogrypho.github.io/Leonardo/expressions.html), [Calculus](https://lycogrypho.github.io/Leonardo/calculus.html), [Matrices](https://lycogrypho.github.io/Leonardo/matrix.html), [Equations](https://lycogrypho.github.io/Leonardo/equations.html), [Logic](https://lycogrypho.github.io/Leonardo/logic.html), [Sequences](https://lycogrypho.github.io/Leonardo/sequences.html), [Number theory](https://lycogrypho.github.io/Leonardo/numbertheory.html), [Control Systems](https://lycogrypho.github.io/Leonardo/control.html), [Optimization](https://lycogrypho.github.io/Leonardo/optimization.html)
 - Lessons [at the prompt](https://lycogrypho.github.io/Leonardo/lessons/repl.html) and [in your program](https://lycogrypho.github.io/Leonardo/lessons/library.html)
 - [Architecture](https://lycogrypho.github.io/Leonardo/architecture.html)
 - [Developer Guide](https://lycogrypho.github.io/Leonardo/developer.html)

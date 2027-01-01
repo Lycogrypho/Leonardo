@@ -1,6 +1,6 @@
 ---
 title: Developer Guide
-nav_order: 15
+nav_order: 16
 ---
 
 <img src="logo_bw.svg" alt="" style="height:80px;width:auto;float:right;margin:0 0 8px 16px"/>
@@ -86,6 +86,7 @@ statistics     descriptive stats, regression, inference        (also imports mat
 domain         rendering of the domain analysis into relations (also imports matrix, equation,
                                                                  logic)
 vector         grad/div/curl/laplacian/jacobian/hessian        (also imports matrix)
+numbertheory   gcd, primes, factorisation, crt, cfrac, bell    (also imports matrix)
 optimize       stationary points, convexity, qp, lsqfit, nlp,  (also imports matrix, equation,
                nsolve, lp                                        vector, logic)
 control        transfer functions, state space, MPC, ARX, LQR   (also imports matrix, transform,
@@ -1030,6 +1031,16 @@ Reference: [Wikipedia — Matrix exponential](https://en.wikipedia.org/wiki/Matr
 | Bilinear (Tustin) discretisation | [Wikipedia — Bilinear transform](https://en.wikipedia.org/wiki/Bilinear_transform) |
 | Zero-order hold | [Wikipedia — Zero-order hold](https://en.wikipedia.org/wiki/Zero-order_hold) |
 | Matrix exponential, scaling and squaring | [Wikipedia — Matrix exponential](https://en.wikipedia.org/wiki/Matrix_exponential) |
+
+### Number theory (`numbertheory/`)
+
+| Topic | Reference |
+|---|---|
+| Miller–Rabin, and the bases that make it a proof | [Wikipedia — Miller–Rabin](https://en.wikipedia.org/wiki/Miller%E2%80%93Rabin_primality_test#Testing_against_small_sets_of_bases) · [Sorenson and Webster, 2015](https://arxiv.org/abs/1509.00864) |
+| Pollard's rho with Brent's cycle search (`factorint`) | [Wikipedia — Pollard's rho](https://en.wikipedia.org/wiki/Pollard%27s_rho_algorithm#Variants) |
+| Counting primes without listing them (`primepi`) | [Wikipedia — Prime-counting function](https://en.wikipedia.org/wiki/Prime-counting_function#Algorithms_for_evaluating_%CF%80(x)) |
+| Tangent numbers, for `bernoulli` | [Brent and Harvey, 2011](https://arxiv.org/abs/1108.0286) |
+| Euler's pentagonal recurrence, for `partitions` | [Wikipedia — Pentagonal number theorem](https://en.wikipedia.org/wiki/Pentagonal_number_theorem) |
 
 ### Probability and statistics (`probability/`, `statistics/`)
 

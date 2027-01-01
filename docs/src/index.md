@@ -134,6 +134,7 @@ d.eval(env)
 | **Intervals** | `[lo, hi]` values of [interval arithmetic](https://en.wikipedia.org/wiki/Interval_arithmetic) with rigorous, outward-rounded bounds through arithmetic and the elementary functions; a comparison of overlapping intervals answers `unknown` |
 | **Domain analysis** | `domain`, `differentiable` and `singularities`: where an expression is defined, where it is differentiable, and its poles with their orders |
 | **Special functions & sequences** | The factorial and gamma family, `erf`, `digamma`, the incomplete gamma and beta, the special integrals `Si`/`Ci`/`Ei`/`li`/Fresnel; Fibonacci and its relatives, `binom`, `catalan`, `harmonic`, `tabulate` |
+| **Number theory** | `gcd`, `lcm`, primality with proof, factorisation, the totient, prime counting, modular inverses, the Chinese remainder theorem, continued fractions, Bernoulli, Stirling, Bell and partition numbers |
 | **LaTeX** | Any result rendered as [LaTeX](https://en.wikipedia.org/wiki/LaTeX) on a second channel, typeset by the browser REPL |
 | **Sampling** | `sample(e, v, lo, hi, n)` → `Vector[(Double, Double)]`; compiled `Double ⇒ Double` fast path |
 | **REPL** | Interactive session in a terminal or a browser: bindings, functions with parameters, session scripts, shareable links, plots |
@@ -162,6 +163,7 @@ The pages below are the *reference*: they answer "what does this do?", where a l
 - [Equations](equations.md) — relations, solver, complex numbers
 - [Logic](logic.md) — boolean, three-valued, symmetric ternary, and fuzzy logic
 - [Sequences](sequences.md) — Fibonacci and friends, and the generic tabulator
+- [Number theory](numbertheory.md) — divisors, primes, modular arithmetic, counting sequences
 - [Control Systems](control.md) — transfer functions, stability, response, discretisation
 - [Optimization](optimization.md) — stationary points, convexity, constrained and numeric optimisation
 - [Interactive REPL](repl.md) — session commands and scripts

@@ -1,6 +1,6 @@
 ---
 title: Cheatsheet
-nav_order: 13
+nav_order: 14
 ---
 
 <img src="logo_bw.svg" alt="" style="height:80px;width:auto;float:right;margin:0 0 8px 16px"/>
@@ -229,6 +229,30 @@ Under `exact on` the same functions answer over the integers and rationals:
 | `fib(100)` | `354224848179261915075` | Over arbitrary-precision integers: a `Double` stops being exact at `fib(78)`, so this is not an approximation |
 | `harmonic(4)` | `25/12` | |
 | `sum(1/k, k, 1, 3)` | `11/6` | An exact term stays exact |
+
+### Number theory
+
+Best under `exact on`; outside it the answers are decimals and a whole number above 2⁵³ is refused.  Worked examples:
+[Number theory](numbertheory.md).
+
+<!-- cheatsheet-setup: exact on -->
+| Syntax | Result | Notes |
+|---|---|---|
+| `gcd(84, 30)` | `6` | [Greatest common divisor](https://en.wikipedia.org/wiki/Greatest_common_divisor) of two or more numbers |
+| `lcm(4, 6, 10)` | `60` | [Least common multiple](https://en.wikipedia.org/wiki/Least_common_multiple) of two or more |
+| `isprime(2^61 - 1)` | `true` | A proof, not a probability: a number above 3.3·10²⁴ that passes the [test](https://en.wikipedia.org/wiki/Miller%E2%80%93Rabin_primality_test) stays as written, with a note |
+| `factorint(360)` | `[[2, 3], [3, 2], [5, 1]]` | Rows `[prime, exponent]` |
+| `totient(360)` | `96` | [Euler's totient](https://en.wikipedia.org/wiki/Euler%27s_totient_function) |
+| `primepi(10^6)` | `78498` | The number of primes up to a bound, at most 10¹¹; `li(x)` approximates it |
+| `modinv(3, 11)` | `4` | [Inverse modulo](https://en.wikipedia.org/wiki/Modular_multiplicative_inverse) 11; the remainder is `mod(a, m)` |
+| `crt([[2, 3, 2]], [[3, 5, 7]])` | `23` | [Chinese remainder theorem](https://en.wikipedia.org/wiki/Chinese_remainder_theorem): the remainders, then the moduli |
+| `cfrac(415/93)` | `[[4, 2, 6, 7]]` | [Continued fraction](https://en.wikipedia.org/wiki/Simple_continued_fraction); a decimal is read as the simplest fraction within its rounding |
+| `farey(4)` | `[[0, 1/4, 1/3, 1/2, 2/3, 3/4, 1]]` | [Farey sequence](https://en.wikipedia.org/wiki/Farey_sequence) |
+| `bernoulli(12)` | `-691/2730` | [Bernoulli numbers](https://en.wikipedia.org/wiki/Bernoulli_number), `bernoulli(1)` being `-1/2` |
+| `stirling1(5, 2)` | `-50` | [First kind](https://en.wikipedia.org/wiki/Stirling_numbers_of_the_first_kind), signed |
+| `stirling2(5, 2)` | `15` | [Second kind](https://en.wikipedia.org/wiki/Stirling_numbers_of_the_second_kind): 5 things in 2 groups |
+| `bell(5)` | `52` | [Bell numbers](https://en.wikipedia.org/wiki/Bell_number): 5 things in any number of groups |
+| `partitions(100)` | `190569292` | [Partition numbers](https://en.wikipedia.org/wiki/Partition_function_(number_theory)) |
 
 ### tabulate — a row of terms, or a matrix
 
@@ -765,13 +789,13 @@ Under `pretty on` a formula is written with the fewest brackets the precedence a
 
 ### Custom membership curves
 
-<!-- cheatsheet-setup: bell := truth(1 / (1 + (x - 5)^2)) -->
+<!-- cheatsheet-setup: cauchy := truth(1 / (1 + (x - 5)^2)) -->
 | Syntax | Result | Notes |
 |---|---|---|
 | `truth(1 / (1 + (x - 5)^2))` | | A Cauchy bell — a curve of your own: the four built-in shapes are a convenience, not a limit, and `truth(<expr>)` turns **any** scalar expression of one variable into a membership curve |
-| `bell := truth(1 / (1 + (x-5)^2))` | | Name it, then use the name |
-| `defuzz(bell, x, 0, 10)` | `5.0` | Custom curves defuzzify like built-ins |
-| `very(bell)` | | And compose with hedges and connectives |
+| `cauchy := truth(1 / (1 + (x-5)^2))` | | Name it, then use the name |
+| `defuzz(cauchy, x, 0, 10)` | `5.0` | Custom curves defuzzify like built-ins |
+| `very(cauchy)` | | And compose with hedges and connectives |
 | `truth(2)` | stays symbolic | A degree must lie in [0, 1] |
 | `defuzz(1/(1+(x-5)^2), x, 0, 10)` | | A bare scalar curve works too (no wrapper needed) |
 | `defuzz(trimf(x,0,3,6) or trimf(x,4,7,10), x, 0, 10)` | | Aggregate curves with the connectives, then defuzzify |

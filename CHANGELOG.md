@@ -28,6 +28,16 @@ the form `## <version>` or `## <version> - <date>` so the extractor finds it.
 *Gathered for the next release; set its version and date before tagging.  Its number is decided at
 release time from MiMa's report.*
 
+**Number theory.**  Fifteen functions over whole numbers of any size, best used under `exact on`: `gcd` and `lcm` of two
+or more numbers, `isprime`, `factorint` (rows `[prime, exponent]`, so `factorint(360)` is `[[2, 3], [3, 2], [5, 1]]`),
+`totient`, `primepi` (the primes up to a bound, at most 10¹¹), `modinv`, `crt` (the Chinese remainder theorem),
+`cfrac` (continued fractions), `farey`, `bernoulli`, `stirling1`, `stirling2`, `bell` and `partitions`.  `isprime` answers
+only what is proven: a number above 3.3·10²⁴ that passes the test stays as written, with a note.  Each call runs under the
+new budget `MaxNumberTheoryWork`, which stops a hard factorisation within about a second, and `primepi` under
+`MaxPrimeCount`.  In Scala they are the package `numbertheory`.
+**These fifteen names are now reserved**: a saved session or script that uses one as a variable (`bell := …`, which an
+example of the documentation did, or `gcd := …`) no longer loads that line, and needs the variable renamed.
+
 **Faster numeric `ode` and `minimize`.**  The right-hand side of a numeric `ode`, and the objective, gradient and
 Hessian of `minimize`, are compiled once instead of being walked as trees at every step.  The answers are the same.  A
 scalar `ode` takes about a third of the time, a system named by component 55–70% of it, and `minimize` of ten

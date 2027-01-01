@@ -1,6 +1,6 @@
 ---
 title: Architecture
-nav_order: 14
+nav_order: 15
 ---
 
 <img src="logo_bw.svg" alt="" style="height:80px;width:auto;float:right;margin:0 0 8px 16px"/>
@@ -23,7 +23,7 @@ the two front ends sit above the parser.
    │                                                     │
   matrix    equation   transform  ode       logic        │
   probability          statistics domain    vector       │ it.grypho:leonardo
-  optimize  control                                      │
+  optimize  control    numbertheory                      │
    │                                                     │
   scalar    algebra, calculus, series, limits, roots     │
    │                                                     │
@@ -37,6 +37,7 @@ The picture is a simplification, and the edges it hides are all one-way:
 | `matrix`, `ode`, `logic` | nothing |
 | `equation` | `matrix`, `logic` (an inequality's answer is an `or` of relations) |
 | `transform`, `vector` | `matrix` (a transform of samples has complex cells; a vector field is an n×1 matrix) |
+| `numbertheory` | `matrix` (a list of answers is a row) |
 | `probability` | `equation`, `logic` (`prob(X < 2)` reads a relation) |
 | `statistics` | `matrix`, `probability` |
 | `domain` | `matrix`, `equation`, `logic` (it renders the analysis into relations) |
@@ -266,6 +267,7 @@ diagram as GraphML for Gephi and for yEd, and a repository guard keeps both copi
 | **`domain`** | Renders the neutral domain analysis (`domain`, `differentiable`, `singularities`) into relation nodes | [Features](features.md) |
 | **`vector`** | `grad`/`div`/`curl`/`laplacian`/`jacobian`/`hessian` over an ordered coordinate tuple, in three coordinate systems | [Calculus](calculus.md) |
 | **`optimize`** | Stationary points by elimination with case splits and Gröbner bases, their classification, convexity from principal minors, Lagrange multipliers, the KKT conditions, and the certified numeric solvers: `minimize`, `qp` (dual and primal active sets), `lsqfit`, `nlp`, `nsolve` and the exact `lp`; an uncertified derivative-free minimiser for the library | [Optimization](optimization.md) |
+| **`numbertheory`** | Divisibility, proven primality, factorisation, prime counting, modular inverses, the Chinese remainder theorem, continued fractions and Farey sequences, and the Bernoulli, Stirling, Bell and partition numbers, over `BigInt` under one budget of work | [Number theory](numbertheory.md) |
 | **`control`** | Transfer-function algebra, stability, the Routh table, time and frequency response, the root locus, state space, controllability and pole placement, discretisation, linearisation, ARX identification and order selection, discrete simulation, LQR and the Kalman filter; for the library, the MPC building blocks — prediction matrices, the quadratic programme, offset-free disturbance models, the steady-state target layer, minimal realisations | [Control Systems](control.md) |
 | **`latex`** | `ToLatex(e)` — an expression as math-mode LaTeX source, display only; nothing reads it back | [Interactive REPL](repl.md#latex) |
 | **`parser`** | Recursive-descent `Parser` (extends `JavaTokenParsers`); produces all AST node types; `ReservedWords` guard | [Getting Started](getting-started.md) |
