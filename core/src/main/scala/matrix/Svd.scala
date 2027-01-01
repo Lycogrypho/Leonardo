@@ -64,6 +64,18 @@ private[leonardo] def conditionNumber(sigma: Vector[Double], m: Int, n: Int): Do
       sMax / sMin
     case _ => Double.PositiveInfinity
 
+/** Whether the inverse of `m` is made of rounding (F_0553): a square dense matrix whose condition number, as `cond` reads
+ *  it, is infinite, so that no digit of a computed inverse is reliable.  Not `rank`'s tolerance, which at precision 5 calls
+ *  a matrix of condition 2e5 deficient, where the inverse still has ten good digits.  An exact matrix is never one: its
+ *  inverse is exact.
+ *  @param m   the matrix expression
+ *  @param env the bindings and the budgets
+ *  @return true when the smallest singular value is lost in rounding */
+private[leonardo] def inverseIsNoise(m: _Expression, env: Environment): Boolean = m.eval(env) match
+  case Right(mv: _MatrixValue) if mv.rows == mv.cols =>
+    mv.svd(env.limits).exists((_, sigma, _) => conditionNumber(sigma, mv.rows, mv.cols).isInfinite)
+  case _ => false
+
 /** Why an SVD-based node with this evaluated operand stays unevaluated, when the operand is a
  *  real matrix and the reason is not merely that it is symbolic (F_0052 Decision A): the REPL
  *  appends it as a note, so a refusal never echoes the call back unexplained (the F_0079 rule).

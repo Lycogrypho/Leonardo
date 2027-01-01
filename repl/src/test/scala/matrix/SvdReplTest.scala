@@ -50,6 +50,22 @@ class SvdReplTest extends AnyFlatSpec:
     assert(!s.execute("svd([[x, 1], [0, 1]])").contains("note"))
   }
 
+  it should "say that the inverse of a numerically singular matrix is rounding noise" in
+  {
+    val s = Session()
+    s.execute("A := [[1, 2, 3], [4, 5, 6], [7, 8, 9]]")
+    for line <- List("inv(A)", "A^(-1)", "A^(-2)", "1/A", "A/A", "inv(10^6*A)") do
+      val out = s.execute(line)
+      assert(out.contains("note: the matrix is singular to working precision"), s"$line: $out")
+      assert(!out.startsWith("inv("), s"the answer stays: $out")
+    // a matrix that is only badly conditioned has a good inverse, and an exact zero pivot already declines
+    for line <- List("inv([[1, 2], [3, 4]])", "inv(tabulate(1/(i + j - 1), i, 1, 5, j, 1, 5))", "A^2", "A/2",
+                     "inv([[1, 2], [2, 4]])", "inv([[10^(-9), 0], [0, 10^(-9)]])") do
+      assert(!s.execute(line).contains("rounding noise"), line)
+    s.execute("exact on")
+    assert(!s.execute("inv([[1, 2, 3], [4, 5, 6], [7, 8, 9]])").contains("rounding noise"))
+  }
+
   it should "round-trip a session holding the factors through script and load" in
   {
     // Before F_0088 the factors were saved at display precision, and the reconstruction from

@@ -1313,6 +1313,10 @@ final class Session:
       // determining every unknown, fewer equations than unknowns, or symbolic and over-determined.
       case (s: equation._SolveSystem, Left(_: equation._SolveSystem)) =>
         s.declineReason(env).map(w => s"solveSystem declined: $w")
+      // F_0553: the inverse of a matrix whose singularity was lost in rounding answers, and says what it is.
+      case (Inverted(m), Right(_: _MatrixValue)) if matrix.inverseIsNoise(m, env) =>
+        Some("the matrix is singular to working precision (its cond is inf), so these entries are rounding noise; " +
+          "with the matrix entered under exact on, the answer is decided exactly")
       // F_0232: a qr of dependent columns says so, rather than echoing the call.
       case (q: matrix._QRDecomposition, Left(_: matrix._QRDecomposition)) =>
         q.declineReason(env).map(w => s"qr declined: $w")
@@ -1383,6 +1387,14 @@ final class Session:
       case (n: probability._Prbs, Left(_: probability._Prbs)) =>
         n.detailed(env).left.toOption.map(w => s"prbs declined: ${describeSampling(w)}")
       case _ => None
+
+  /** The matrix a line inverts: `inv(m)`, `m` to a negative power, or a division by `m` (F_0553). */
+  private object Inverted:
+    def unapply(e: _Expression): Option[_Expression] = e match
+      case matrix.Inverse(m)                              => Some(m)
+      case scalar.Power(m, _Number(k)) if k < 0           => Some(m)
+      case scalar.Ratio(_, m)                             => Some(m)
+      case _                                              => None
 
   /** The second-order test at each numeric stationary point, as one line of prose.
    *

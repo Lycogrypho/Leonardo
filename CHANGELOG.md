@@ -291,6 +291,10 @@ time its own digits need, and is held to the same budget as `exp`, past which it
 logarithm of a number that may be negative, and a complex constant, now give the slope of the modulus: `-1/3` and
 `-0.79057`.  The derivative of `abs` of a real expression keeps its form.
 
+**A note beside the inverse of a singular matrix.**  `inv([[1, 2, 3], [4, 5, 6], [7, 8, 9]])` in decimals answers
+entries near `1e15`, because rounding hides that the matrix is singular.  The REPL now says that such an answer, of `inv`,
+of a negative power or of a division by the matrix, is rounding noise, and that `exact on` decides it.
+
 ## 3.9.1 — 2026-12-10
 
 A patch release, binary-compatible with 3.9.0: LaTeX for matrix operations, relations and connectives, more exact
