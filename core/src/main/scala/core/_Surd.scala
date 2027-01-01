@@ -21,6 +21,9 @@ object _Surd:
    *  a 30-digit discriminant puts out of reach. */
   private val TrialRoot: Int = 1000
 
+  /** The smallest normal `Double`, `2^-1022`: below it a `Double` loses digits. */
+  private[core] val SmallestNormal: Double = math.pow(2.0, -1022)
+
   /** `⌊√n⌋` for `n >= 0` by Newton's iteration.  Our own because `BigInteger.sqrt` is a Java 9
    *  API the Scala.js library does not carry -- a method that compiles on one platform and is
    *  missing on the other is the `DoubleRender` trap.
@@ -198,7 +201,7 @@ object _Surd:
 
   /** `√d` for `d >= 0`, by [[isqrt]].  spire's own root of a `Real` at the thousands of bits a large power asks of
    *  its exponent took most of the 18 s of `3^(6000·√2)` on Node (F_0554). */
-  private def rootReal(d: BigInt): Real = Real { p =>
+  private[core] def rootReal(d: BigInt): Real = Real { p =>
     val q = math.max(p, 0)
     SafeLong(isqrt(d << (2 * q)) >> (q - p))
   }
@@ -305,6 +308,17 @@ final class _Surd private (val a: _Rational, val b: _Rational, val d: BigInt) ex
       .getOrElse(if _Surd.signum(this).exists(_ < 0) then -0.0 else 0.0)   // the sign the comment promises (F_0264)
   }
 
+  /** This surd as a rational good to more than `digits` significant digits, whatever its size: a reading at doubling
+   *  precision, which ends because a surd is never zero.
+   *  @param digits the significant digits wanted
+   *  @return the reading */
+  private def leading(digits: Int): Option[_Rational] =
+    val spare = 64 + 4 * math.max(digits, 1)
+    val value = core.toReal(a) + core.toReal(b) * _Surd.rootReal(d)
+    val q = Iterator.iterate(2 * spare)(_ * 2).map(bits => (bits, value.toRational(bits)))
+      .collectFirst { case (bits, r) if r.abs * SpireRational(BigInt(2).pow(bits - spare)) >= 1 => r }.get
+    _Rational.of(q.numerator.toBigInt, q.denominator.toBigInt)
+
   /** Renders at [[Environment.DefaultPrecision]], as [[display]] does. */
   override def toString: String = display(Environment.DefaultPrecision)
 
@@ -328,7 +342,11 @@ final class _Surd private (val a: _Rational, val b: _Rational, val d: BigInt) ex
    *  @return the text
    */
   def display(precision: Int): String =
-    if shownAsDecimalDigits.isDefined then _Number.render(_Number.displayed(toDouble, precision))
+    if shownAsDecimalDigits.isDefined then
+      val d = toDouble
+      // outside the range of a normal `Double`, its own leading digits, as `_Rational.display` (F_0555)
+      Option.when(d.isInfinite || d.abs < _Surd.SmallestNormal)(precision).flatMap(leading)
+        .fold(_Number.render(_Number.displayed(d, precision)))(_.toBigDecimal(math.max(precision, 1)).toString)
     else
       val (ra, _) = _Rational.reduce(a.num, a.den)
       val (p, q)  = _Rational.reduce(b.num, b.den)

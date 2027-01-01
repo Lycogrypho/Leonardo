@@ -157,7 +157,11 @@ object _Interval:
       case r: _Rational =>
         val exact = new java.math.BigDecimal(r.num.bigInteger)
           .divide(new java.math.BigDecimal(r.den.bigInteger), precision + 2, mode)
-        _Number(exact.setScale(precision, mode).doubleValue).display(precision)
+        val shown = exact.setScale(precision, mode).doubleValue
+        if !shown.isInfinite then _Number(shown).display(precision)
+        else   // past the `Double` range, the leading digits, still outward (F_0555)
+          new java.math.BigDecimal(r.num.bigInteger)
+            .divide(new java.math.BigDecimal(r.den.bigInteger), new java.math.MathContext(math.max(precision, 1), mode)).toString
       case _Number(d) =>
         _Number(_Rational.exactDecimal(d).setScale(precision, mode).doubleValue).display(precision)
       case other => other.toString

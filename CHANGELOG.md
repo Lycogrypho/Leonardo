@@ -282,6 +282,10 @@ an exception in a Scala program.  It stays as written, as `1/0` does.
 `3^(10^5*2^(1/2))` ran without end, and `2^(100001/3)` took eight seconds.  A root or an irrational power now takes the
 time its own digits need, and is held to the same budget as `exp`, past which it stays as written.
 
+**Fixed: the display of exact values outside the `Double` range.**  Under `exact on`, `2^(1/2)*10^400` showed `Infinity`,
+`2^(1/2)/10^400` showed `0.0` and `[10^400 + 1/3, 10^401 + 1/7]` showed `[inf, inf]`.  They show `1.4142E+400`,
+`1.4142E-400` and `[1.0000E+400, 1.0001E+401]`, an interval's ends rounded outward.  The values were always right.
+
 ## 3.9.1 — 2026-12-10
 
 A patch release, binary-compatible with 3.9.0: LaTeX for matrix operations, relations and connectives, more exact
