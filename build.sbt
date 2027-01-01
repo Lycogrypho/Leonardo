@@ -755,6 +755,22 @@ lazy val tools = (project in file("tools"))
     Compile / run / baseDirectory := (ThisBuild / baseDirectory).value
   )
 
+// ── The benchmarks of the library's hot paths (F_0510) ────────────────────────────────────
+// JMH, JVM only: what a performance change is judged against, before and after.  Outside root's
+// aggregate like `web` and `tools`: a benchmark takes minutes and decides nothing, so it must never run
+// under `sbt test`.  Run by `sbt jmh`, or `sbt "jmh <JMH options>"` for a selection.
+lazy val benchmarks = (project in file("bench"))
+  .enablePlugins(JmhPlugin)
+  .dependsOn(core.jvm)
+  .settings(
+    name           := "leonardo-bench",
+    publish / skip := true,
+
+    // Publishes nothing, so there is no baseline to compare against (see root).
+    mimaPreviousArtifacts := Set.empty,
+    mimaFailOnNoPrevious  := false
+  )
+
 // ScalaTest is declared PER PROJECT rather than on ThisBuild since the cross-build (F_0003).
 // A `ThisBuild / libraryDependencies += ... %% "scalatest"` reaches core.js too, and the JVM
 // artifact `scalatest_3` would land on the Scala.js classpath beside `scalatest_sjs1_3` --
@@ -780,6 +796,9 @@ addCommandAlias("site", ";puml;docs/mdoc;unidoc;injectApiStyles")
 // The gcd-policy sweep of issue 4.M. Test-scoped and on demand: it takes minutes, so it
 // must not run under `sbt test` — only its cross-policy equality check does, in RationalTest.
 addCommandAlias("bench", "coreJVM/Test/runMain it.grypho.scala.leonardo.core.RationalBenchmark")
+// The hot paths under JMH (F_0510): every benchmark, or those a pattern names, with JMH's own options
+// after it (`sbt "jmh -f 1 Minimize"`).
+addCommandAlias("jmh", "benchmarks/Jmh/run")
 // Every repository guard, in ONE sbt boot (issue F_0027): five separate `sbt` invocations
 // would be five JVM starts, which is the only cost the Python originals did not have. A
 // contributor runs exactly what ci.yml runs, which is the point of an alias over a list of

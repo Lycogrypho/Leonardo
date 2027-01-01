@@ -48,6 +48,8 @@ object Files:
     "mcp/src",
     // The browser front end, and the guards themselves — a guard must be clean of its own rules.
     "web/src", "tools/src",
+    // The JMH benchmarks (F_0510).
+    "bench/src",
     // The build definition. `project/` holds .sbt and .scala the compiler never sees as part
     // of a module, so nothing else would ever reach them.
     "build.sbt", "project",

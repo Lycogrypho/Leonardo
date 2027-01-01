@@ -54,3 +54,8 @@ addSbtPlugin("org.portable-scala" % "sbt-scalajs-crossproject"   % "1.4.0")
 // by `sbt osvPlugins` before each tag like every other plugin here; build-only, in no published POM.
 // Check https://mvnrepository.com/artifact/com.eed3si9n/sbt-assembly for the latest.
 addSbtPlugin("com.eed3si9n"       % "sbt-assembly"               % "2.5.0")
+
+// The JMH benchmarks of the hot paths (F_0510), run by `sbt jmh` and never by `sbt test`. Build-only, in no
+// published POM; checked by `sbt osvPlugins` before each tag like every other plugin here.
+// Check https://mvnrepository.com/artifact/pl.project13.scala/sbt-jmh for the latest.
+addSbtPlugin("pl.project13.scala" % "sbt-jmh"                    % "0.4.8")

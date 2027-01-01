@@ -144,7 +144,10 @@ jobs:
         # transcript helper is documentation machinery, so it is outside the root aggregate like
         # `web` and `tools`, and an unnamed suite is one nothing runs. It is cheap and it guards
         # the property the course rests on -- that a transcript is executed rather than typed.
-        run: sbt --server "checks; tools/test; docs/test"
+        #
+        # `benchmarks/Jmh/compile` (F_0510) compiles the JMH benchmarks without running them: outside
+        # the aggregate too, they would otherwise stop compiling unnoticed until the next measurement.
+        run: sbt --server "checks; tools/test; docs/test; benchmarks/Jmh/compile"
 
       - name: Binary compatibility
         # Checks the three published modules against the `mimaBaseline` in build.sbt (issue 2.9).
