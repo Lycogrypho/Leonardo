@@ -81,8 +81,23 @@ val MaxTrajectoryRows: Int = Limit.MaxTrajectoryRows.default.toInt
 /** One integration problem: `y' = rhs(t, y)` with the state named by `state`. */
 private[ode] final class VectorProblem(rhs: _Expression, state: OdeState, indepVar: _Variable,
                                        env: Environment):
+  /** The right-hand side's cells compiled once (F_0511), when the state is named by component and the
+   *  side is written as a column of that size, or as one expression for a single state.  A state named
+   *  whole enters as a matrix, which the compilation table does not read. */
+  private val cells: Option[Array[Double] => Option[Array[Double]]] = state match
+    case OdeState.Whole(_)       => None
+    case OdeState.Components(vs) =>
+      val column = rhs match
+        case m: _MatrixShaped => Option.when(m.cols == 1 && m.rows == vs.size)(m.children.toVector)
+        case e                => Option.when(vs.size == 1)(Vector(e))
+      column.map(scalar.evaluatorOf(_, indepVar +: vs, env))
+
   /** The derivative at `(t, y)`, or why it is not available. */
   def f(t: Double, y: Vector[Double]): Either[OdeFailure, Vector[Double]] =
+    // Where a cell has no finite value the tree says why.
+    cells.flatMap(_(t +: y.toArray)).fold(byTree(t, y))(ks => Right(ks.toVector))
+
+  private def byTree(t: Double, y: Vector[Double]): Either[OdeFailure, Vector[Double]] =
     val at = state match
       case OdeState.Whole(v) =>
         env.withBinding(indepVar.variable, _Number(t)).withBinding(v.variable, _MatrixValue(y.size, 1, y.toArray))

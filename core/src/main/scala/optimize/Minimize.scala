@@ -146,11 +146,14 @@ def minimize(f: _Expression, vars: Vector[_Variable], x0: Vector[Double],
           boxed(problem, x0, lo, hi, quasiNewton = m == MinimizeMethod.ProjectedBFGS)
 
 
-/** The objective with its symbolic gradient and Hessian, evaluated on demand. */
+/** The objective with its symbolic gradient and Hessian, each compiled once and evaluated on demand
+ *  (F_0511), with the values the trees give. */
 private final class Problem(f: _Expression, vars: Vector[_Variable], env: Environment):
   val n: Int = vars.size
-  private val gradient: Vector[_Expression] = vars.map(v => simplifyFully(derive(f, v)))
-  private lazy val hessian: Option[Vector[_Expression]] = hessianCells(f, vars, env)
+  private val objective = evaluatorOf(Vector(f), vars, env)
+  private val gradient  = evaluatorOf(vars.map(v => simplifyFully(derive(f, v))), vars, env)
+  private lazy val hessian: Option[Array[Double] => Option[Array[Double]]] =
+    hessianCells(f, vars, env).map(evaluatorOf(_, vars, env))
 
   /** The certificate's bound on `stationarity`: the number `=` uses. */
   val tolerance: Double = 0.5 * math.pow(10, -env.precision)
@@ -158,22 +161,11 @@ private final class Problem(f: _Expression, vars: Vector[_Variable], env: Enviro
   /** The iteration cap this run is held to (F_0124). */
   val maxIterations: Int = env.limits.count(Limit.MaxMinimizeIterations)
 
-  private def bound(x: Vector[Double]): Environment =
-    vars.zip(x).foldLeft(env) { case (acc, (v, d)) => acc.withBinding(v.variable, _Number(d)) }
+  def value(x: Vector[Double]): Option[Double] = objective(x.toArray).map(_(0))
 
-  private def real(e: _Expression, at: Environment): Option[Double] = e.eval(at) match
-    case Right(_Number(d)) if d.isFinite => Some(d)
-    case _                                               => None
+  def grad(x: Vector[Double]): Option[Vector[Double]] = gradient(x.toArray).map(_.toVector)
 
-  def value(x: Vector[Double]): Option[Double] = real(f, bound(x))
-
-  def grad(x: Vector[Double]): Option[Vector[Double]] =
-    val at = bound(x)
-    sequence(gradient.toList.map(real(_, at))).map(_.toVector)
-
-  def hess(x: Vector[Double]): Option[Array[Double]] =
-    val at = bound(x)
-    hessian.flatMap(cells => sequence(cells.toList.map(real(_, at)))).map(_.toArray)
+  def hess(x: Vector[Double]): Option[Array[Double]] = hessian.flatMap(_(x.toArray))
 
 
 // ── vector helpers ──

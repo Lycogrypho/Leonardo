@@ -367,4 +367,7 @@ expression into a [closure](https://en.wikipedia.org/wiki/Closure_(computer_prog
 every node is compilable, folding constant subtrees once. Used by the numeric integrator and
 `sample`; it removes per-step AST allocation and environment lookup. `compile(e, vars, env)` and
 `compileMatrix(m, vars, env)` are the multi-variable forms over a positional `Array[Double]`,
-built from the **same table**, so a function added to it reaches all three.
+built from the **same table**, so a function added to it reaches all three. `minimize` and the
+numeric ODE solvers use it in a strict form that agrees with `eval` at every point: a part without
+variables is evaluated exactly, an undefined part makes the whole undefined instead of vanishing
+(`exp(-1/x^2)` at `0`), and where the closure has no finite value the tree is asked.

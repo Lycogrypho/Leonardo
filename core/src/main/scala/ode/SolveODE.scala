@@ -17,8 +17,8 @@ import core.*
  *  integrating over 1 unit.  The signed step `h = (target - t0) / n` makes the
  *  scheme integrate backwards when `target < t0` without any special-casing.
  *
- *  Evaluation: each RK4 stage calls `rhs.eval` with `indepVar` and `depVar`
- *  bound in a scoped `Environment` at full `Double` precision — no rounding is
+ *  Evaluation: `rhs` is compiled once over `indepVar` and `depVar` (F_0511), with the
+ *  values its `eval` gives, at full `Double` precision — no rounding is
  *  applied during accumulation (matching `core._Number`'s eval-vs-display split).
  */
 
@@ -61,14 +61,9 @@ private[ode] def stepCount(span: Double, precision: Int, maxSteps: Long): Int =
  */
 def solveODE(rhs: _Expression, depVar: _Variable, indepVar: _Variable,
              t0: Double, y0: Double, target: Double, env: Environment): Option[Double] =
-  val tv = indepVar.variable
-  val yv = depVar.variable
-
   // f(t, y) = rhs with t and y bound; None on any non-numeric or non-finite result.
-  def f(t: Double, y: Double): Option[Double] =
-    rhs.eval(env.withBinding(tv, _Number(t)).withBinding(yv, _Number(y))) match
-      case Right(_Number(d)) if d.isFinite => Some(d)
-      case _                               => None
+  val slope = scalar.evaluatorOf(Vector(rhs), Vector(indepVar, depVar), env)
+  def f(t: Double, y: Double): Option[Double] = slope(Array(t, y)).map(_(0))
 
   if target == t0 then Some(y0)
   else
