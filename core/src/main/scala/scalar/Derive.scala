@@ -193,8 +193,9 @@ private def deriveImpl(e: _Expression, v: _Variable)(using t: Tier): _Expression
   // u = 0 the form evaluates to 0/0, which stays symbolic under Ratio's own rule: the one
   // undifferentiable point refuses itself, so no gate is needed — and the abs(u) DENOMINATOR
   // is what hands `differentiableDomainOf` its NonZero constraint through the existing
-  // Ratio arm, with no abs-specific rule in Domain.scala (issue F_0036).
-  case Abs(a)               => Ratio(dmul(a, deriveIn(a, v)), Abs(a))
+  // Ratio arm, with no abs-specific rule in Domain.scala (issue F_0036).  A complex u has another
+  // form, in `absSlope`.
+  case Abs(a)               => absSlope(a, v)
   // F_0324: a staircase is flat between its jumps.  The jumps themselves are not differentiable
   // points, and `differentiable` excludes them (they are infinitely many, so the answer stays
   // symbolic, like `tan`'s poles).
@@ -284,6 +285,36 @@ private def deriveImpl(e: _Expression, v: _Variable)(using t: Tier): _Expression
   // families qualify: a matrix-valued node's derivative is a zero MATRIX, not `0`.
   case other if scalarFamily(other) && !dependsOn(other, v) => t.n(0)
   case other                    => _Derivative(other, v)
+
+/** The derivative of `|u|` with respect to a real `v` (F_0552): `u*u'/|u|` for a real `u`, and `re(conj(u)*u')/|u|` for
+ *  one that may be complex.  Where the second has a real closed form it is written: `|b^e| = |b|^e`, and
+ *  `re(conj(ln b)*b'/b) = ln|b|*b'/b`, both for a real `b` of either sign. */
+private def absSlope(u: _Expression, v: _Variable)(using t: Tier): _Expression =
+  def over(top: _Expression): _Expression = Ratio(top, Abs(u))
+  if !mayBeComplex(u) then over(dmul(u, deriveIn(u, v)))
+  else u match
+    case Power(b, e) if !mayBeComplex(b) && !mayBeComplex(e) => deriveIn(Power(Abs(b), e), v)
+    case Ln(b) if !mayBeComplex(b)                           => over(dmul(Ln(Abs(b)), deriveIn(u, v)))
+    case LogBase(b, c) if !mayBeComplex(b) && !dependsOn(c, v) && sign(c, EmptyEnv).contains(1) =>
+      over(dmul(LogBase(Abs(b), c), deriveIn(u, v)))
+    case _ => over(Re(Product(Conj(u), deriveIn(u, v))))
+
+/** Whether `e` may take a complex value while its variables are real: it holds a complex literal, or a logarithm or a
+ *  fractional power of something not known to be non-negative.  A variable is taken to be real.
+ *  @param e the expression
+ *  @return false when `e` is real wherever it is defined */
+private def mayBeComplex(e: _Expression): Boolean =
+  def maybeNegative(b: _Expression): Boolean = !isNonNegative(b, EmptyEnv)
+  def whole(k: _Expression): Boolean = k.eval(EmptyEnv) match
+    case Right(_Number(n)) => n.isWhole
+    case _                 => false
+  e match
+    case _: _Complex | _: _ExactComplex               => true
+    case _: Abs | _: Re | _: Im | _: Arg              => false
+    case Power(b, k) if maybeNegative(b) && !whole(k) => true
+    case Ln(b) if maybeNegative(b)                    => true
+    case LogBase(b, c) if maybeNegative(b) || maybeNegative(c) => true
+    case other                                        => other.children.exists(mayBeComplex)
 
 /** The polynomial a `taylor` node stands for, built in the computation's tier (F_0320), or `None` when
  *  the series declines.  Shared by `derive` and `integrate`, neither of which has an environment: the

@@ -286,6 +286,11 @@ time its own digits need, and is held to the same budget as `exp`, past which it
 `2^(1/2)/10^400` showed `0.0` and `[10^400 + 1/3, 10^401 + 1/7]` showed `[inf, inf]`.  They show `1.4142E+400`,
 `1.4142E-400` and `[1.0000E+400, 1.0001E+401]`, an interval's ends rounded outward.  The values were always right.
 
+**Fixed: the derivative of `abs(u)` where `u` is complex.**  `derive(abs(x^(1/3)), x)` at `x = -1` answered
+`0.16667 - 0.28868i`, and `derive(abs((x - 1)^(1/2)), x)` at `0.6` a slope of the wrong sign.  A fractional power or a
+logarithm of a number that may be negative, and a complex constant, now give the slope of the modulus: `-1/3` and
+`-0.79057`.  The derivative of `abs` of a real expression keeps its form.
+
 ## 3.9.1 — 2026-12-10
 
 A patch release, binary-compatible with 3.9.0: LaTeX for matrix operations, relations and connectives, more exact
