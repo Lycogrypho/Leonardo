@@ -2,6 +2,7 @@ package it.grypho.scala.leonardo
 package core
 
 import spire.math.{Real, SafeLong}
+import spire.math.Rational as SpireRational
 
 
 /** `e^x` as a `Real`, by fixed-point arithmetic (F_0551).
@@ -72,7 +73,7 @@ private def expFixed(x: Real, p: Int): BigInt =
     val shift     = w - n.toInt - p
     if shift > 0 then ((e >> (shift - 1)) + 1) >> 1 else e << -shift
 
-/** `e^f` at `w` fractional bits, for `f` in `[0, ln 2]` given at `w` fractional bits. */
+/** `e^f` at `w` fractional bits, for `f` in `[0, ln 2]`, or a hair outside, given at `w` fractional bits. */
 private def expBelowLn2(f: BigInt, w: Int): BigInt =
   // halving s times saves about w/s terms and costs s squarings, each of which doubles the error
   val s  = math.sqrt(w.toDouble).toInt
@@ -81,7 +82,8 @@ private def expBelowLn2(f: BigInt, w: Int): BigInt =
   @annotation.tailrec
   def series(k: Int, term: BigInt, sum: BigInt): BigInt =
     val next = (term * y >> wp) / k
-    if next.signum == 0 then sum else series(k + 1, next, sum + next)
+    // `>>` rounds down, so a negative term ends at -1, never at 0
+    if next.signum == 0 || next == MinusOne then sum else series(k + 1, next, sum + next)
   val one = BigInt(1) << wp
   (0 until s).foldLeft(series(1, one, one))((v, _) => v * v >> wp) >> (wp - w)
 
@@ -96,8 +98,76 @@ private def ln2Fixed(bits: Int): BigInt =
     go(1, (BigInt(1) << wp) / q, BigInt(0))
   (atanhInverse(26) * 18 - atanhInverse(4801) * 2 + atanhInverse(8749) * 8) >> ExpGuardBits
 
+/** `ln x` of a positive `Real`, by Newton steps on `e^y` (F_0554).
+ *
+ *  spire's `Real.log` took 2.4 s at 8000 bits on the JVM, and a large power needs its logarithm at the answer's size.
+ *  Here `x = 2^k*m` with `m` in `[1, 2)`, and `y = ln m` is refined from its `Double` by
+ *  `y + 2(m - e^y)/(m + e^y)`, each step tripling the correct bits, so the whole costs little more than the last
+ *  exponential.
+ *
+ *  @param x the argument, positive
+ *  @return `ln x` */
+private[leonardo] def lnReal(x: Real): Real = Real(p => SafeLong(lnFixed(x, p)))
+
+/** `ln x * 2^p`, within one unit, for a positive `x`. */
+private def lnFixed(x: Real, p: Int): BigInt =
+  @annotation.tailrec
+  def magnitude(q: Int): Int =
+    val bits = x(q).toBigInt.bitLength
+    if bits >= 8 then bits - q - 1 else magnitude(2 * q)
+  val k = magnitude(16)
+  val w = math.max(p, 0) + ExpGuardBits + BigInt(k).bitLength
+  def mantissa(bits: Int): BigInt =
+    val at = bits - k
+    if at >= 0 then x(at).toBigInt else x(0).toBigInt >> -at
+  def rescaled(v: BigInt, from: Int, to: Int): BigInt = if to >= from then v << (to - from) else v >> (from - to)
+  val start  = BigDecimal(math.log(mantissa(60).toDouble / math.pow(2, 60)) * math.pow(2, 50)).toBigInt
+  val widths = Iterator.iterate(w)(_ / 3 + 6).takeWhile(_ > 44).toList.reverse
+  val (y, yBits) = widths.foldLeft((start, 50)) { case ((v, from), to) =>
+    val y0     = rescaled(v, from, to)
+    val (e, m) = (expBelowLn2(y0, to), mantissa(to))
+    (y0 + ((m - e) << (to + 1)) / (m + e), to)
+  }
+  ((rescaled(y, yBits, w) + ln2Fixed(w) * k >> (w - p - 1)) + 1) >> 1
+
+/** `x^r` of a non-negative `Real` (F_0554): spire's root while the numerator's power stays small, which reads a perfect
+ *  power exactly (`8^(1/3)` is `2`), else `e^(r*ln x)`, whose cost does not grow with `r`'s numerator or denominator.
+ *  @param x the base, not negative
+ *  @param r the exponent, positive when `x` is zero
+ *  @return the power */
+private[leonardo] def powReal(x: Real, r: SpireRational): Real = x match
+  case Real.Exact(n) if n.isZero || directRoot(n, r) => x.fpow(r)
+  case _                                             => expReal(lnReal(x) * Real(r))
+
+/** Whether `n^r` is taken by spire's root.  Its cost grows with the degree (F_0284): `2^((q + 1)/q)` at 30 digits on
+ *  Node took 2 to 9 ms up to `q = 8`, 5 ms at 16, 99 ms at 256, 1.55 s at 1000; and with the size of `n` to the
+ *  numerator: on the JVM `2^(2000/3)` took 73 ms and `2^(100001/3)` 8.3 s, where the exponential route takes 24 ms and 0.2 s. */
+private def directRoot(n: SpireRational, r: SpireRational): Boolean =
+  val bits = math.max(n.numerator.toBigInt.bitLength, n.denominator.toBigInt.bitLength)
+  r.denominator <= MaxDirectRootDegree && r.numerator.abs * bits <= MaxDirectRootBits
+
+/** The highest root degree taken directly (F_0284). */
+private val MaxDirectRootDegree: Int = 16
+
+/** The bits of the numerator's power up to which a root is taken directly. */
+private val MaxDirectRootBits: Int = 1024
+
+/** The integer bits of `b^e`, `0` for a value below one: what [[Limit.MaxExactExpBits]] holds (F_0554).
+ *  @param b the base, an exact positive value
+ *  @param e the exponent, an exact value
+ *  @return about `e*log2 b` */
+private[leonardo] def powerBits(b: _Value, e: _Value): Double = (b, e) match
+  case (_Number(x), _Number(k)) =>
+    val log2 = b match
+      case r: _Rational if x == 0.0 || x.isInfinite => (r.num.bitLength - r.den.bitLength).toDouble
+      case _                                        => math.log(x) / math.log(2.0)
+    math.max(0.0, k * log2)
+  case _ => 0.0
+
 /** The fractional bits carried past the last one asked. */
 private val ExpGuardBits = 16
+
+private val MinusOne = BigInt(-1)
 
 /** A decimal just above `1/ln 2`, so the bound it forms is one. */
 private val InverseLn2 = BigDecimal("1.4426950408889635")

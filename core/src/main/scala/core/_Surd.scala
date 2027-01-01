@@ -1,7 +1,7 @@
 package it.grypho.scala.leonardo
 package core
 
-import spire.math.Real
+import spire.math.{Real, SafeLong}
 import spire.math.Rational as SpireRational
 
 
@@ -196,9 +196,16 @@ object _Surd:
         Iterator.iterate(256)(_ * 2).take(8).map(bits => diff.toRational(bits).signum).find(_ != 0).getOrElse(0)
     }
 
+  /** `√d` for `d >= 0`, by [[isqrt]].  spire's own root of a `Real` at the thousands of bits a large power asks of
+   *  its exponent took most of the 18 s of `3^(6000·√2)` on Node (F_0554). */
+  private def rootReal(d: BigInt): Real = Real { p =>
+    val q = math.max(p, 0)
+    SafeLong(isqrt(d << (2 * q)) >> (q - p))
+  }
+
   /** The value as spire's `Real`, losing nothing. */
   def toReal(x: _Value): Option[Real] = parts(x).map { (a, b, d) =>
-    core.toReal(a) + core.toReal(b) * Real(SpireRational(d)).sqrt
+    core.toReal(a) + core.toReal(b) * rootReal(d)
   }
 
   /** An exact value as a rational at `digits` places: a rational as itself, a surd as the

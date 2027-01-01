@@ -398,10 +398,11 @@ object _Interval:
       case E(l, h) =>
         e match
           case Left(r) =>
+            val (a, z) = if r.signum > 0 then (l, h) else (h, l)
             if l.signum < 0 || (r.signum < 0 && l.signum == 0) then None
+            else if z.signum > 0 && powerBits(z, r) > env.limits(Limit.MaxExactExpBits) then None   // F_0554
             else
-              val f = (x: Real) => x.fpow(SpireRational(r.num, r.den))
-              val (a, z) = if r.signum > 0 then (l, h) else (h, l)
+              val f = (x: Real) => powReal(x, SpireRational(r.num, r.den))
               for lo <- exactBound(f, a, env, down = true); hi <- exactBound(f, z, env, down = false); v <- make(E(lo, hi)) yield v
           case Right(_) => None
       case D(l, h) =>

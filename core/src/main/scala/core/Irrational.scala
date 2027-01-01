@@ -145,20 +145,7 @@ def exactSqrt(r: _Rational, digits: Int): Option[_Rational] =
  */
 def exactPow(b: _Rational, e: _Rational, digits: Int): Option[_Rational] =
   if b.signum <= 0 then None
-  else
-    val r = SpireRational(e.num, e.den)
-    // A root of high degree as exp(r·ln b) (F_0284): spire's fpow takes the q-th root, whose cost
-    // grows with q, so an exponent typed as a long decimal (1.00001 is 100001/100000) ran for
-    // minutes; exp and ln at the working precision cost the same for any q.
-    if r.denominator <= MaxDirectRootDegree then fromReal(toReal(b).fpow(r), digits)
-    else fromReal(Real.exp(Real(r) * Real.log(toReal(b))), digits)
-
-/** The highest root degree [[exactPow]] takes directly; above it, `exp(r·ln b)` (F_0284).  Measured on
- *  Node, `2^((q + 1)/q)` at 30 digits: `fpow` 2–9 ms up to `q = 8`, 5 ms at 16, 15 ms at 64, 99 ms at
- *  256, 1.55 s at 1000 (`2^(1.00001)` took 38.6 s on the JVM); `exp`/`ln` 3–7 ms at every `q` past 3
- *  (14 ms at 10⁴).  The two agree at 30 digits where both run.  At or below the crossover the direct
- *  root is kept, which reads a perfect power exactly (`8^(1/3)` is `2`). */
-private val MaxDirectRootDegree: Int = 16
+  else fromReal(powReal(toReal(b), SpireRational(e.num, e.den)), digits)
 
 /** `pi` as an exact rational at `digits` decimal places.
  *

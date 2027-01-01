@@ -278,6 +278,10 @@ an exception in a Scala program.  It stays as written, as `1/0` does.
 `exp(5000)` for three; both now answer at once.  `exp`, `sinh` and `cosh` are held to the new budget
 `MaxExactExpBits` (up to about `exp(13862)`, a number of 6021 digits), and past it the call stays as written.
 
+**Fixed: a fractional power with a large exponent under `exact on`.**  `2^(10^8/3)`, `(10001/10000)^(10^6/3)` and
+`3^(10^5*2^(1/2))` ran without end, and `2^(100001/3)` took eight seconds.  A root or an irrational power now takes the
+time its own digits need, and is held to the same budget as `exp`, past which it stays as written.
+
 ## 3.9.1 — 2026-12-10
 
 A patch release, binary-compatible with 3.9.0: LaTeX for matrix operations, relations and connectives, more exact

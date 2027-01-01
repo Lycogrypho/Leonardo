@@ -351,7 +351,11 @@ enum Limit(val default: Long):
    *  `exp(13862)`, a number of 6021 digits.  Past it the `Double` route answers, which overflows there, so the call
    *  stays as written.  Each bit is a bit of every product the kernel forms, and spire's own `exp` had no bound:
    *  `exp(5000)` took 3.4 s and `tanh(5000)` 45 s on the JVM.  Measured (2027-01-01) on Node, 30 digits: 0.11 s at
-   *  `exp(5000)`, 0.5 to 0.8 s at the cap, 2.1 s at twice it; the JVM 0.1 to 0.2 s at `exp(15000)`. */
+   *  `exp(5000)`, 0.5 to 0.8 s at the cap, 2.1 s at twice it; the JVM 0.1 to 0.2 s at `exp(15000)`.
+   *
+   *  A fractional or surd power `b^e` is held to it too, by the bits `e*log2 b` (F_0554): `2^(10^8/3)` ran without end.
+   *  On Node `2^(59999/3)`, at the cap, took 0.6 to 1.4 s, `3^(8900*2^(1/2))` 1.6 s, and a surd base or an interval,
+   *  which reads two endpoints, 2.5 s. */
   case MaxExactExpBits extends Limit(20000)
 
 

@@ -295,7 +295,8 @@ case class Power(base: _Expression, exp: _Expression) extends _Operation:
       case (Right(b: _Surd), Right(e: _Rational)) if e.toBigIntExact.exists(_.isValidInt) =>
         _Surd.pow(b, e.toBigIntExact.fold(0)(_.toInt), env.limits(Limit.MaxExactPowerBits)).toRight(this)
       case (Right(b: _Value), Right(e: _Value)) if _Surd.involves(b, e) && _Surd.signum(b).exists(_ > 0) =>
-        _Surd.approximateOp(b, e, env.workingPrecision)((rb, re) => spire.math.Real.exp(spire.math.Real.log(rb) * re)).toRight(this)
+        if powerBits(b, e) > env.limits(Limit.MaxExactExpBits) then Left(this)   // F_0554
+        else _Surd.approximateOp(b, e, env.workingPrecision)((rb, re) => expReal(lnReal(rb) * re)).toRight(this)
       case (Right(_Number(b)), Right(_Number(e))) =>
         val r = pow(b, e)
         // A non-finite real result means the real power is undefined: fall back to the
@@ -394,7 +395,8 @@ case class Power(base: _Expression, exp: _Expression) extends _Operation:
         _Complex.pow(_Number(b.toDouble), _Number(e.toDouble)).toRight(this)
       else _Rational.fromApproximation(r, env.workingPrecision).toRight(this)
 
-    if b.signum <= 0 || env.workingPrecision <= _Rational.DoubleReliableDigits then viaDouble
+    if b.signum <= 0 || env.workingPrecision <= _Rational.DoubleReliableDigits ||
+       powerBits(b, e) > env.limits(Limit.MaxExactExpBits) then viaDouble   // the budget, F_0554
     else exactPow(b, e, env.workingPrecision).map(Right(_)).getOrElse(viaDouble)
 
   /** Raises a square dense matrix to an integer power `e`.
