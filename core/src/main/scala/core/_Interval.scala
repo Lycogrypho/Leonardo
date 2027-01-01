@@ -507,11 +507,13 @@ object _Interval:
     if !a.isInstanceOf[_Interval] then None
     else bounds(a).flatMap { b =>
       val (l, h) = toD(b)
-      def sinhR(x: Real): Real = (Real.exp(x) - Real.exp(-x)) / Real(2)
-      def coshR(x: Real): Real = (Real.exp(x) + Real.exp(-x)) / Real(2)
-      def tanhR(x: Real): Real = sinhR(x) / coshR(x)
+      // An exact end whose exponential is past the budget is refused (F_0551).
+      def fits(ends: _Rational*): Boolean = ends.forall(expBits(_) <= env.limits(Limit.MaxExactExpBits))
+      def expFits: Boolean        = b match { case E(_, eh) => fits(eh); case _ => true }
+      def hyperbolicFits: Boolean = b match { case E(el, eh) => fits(el.abs, eh.abs); case _ => true }
       name match
-        case "exp"  => monotone(b, Monotone(math.exp, Real.exp, true, Map(0.0 -> 1.0)), env, (lo, hi) => (math.max(0.0, lo), hi))
+        case "exp" if expFits =>
+          monotone(b, Monotone(math.exp, expReal, true, Map(0.0 -> 1.0)), env, (lo, hi) => (math.max(0.0, lo), hi))
         case "ln" if l > 0 => monotone(b, Monotone(math.log, Real.log, true, Map(1.0 -> 0.0)), env)
         case "sin"  => periodic(b, cosine = false, env)
         case "cos"  => periodic(b, cosine = true, env)
@@ -520,10 +522,10 @@ object _Interval:
         case "atan" => monotone(b, Monotone(math.atan, Real.atan, true, Map(0.0 -> 0.0)), env)
         case "asin" if l >= -1 && h <= 1 => monotone(b, Monotone(math.asin, Real.asin, true, Map(0.0 -> 0.0)), env)
         case "acos" if l >= -1 && h <= 1 => monotone(b, Monotone(math.acos, Real.acos, false, Map(1.0 -> 0.0)), env)
-        case "sinh" => monotone(b, Monotone(math.sinh, sinhR, true, Map(0.0 -> 0.0)), env)
-        case "tanh" => monotone(b, Monotone(math.tanh, tanhR, true, Map(0.0 -> 0.0)), env, unitClamp)
-        case "cosh" =>
-          val f = Monotone(math.cosh, coshR, true, Map(0.0 -> 1.0))
+        case "sinh" if hyperbolicFits => monotone(b, Monotone(math.sinh, sinhReal, true, Map(0.0 -> 0.0)), env)
+        case "tanh" => monotone(b, Monotone(math.tanh, tanhReal, true, Map(0.0 -> 0.0)), env, unitClamp)
+        case "cosh" if hyperbolicFits =>
+          val f = Monotone(math.cosh, coshReal, true, Map(0.0 -> 1.0))
           if l >= 0 then monotone(b, f, env)
           else if h <= 0 then monotone(b, f.copy(increasing = false), env)
           else
@@ -531,8 +533,8 @@ object _Interval:
             b match
               case E(el, eh) =>
                 for
-                  x <- exactBound(coshR, el, env, down = false)
-                  y <- exactBound(coshR, eh, env, down = false)
+                  x <- exactBound(coshReal, el, env, down = false)
+                  y <- exactBound(coshReal, eh, env, down = false)
                   v <- make(E(_Rational(1), if x.compare(y) >= 0 then x else y))
                 yield v
               case D(_, _) => make(D(1.0, math.max(up2(math.cosh(l)), up2(math.cosh(h)))))

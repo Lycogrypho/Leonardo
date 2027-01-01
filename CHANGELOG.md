@@ -274,6 +274,10 @@ of zero, the indefinite integral now stays as written.
 **Fixed: a root divided by zero under `exact on`.**  `2^(1/2)/0` ended in `evaluation error: reciprocal called on 0/1`,
 an exception in a Scala program.  It stays as written, as `1/0` does.
 
+**Fixed: `exp` and the hyperbolic functions of a large number under `exact on`.**  `tanh(5000)` ran for 45 seconds and
+`exp(5000)` for three; both now answer at once.  `exp`, `sinh` and `cosh` are held to the new budget
+`MaxExactExpBits` (up to about `exp(13862)`, a number of 6021 digits), and past it the call stays as written.
+
 ## 3.9.1 — 2026-12-10
 
 A patch release, binary-compatible with 3.9.0: LaTeX for matrix operations, relations and connectives, more exact

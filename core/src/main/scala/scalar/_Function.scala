@@ -106,11 +106,18 @@ abstract class _Function extends _Expression:
    */
   protected def viaExact(r: _Rational, env: Environment): Either[_Expression, _Value] =
     def fallback = viaDouble(List(_Number(r.toDouble)), env)
-    if env.workingPrecision <= _Rational.DoubleReliableDigits then fallback
+    if env.workingPrecision <= _Rational.DoubleReliableDigits || exactBits(r) > env.limits(Limit.MaxExactExpBits) then
+      fallback
     else
       exactKernel.flatMap(_(r)).flatMap(fromReal(_, env.workingPrecision)) match
         case Some(v) => Right(v)
         case None    => fallback
+
+  /** The integer bits this function's exact value has at `r`, when they grow with the argument: `exp`, `sinh` and
+   *  `cosh` are held to [[core.Limit.MaxExactExpBits]] (F_0551).  `0` by default, for a function whose value does not.
+   *  @param r the exact argument
+   *  @return about `log2 |f(r)|`, or `0` */
+  protected def exactBits(r: _Rational): Double = 0.0
 
   /** Evaluates this function on exact arguments by way of the `Double` kernel, lifting the
    *  result back into the exact tier.
@@ -280,7 +287,9 @@ case class Exp(e: _Expression) extends _Function with NamedFunction:
 
   /** exp is defined on the whole real line. */
   override protected def exactKernel: Option[_Rational => Option[Real]] =
-    Some(r => Some(Real.exp(toReal(r))))
+    Some(r => Some(expReal(toReal(r))))
+
+  override protected def exactBits(r: _Rational): Double = expBits(r)
 
   override def eval(env: Environment): Either[_Expression, _Value] =
     evalUnary(e, env)(x => realAny(exp(x)), _Complex.expc)
@@ -761,14 +770,6 @@ private def atanhD(x: Double): Double = 0.5 * math.log((1.0 + x) / (1.0 - x))
 // reading with a 30-digit one and answered `false`.  A pole or an out-of-domain argument is `None`,
 // which falls through to the `Double` path and its refusal; a rational zero is built exact.
 
-/** `(e^x, e^−x)` of an exact argument. */
-private def expPair(r: _Rational): (Real, Real) =
-  val y = Real.exp(toReal(r))
-  (y, y.reciprocal)
-
-private def sinhR(r: _Rational): Real = { val (p, m) = expPair(r); (p - m) / Real(2) }
-private def coshR(r: _Rational): Real = { val (p, m) = expPair(r); (p + m) / Real(2) }
-
 /** `ln(x + √(x² + s))`, the logarithmic form of `asinh` (`s = 1`) and `acosh` (`s = −1`). */
 private def logRootR(r: _Rational, s: Int): Real =
   val x = toReal(r)
@@ -783,7 +784,9 @@ case class Sinh(e: _Expression) extends _Function with NamedFunction:
 
   /** Entire; its rational zero is built exact (F_0279). */
   override protected def exactKernel: Option[_Rational => Option[Real]] =
-    Some(r => Some(if r.isZero then Real.zero else sinhR(r)))
+    Some(r => Some(if r.isZero then Real.zero else sinhReal(toReal(r))))
+
+  override protected def exactBits(r: _Rational): Double = expBits(r.abs)
 
   override def eval(env: Environment): Either[_Expression, _Value] =
     evalUnary(e, env)(x => realAny(math.sinh(x)), _Complex.sinhc)
@@ -797,7 +800,9 @@ case class Cosh(e: _Expression) extends _Function with NamedFunction:
 
   /** Entire (F_0279). */
   override protected def exactKernel: Option[_Rational => Option[Real]] =
-    Some(r => Some(if r.isZero then Real.one else coshR(r)))
+    Some(r => Some(if r.isZero then Real.one else coshReal(toReal(r))))
+
+  override protected def exactBits(r: _Rational): Double = expBits(r.abs)
 
   override def eval(env: Environment): Either[_Expression, _Value] =
     evalUnary(e, env)(x => realAny(math.cosh(x)), _Complex.coshc)
@@ -809,9 +814,9 @@ case class Tanh(e: _Expression) extends _Function with NamedFunction:
   override def children: List[_Expression] = List(e)
   override def rebuild(c: List[_Expression]): _Expression = Tanh(c.head)
 
-  /** Entire; `(e^2x − 1)/(e^2x + 1)` (F_0279). */
+  /** Entire (F_0279); from `e^(−2|x|)`, so a large argument costs nothing (F_0551). */
   override protected def exactKernel: Option[_Rational => Option[Real]] =
-    Some(r => Some(if r.isZero then Real.zero else { val y = Real.exp(toReal(r) * Real(2)); (y - Real.one) / (y + Real.one) }))
+    Some(r => Some(if r.isZero then Real.zero else tanhReal(toReal(r))))
 
   override def eval(env: Environment): Either[_Expression, _Value] =
     evalUnary(e, env)(x => realAny(math.tanh(x)), _Complex.tanhc)
@@ -939,7 +944,7 @@ case class Sech(e: _Expression) extends _Function with NamedFunction:
 
   /** `1/cosh`, entire (F_0279). */
   override protected def exactKernel: Option[_Rational => Option[Real]] =
-    Some(r => Some(if r.isZero then Real.one else coshR(r).reciprocal))
+    Some(r => Some(if r.isZero then Real.one else sechReal(toReal(r))))
 
   override def eval(env: Environment): Either[_Expression, _Value] =
     evalUnary(e, env)(x => realAny(1.0 / math.cosh(x)), _Complex.sechc)
@@ -954,7 +959,7 @@ case class Csch(e: _Expression) extends _Function with NamedFunction:
 
   /** `1/sinh`; its one pole is `0` (F_0279). */
   override protected def exactKernel: Option[_Rational => Option[Real]] =
-    Some(r => if r.isZero then None else Some(sinhR(r).reciprocal))
+    Some(r => if r.isZero then None else Some(cschReal(toReal(r))))
 
   override def eval(env: Environment): Either[_Expression, _Value] =
     evalUnary(e, env)(x => realFinite(1.0 / math.sinh(x)), _Complex.cschc)
@@ -969,7 +974,7 @@ case class Coth(e: _Expression) extends _Function with NamedFunction:
 
   /** `cosh/sinh`; its one pole is `0` (F_0279). */
   override protected def exactKernel: Option[_Rational => Option[Real]] =
-    Some(r => if r.isZero then None else Some(coshR(r) / sinhR(r)))
+    Some(r => if r.isZero then None else Some(cothReal(toReal(r))))
 
   override def eval(env: Environment): Either[_Expression, _Value] =
     evalUnary(e, env)(x => realFinite(math.cosh(x) / math.sinh(x)), _Complex.cothc)

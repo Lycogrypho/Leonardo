@@ -347,6 +347,13 @@ enum Limit(val default: Long):
    *  0.31 s.  At twice the cap Node took 1.1 s. */
   case MaxExactDistributionWork extends Limit(10000000)
 
+  /** The integer bits an exact `exp`, `sinh` or `cosh` may have (F_0551): about `|x|/ln 2`, so the default reaches
+   *  `exp(13862)`, a number of 6021 digits.  Past it the `Double` route answers, which overflows there, so the call
+   *  stays as written.  Each bit is a bit of every product the kernel forms, and spire's own `exp` had no bound:
+   *  `exp(5000)` took 3.4 s and `tanh(5000)` 45 s on the JVM.  Measured (2027-01-01) on Node, 30 digits: 0.11 s at
+   *  `exp(5000)`, 0.5 to 0.8 s at the cap, 2.1 s at twice it; the JVM 0.1 to 0.2 s at `exp(15000)`. */
+  case MaxExactExpBits extends Limit(20000)
+
 
 /** The budgets an evaluation runs under (F_0124): each [[Limit]]'s default, unless overridden.
  *
