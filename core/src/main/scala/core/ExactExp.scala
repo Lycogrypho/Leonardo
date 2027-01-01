@@ -156,13 +156,26 @@ private val MaxDirectRootBits: Int = 1024
  *  @param b the base, an exact positive value
  *  @param e the exponent, an exact value
  *  @return about `e*log2 b` */
-private[leonardo] def powerBits(b: _Value, e: _Value): Double = (b, e) match
-  case (_Number(x), _Number(k)) =>
-    val log2 = b match
-      case r: _Rational if x == 0.0 || x.isInfinite => (r.num.bitLength - r.den.bitLength).toDouble
-      case _                                        => math.log(x) / math.log(2.0)
-    math.max(0.0, k * log2)
-  case _ => 0.0
+private[leonardo] def powerBits(b: _Value, e: _Value): Double = e match
+  case _Number(k) => math.max(0.0, k * log2Of(b))
+  case _          => 0.0
+
+/** `log2 b` of an exact positive value as a `Double`, for a size (F_0556): by bit lengths outside the `Double` range, and
+ *  from `b - 1` near 1, where `b` itself rounds to 1 while a large exponent still makes a large power. */
+private def log2Of(b: _Value): Double =
+  def lengths(r: _Rational): Double = (r.num.bitLength - r.den.bitLength).toDouble
+  b match
+    case _Number(x) if x == 0.0 || x.isInfinite => b match
+      case r: _Rational => lengths(r)
+      case s: _Surd     => s.leading(1).fold(0.0)(lengths)
+      case _            => 0.0
+    case _Number(x) if math.abs(x - 1) < 0.5 =>
+      val above = _Surd.subtract(b, _Rational(1)) match
+        case Some(_Number(d)) => d
+        case _                => x - 1
+      math.log1p(above) / math.log(2.0)
+    case _Number(x) => math.log(x) / math.log(2.0)
+    case _          => 0.0
 
 /** The fractional bits carried past the last one asked. */
 private val ExpGuardBits = 16

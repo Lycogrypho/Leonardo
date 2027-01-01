@@ -53,6 +53,17 @@ class ExactPowerTest extends AnyFlatSpec:
     assert(math.abs(exact("(10001/10000)^(10^6/3)").toDouble / math.pow(1.0001, 1e6 / 3) - 1) < 1e-9)
   }
 
+  it should "judge the size of a base outside the Double range, or next to 1" in
+  {
+    // F_0556: read as a Double, the first bases are infinite or zero, and the last is 1
+    assert(near(exact("(2^(1/2)*10^400)^(1/3)").pow(6), Rational(BigInt(2) * BigInt(10).pow(800)), 27))
+    assert(near(exact("(2^(1/2)/10^400)^(-1/3)").pow(6), Rational(BigInt(10).pow(800), BigInt(2)), 27))
+    assert(near(exact("(10^400 + 1/3)^(1/3)").pow(3), Rational(BigInt(10).pow(400)), 27))
+    assert(math.abs(exact("(1 + 1/10^30)^(10^30/3)").toDouble - math.exp(1.0 / 3)) < 1e-12)
+    for s <- List("(1 + 1/10^30)^(10^35 + 1/3)", "(1 - 1/10^30)^(-(10^35) - 1/3)", "(1 + 2^(1/2)/10^30)^(10^35 + 1/3)",
+                  "(1 + 1/10^30)^(10^40 + 1/3)") do assert(eval(s).isLeft, s)
+  }
+
   "A power that is rational" should "still be read exactly" in
   {
     assert(exact("8^(1/3)") == Rational(2))

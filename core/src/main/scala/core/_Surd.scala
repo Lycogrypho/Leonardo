@@ -312,7 +312,7 @@ final class _Surd private (val a: _Rational, val b: _Rational, val d: BigInt) ex
    *  precision, which ends because a surd is never zero.
    *  @param digits the significant digits wanted
    *  @return the reading */
-  private def leading(digits: Int): Option[_Rational] =
+  private[core] def leading(digits: Int): Option[_Rational] =
     val spare = 64 + 4 * math.max(digits, 1)
     val value = core.toReal(a) + core.toReal(b) * _Surd.rootReal(d)
     val q = Iterator.iterate(2 * spare)(_ * 2).map(bits => (bits, value.toRational(bits)))

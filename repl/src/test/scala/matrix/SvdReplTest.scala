@@ -59,9 +59,10 @@ class SvdReplTest extends AnyFlatSpec:
       assert(out.contains("note: the matrix is singular to working precision"), s"$line: $out")
       assert(!out.startsWith("inv("), s"the answer stays: $out")
     // a matrix that is only badly conditioned has a good inverse, and an exact zero pivot already declines
-    for line <- List("inv([[1, 2], [3, 4]])", "inv(tabulate(1/(i + j - 1), i, 1, 5, j, 1, 5))", "A^2", "A/2",
+    for line <- List("inv([[1, 2], [3, 4]])", "inv(tabulate(1/(r + c - 1), r, c, 5, 5))", "A^2", "A/2",
                      "inv([[1, 2], [2, 4]])", "inv([[10^(-9), 0], [0, 10^(-9)]])") do
-      assert(!s.execute(line).contains("rounding noise"), line)
+      val out = s.execute(line)
+      assert(!out.contains("rounding noise") && !out.contains("error"), s"$line: $out")
     s.execute("exact on")
     assert(!s.execute("inv([[1, 2, 3], [4, 5, 6], [7, 8, 9]])").contains("rounding noise"))
   }

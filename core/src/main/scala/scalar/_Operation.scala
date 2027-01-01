@@ -395,8 +395,10 @@ case class Power(base: _Expression, exp: _Expression) extends _Operation:
         _Complex.pow(_Number(b.toDouble), _Number(e.toDouble)).toRight(this)
       else _Rational.fromApproximation(r, env.workingPrecision).toRight(this)
 
-    if b.signum <= 0 || env.workingPrecision <= _Rational.DoubleReliableDigits ||
-       powerBits(b, e) > env.limits(Limit.MaxExactExpBits) then viaDouble   // the budget, F_0554
+    if b.signum <= 0 || env.workingPrecision <= _Rational.DoubleReliableDigits then viaDouble
+    // Past the budget (F_0554) it stays as written: a base within 1e-16 of 1 is 1 to a `Double`, which would answer 1
+    // for a power of thousands of digits (F_0556).
+    else if powerBits(b, e) > env.limits(Limit.MaxExactExpBits) then Left(this)
     else exactPow(b, e, env.workingPrecision).map(Right(_)).getOrElse(viaDouble)
 
   /** Raises a square dense matrix to an integer power `e`.
