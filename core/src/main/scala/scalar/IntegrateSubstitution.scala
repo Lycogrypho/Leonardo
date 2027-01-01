@@ -30,11 +30,17 @@ private def treeSize(e: _Expression): Int = 1 + e.children.map(treeSize).sum
 /** Flattens a product into its factor list (`a·b·c` → `[a, b, c]`); a non-product is a
  *  single factor.  A power of a product is split so its factors surface too
  *  (`(2·sin w)^2` → `[2^2, sin(w)^2]`), which is what lets factor cancellation and the
- *  `[cos w, cos w]`-style grouping reach a substituted power. */
+ *  `[cos w, cos w]`-style grouping reach a substituted power.  Only where `(a·b)^n = a^n·b^n` holds
+ *  (F_0549): for a whole `n`, or beside a factor known non-negative; `(x·x)^(1/2)` is `|x|`, not `x`. */
 private def flattenFactors(e: _Expression): List[_Expression] = e match
-  case Product(a, b)          => flattenFactors(a) ++ flattenFactors(b)
-  case Power(Product(a, b), n) => flattenFactors(Power(a, n)) ++ flattenFactors(Power(b, n))
-  case _                       => List(e)
+  case Product(a, b)                              => flattenFactors(a) ++ flattenFactors(b)
+  case Power(Product(a, b), n) if splits(a, b, n) => flattenFactors(Power(a, n)) ++ flattenFactors(Power(b, n))
+  case _                                          => List(e)
+
+/** Whether `(a·b)^n = a^n·b^n` on the whole real line. */
+private def splits(a: _Expression, b: _Expression, n: _Expression): Boolean = n match
+  case RuleValue(k) if k == math.rint(k) => true
+  case _                                 => isNonNegative(a, EmptyEnv) || isNonNegative(b, EmptyEnv)
 
 /** Rebuilds a product from a factor list; the empty list is the unit `1`. */
 private def productOf(fs: List[_Expression])(using t: Tier): _Expression =

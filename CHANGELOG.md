@@ -267,6 +267,10 @@ into one power (which is complex at negative `x` where the original is real), an
 inner one answers, so these are `1/(s + 1)` and `t^2/2`.  In Scala, `freeVars` of such a node includes that variable
 (the new trait `core._AnswersIn`).
 
+**Fixed: the integral of a root of a product.**  `(x*x)^(1/2)` was read as `x`, where it is `|x|`, so
+`integral(1/(x*x)^(1/2), x, -2, -1)` answered `-0.69315`; it is `0.69315`.  Where no antiderivative holds on both sides
+of zero, the indefinite integral now stays as written.
+
 ## 3.9.1 — 2026-12-10
 
 A patch release, binary-compatible with 3.9.0: LaTeX for matrix operations, relations and connectives, more exact
