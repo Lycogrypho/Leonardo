@@ -591,9 +591,12 @@ the same way).  Memoisation is semantically transparent because:
 - Results depend on no bindings: the algorithms take no `Environment`, only the tier decided
   from one.
 
-**A key's hash is not free**: the synthesized `hashCode`/`equals` recurse through the whole
-subtree and are not cached (only `_MatrixValue` and `_Rational` override them), so a lookup costs
-`O(size)`.  The cache is `private[leonardo]`, invisible to library callers.
+**A key's hash is kept on the node** for the four operations (`KeptHash` in `_Operation.scala`): the
+synthesized `hashCode` walks the whole subtree, so looking up every node of a sum of `n` terms cost
+`n²`.  The value is the synthesized one.  The other nodes still hash afresh, down to the nearest
+operation; a field on `_Expression` itself would serve them too, but the trait is published, and a
+field there breaks binary compatibility.  `equals` still walks both trees, on a hit between two
+distinct ones.  The cache is `private[leonardo]`, invisible to library callers.
 
 ---
 

@@ -40,8 +40,12 @@ example of the documentation did, or `gcd := …`) no longer loads that line, an
 
 **Faster numeric `ode` and `minimize`.**  The right-hand side of a numeric `ode`, and the objective, gradient and
 Hessian of `minimize`, are compiled once instead of being walked as trees at every step.  The answers are the same.  A
-scalar `ode` takes about a third of the time, a system named by component 55–70% of it, and `minimize` of ten
-variables about two thirds; at a hundred variables `minimize` is unchanged, its time going elsewhere.
+scalar `ode` takes about a third of the time, a system named by component 55–70% of it, `minimize` of ten or thirty
+variables about half, and of a hundred about a third.
+
+**Faster `derive` and `simplify` of long expressions.**  A sum of 150 terms differentiates about 40 times faster and
+simplifies about 6 times faster: the hash their caches look a subexpression up by is computed once, where each node of
+a long sum hashed everything below it.  The answers are the same.
 
 **The Gaussian integral for any width.**  `integral(exp(-x^2/2), x, -inf, inf)` is `2.50663` (`√(2π)`), where only
 `exp(-x^2)` closed: `exp` of a quadratic whose `x²` coefficient is a negative number integrates through `erf` by

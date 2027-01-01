@@ -9,6 +9,25 @@ import scala.math.pow
 trait _Operation extends _Expression
 
 
+/** The structural hash of a case class, computed once and kept: the same value, without walking the tree again.
+ *
+ *  The memos of [[derive]] and [[simplify]] look up every node of a tree, so without it each node of a sum of `n`
+ *  terms hashes everything below it.  The four operations are enough, since they are what long trees are made of.
+ *
+ *  The field is written without a lock, as `String` does: two threads can only write the same number.
+ */
+private[scalar] trait KeptHash extends scala.Product:
+  private var kept = 0
+
+  override def hashCode: Int =
+    val known = kept
+    if known != 0 then known
+    else
+      val computed = scala.runtime.ScalaRunTime._hashCode(this)
+      kept = computed
+      computed
+
+
 /** Reads a symbolic matrix node as a dense `Double` one.
  *
  *  Goes through the `_MatrixShaped` marker rather than `matrix._Matrix`, which `scalar`
@@ -41,7 +60,7 @@ private def eitherInterval(a: _Value, b: _Value): Boolean =
  *  @param a left operand
  *  @param b right operand
  */
-case class Sum(a: _Expression, b: _Expression) extends _Operation:
+case class Sum(a: _Expression, b: _Expression) extends _Operation with KeptHash:
   override def toString: String = s"($a + $b)"
   override def children: List[_Expression] = List(a, b)
   override def rebuild(c: List[_Expression]): _Expression = Sum(c.head, c(1))
@@ -87,7 +106,7 @@ case class Sum(a: _Expression, b: _Expression) extends _Operation:
  *  @param a left operand
  *  @param b right operand
  */
-case class Product(a: _Expression, b: _Expression) extends _Operation:
+case class Product(a: _Expression, b: _Expression) extends _Operation with KeptHash:
   override def toString: String = s"($a * $b)"
   override def children: List[_Expression] = List(a, b)
   override def rebuild(c: List[_Expression]): _Expression = Product(c.head, c(1))
@@ -190,7 +209,7 @@ private def constantCoefficient(e: _Expression, env: Environment): (_Rational, _
  *  @param a numerator
  *  @param b denominator
  */
-case class Ratio(a: _Expression, b: _Expression) extends _Operation:
+case class Ratio(a: _Expression, b: _Expression) extends _Operation with KeptHash:
   /** `(a / b)`, the divisor bracketed when its text would regroup ([[core.OperandText]], F_0241). */
   override def toString: String = s"($a / ${OperandText.tight(b.toString, asBase = false)})"
   override def children: List[_Expression] = List(a, b)
@@ -273,7 +292,7 @@ case class Ratio(a: _Expression, b: _Expression) extends _Operation:
  *  @param base the base expression
  *  @param exp  the exponent expression
  */
-case class Power(base: _Expression, exp: _Expression) extends _Operation:
+case class Power(base: _Expression, exp: _Expression) extends _Operation with KeptHash:
   /** `(base ^ exp)`, each operand bracketed when its text would regroup ([[core.OperandText]],
    *  F_0241): `(-2.0) ^ x` is not `-(2.0 ^ x)`. */
   override def toString: String =
