@@ -206,7 +206,7 @@ case class Ratio(a: _Expression, b: _Expression) extends _Operation:
       // F_0502: a zero divisor answers `None` from both routes, so the node stays as written.
       case (Right(x: _Value), Right(y: _Value)) if _ExactComplex.involves(x, y) =>
         _ExactComplex.divide(x, y, env.rationalPolicy).orElse(_Complex.div(x, y)).toRight(Ratio(x, y))
-      // A zero divisor answers `None` from both halves (`fromReal` catches the `Real` division),
+      // A zero divisor answers `None` from both halves (`approximateOp` catches the `Real` division),
       // so the node stays symbolic as for two rationals.
       case (Right(x: _Value), Right(y: _Value)) if _Surd.involves(x, y) =>
         _Surd.combine(x, y, env.workingPrecision)(_Surd.divide, _ / _).toRight(this)

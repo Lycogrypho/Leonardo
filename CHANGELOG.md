@@ -271,6 +271,9 @@ inner one answers, so these are `1/(s + 1)` and `t^2/2`.  In Scala, `freeVars` o
 `integral(1/(x*x)^(1/2), x, -2, -1)` answered `-0.69315`; it is `0.69315`.  Where no antiderivative holds on both sides
 of zero, the indefinite integral now stays as written.
 
+**Fixed: a root divided by zero under `exact on`.**  `2^(1/2)/0` ended in `evaluation error: reciprocal called on 0/1`,
+an exception in a Scala program.  It stays as written, as `1/0` does.
+
 ## 3.9.1 — 2026-12-10
 
 A patch release, binary-compatible with 3.9.0: LaTeX for matrix operations, relations and connectives, more exact

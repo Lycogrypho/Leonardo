@@ -233,13 +233,15 @@ object _Surd:
 
   /** `op` on two exact values outside the surd field, the way the exact tier always left it:
    *  through `Real`, back to a rational at `digits`.
-   *  @return the approximation, or `None` when either value is not exact
+   *  @return the approximation, or `None` when either value is not exact or `op` is undefined there
    */
   def approximateOp(x: _Value, y: _Value, digits: Int)(op: (Real, Real) => Real): Option[_Rational] =
     for
       rx <- toReal(x)
       ry <- toReal(y)
-      r  <- fromReal(op(rx, ry), digits)
+      // `op` itself throws on an exact operand, as in a division by zero, before `fromReal` can catch it (F_0550)
+      v  <- try Some(op(rx, ry)) catch case _: ArithmeticException => None
+      r  <- fromReal(v, digits)
     yield r
 
 
