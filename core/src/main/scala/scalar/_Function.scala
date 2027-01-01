@@ -13,6 +13,12 @@ import scala.math.{exp, log, log10, sin, cos, tan, asin, acos, atan, abs, hypot}
  *  matrix argument without importing the `matrix` package: `_MatrixValue` is a
  *  `core` type, so these helpers stay within the `core -> scalar` layering.
  */
+/** A function node of another package whose value may be a number whatever its operands are, so that its derivative is
+ *  `0` in a variable it does not hold (F_0563).  The functions of this package need no mark: [[derive]] knows them. */
+private[leonardo] trait NumberValued extends _Expression:
+  /** Whether this call answers a number, rather than a matrix or a truth value. */
+  private[leonardo] def isNumberValued: Boolean
+
 /** The token a function node prints and parses as, plus the one rendering built from it.
  *
  *  **A separate trait rather than members on [[_Function]], and the reason is binary

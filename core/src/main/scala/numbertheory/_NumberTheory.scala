@@ -3,7 +3,7 @@ package numbertheory
 
 import core.*
 import matrix._Matrix
-import scalar.{NamedFunction, simplestBetween}
+import scalar.{Floor, NamedFunction, NumberValued, simplestBetween}
 
 
 /** The functions of this package at the prompt, each with the word it is written with. */
@@ -59,13 +59,24 @@ enum NumberFunction(val word: String) extends Keyworded:
  *  @param f    the function
  *  @param args its arguments, as many as `f.takes` allows
  */
-case class _NumberTheory(f: NumberFunction, args: List[_Expression]) extends _Expression with NamedFunction:
+case class _NumberTheory(f: NumberFunction, args: List[_Expression]) extends _Expression with NamedFunction with NumberValued:
   override def name: String = f.word
   override def children: List[_Expression] = args
   override def rebuild(c: List[_Expression]): _Expression = _NumberTheory(f, c)
 
+  private[leonardo] override def isNumberValued: Boolean = f match
+    case NumberFunction.IsPrime | NumberFunction.FactorInt | NumberFunction.CFrac | NumberFunction.Farey => false
+    case _                                                                                               => true
+
+  /** The arguments' values.  `primepi` counts up to any real number, so it reads the whole part, which is exact where
+   *  the number itself is `10*pi` or a surd. */
+  private def operands(env: Environment): List[Either[_Expression, _Value]] =
+    def value(e: _Expression) = e.eval(env).map(_Based.unwrapExact)
+    if f == NumberFunction.PrimePi then args.map(a => Floor(a).eval(env).fold(_ => value(a), Right(_)))
+    else args.map(value)
+
   override def eval(env: Environment): Either[_Expression, _Value] =
-    val values = args.map(_.eval(env).map(_Based.unwrapExact))
+    val values = operands(env)
     if values.forall(ready) then computed(values, env).getOrElse(Left(this))
     else Left(rebuild(values.map(_.toExpression)))
 
@@ -73,7 +84,7 @@ case class _NumberTheory(f: NumberFunction, args: List[_Expression]) extends _Ex
    *  @param env the bindings and budgets
    *  @return the reason in prose */
   def declineReason(env: Environment): Option[String] =
-    val values = args.map(_.eval(env).map(_Based.unwrapExact))
+    val values = operands(env)
     if values.forall(ready) then computed(values, env).left.toOption.map(_.reason)
     else Option.when(values.forall(_.toExpression.freeVars.isEmpty))("the arguments must be numbers")
 
@@ -134,6 +145,7 @@ case class _NumberTheory(f: NumberFunction, args: List[_Expression]) extends _Ex
         for
           q  <- fraction(cells(0)(0))
           qs <- continuedFraction(q, env)
+          _  <- if exact || qs.forall(_.abs <= MaxWholeDouble) then Right(()) else unsure
           v  <- grid(1, qs.size, qs.map(number(_)))
         yield v
       case NumberFunction.Farey =>
@@ -154,7 +166,10 @@ private def all[A](es: Vector[Either[NumberTheoryFailure, A]]): Either[NumberThe
 /** Past `2^53` neighbouring whole numbers share a `Double`. */
 private def sure(d: Double): Either[NumberTheoryFailure, BigInt] =
   val n = BigDecimal(math.floor(d)).toBigInt
-  if n.abs > MaxWholeDouble then invalid("a decimal past 2^53 does not say which whole number is meant: use exact on") else Right(n)
+  if n.abs > MaxWholeDouble then unsure else Right(n)
+
+private def unsure: Left[NumberTheoryFailure, Nothing] =
+  invalid("a decimal past 2^53 does not say which whole number is meant: use exact on")
 
 /** A number read as the whole number it must be. */
 private def whole(e: _Expression): Either[NumberTheoryFailure, BigInt] = e match

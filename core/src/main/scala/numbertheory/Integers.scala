@@ -22,7 +22,10 @@ enum NumberTheoryFailure:
     case InvalidInput(detail)  => detail
     case NotInvertible(g)      => s"the number and the modulus share the factor $g, so there is no inverse"
     case Inconsistent          => "no whole number satisfies all the congruences"
-    case PrimalityUnproven(n)  => s"$n passes the primality test, which proves primality only below ${ProvenBelow}"
+    case PrimalityUnproven(n)  =>
+      val digits = n.toString
+      val named  = if digits.length <= 40 then digits else s"a number of ${digits.length} digits"
+      s"$named passes the primality test, which proves primality only below $ProvenBelow"
     case OverBudget(limit)     => s"the work passes the limit $limit"
 
 
@@ -41,6 +44,9 @@ private[numbertheory] final class Meter(env: Environment):
     val w = words(n)
     if w > 1000000L then spend(cap + 1) else spend(steps * (w * w + Meter.Product))
 
+  /** Charges `steps` products of `a` and `b`. */
+  def pair(a: BigInt, b: BigInt, steps: Long): Boolean = spend(steps * (words(a) * words(b) + Meter.Product))
+
   /** Charges an operation linear in the size of `n`, a sum or a product by a small number. */
   def linear(n: BigInt): Boolean = spend(words(n) + Meter.Call)
 
@@ -50,6 +56,10 @@ private object Meter:
   /** The same for a product or a remainder.  With these two, one unit takes about 10 ns on Node whatever the
    *  kernel. */
   val Product = 50L
+  /** What a gcd costs on Node, in products of its two numbers. */
+  val Gcd = 6L
+  /** What a modular inverse costs there, in squares of the modulus, however small the other number is. */
+  val Inverse = 24L
 
 private def words(n: BigInt): Long = n.bitLength / 32 + 1
 
@@ -70,7 +80,7 @@ private val Zero = BigInt(0)
 def greatestCommonDivisor(ns: Vector[BigInt], env: Environment): Either[NumberTheoryFailure, BigInt] =
   val meter = Meter(env)
   ns.foldLeft[Either[NumberTheoryFailure, BigInt]](Right(Zero)) { (acc, n) =>
-    acc.flatMap(g => if meter.quadratic(g.max(n.abs)) then Right(g.gcd(n)) else Spent)
+    acc.flatMap(g => if meter.pair(g, n, Meter.Gcd) then Right(g.gcd(n)) else Spent)
   }
 
 /** The least common multiple, non-negative; `0` when one of the numbers is.
@@ -82,7 +92,7 @@ def leastCommonMultiple(ns: Vector[BigInt], env: Environment): Either[NumberTheo
   ns.foldLeft[Either[NumberTheoryFailure, BigInt]](Right(One)) { (acc, n) =>
     acc.flatMap { l =>
       if l.signum == 0 || n.signum == 0 then Right(Zero)
-      else if meter.quadratic(l.max(n.abs), 2) then Right(l / l.gcd(n) * n.abs)
+      else if meter.pair(l, n, Meter.Gcd + 2) then Right(l / l.gcd(n) * n.abs)
       else Spent
     }
   }
@@ -94,12 +104,20 @@ def leastCommonMultiple(ns: Vector[BigInt], env: Environment): Either[NumberTheo
  *  @return the inverse, or why there is none */
 def modularInverse(a: BigInt, m: BigInt, env: Environment): Either[NumberTheoryFailure, BigInt] =
   if m.signum <= 0 then invalid("the modulus must be at least 1")
-  else if !Meter(env).quadratic(a.abs.max(m), 4) then Spent
-  else inverseMod(a, m)
+  else
+    val meter = Meter(env)
+    if !meter.pair(a, m, 2) then Spent else inverseMod(a.mod(m), m, meter)
 
-private def inverseMod(a: BigInt, m: BigInt): Either[NumberTheoryFailure, BigInt] =
-  val g = a.gcd(m)
-  if g == One then Right(if m == One then Zero else a.mod(m).modInverse(m)) else Left(NumberTheoryFailure.NotInvertible(g))
+/** The inverse of `a` modulo `m`, for `a` in `0 until m`. */
+private def inverseMod(a: BigInt, m: BigInt, meter: Meter): Either[NumberTheoryFailure, BigInt] =
+  if m == One then Right(Zero)
+  else if a == One then Right(One)
+  else if !meter.pair(a, m, Meter.Gcd) then Spent
+  else
+    val g = a.gcd(m)
+    if g != One then Left(NumberTheoryFailure.NotInvertible(g))
+    else if !meter.quadratic(m, Meter.Inverse) then Spent
+    else Right(a.modInverse(m))
 
 /** The smallest non-negative `x` with `x ≡ rᵢ (mod mᵢ)` for every `i`.  The moduli need not be coprime: two
  *  that share a factor are accepted when their residues agree on it.
@@ -116,14 +134,15 @@ def chineseRemainder(residues: Vector[BigInt], moduli: Vector[BigInt],
     // (x, m) stands for every number that is x modulo m
     residues.zip(moduli).foldLeft[Either[NumberTheoryFailure, (BigInt, BigInt)]](Right((Zero, One))) {
       case (acc, (r, m2)) => acc.flatMap { (x, m1) =>
-        val g    = m1.gcd(m2)
-        val step = m2 / g
-        if !meter.quadratic(m1 * m2, 4) then Spent
-        else if (r - x).mod(g).signum != 0 then Left(NumberTheoryFailure.Inconsistent)
-        else inverseMod(m1 / g, step).map { inv =>
-          val merged = m1 * step
-          ((x + m1 * (((r - x) / g * inv).mod(step))).mod(merged), merged)
-        }
+        if !meter.pair(m1, m2, Meter.Gcd + 6) || !meter.pair(r, m2, 2) then Spent
+        else
+          val g    = m1.gcd(m2)
+          val step = m2 / g
+          if (r - x).mod(g).signum != 0 then Left(NumberTheoryFailure.Inconsistent)
+          else inverseMod((m1 / g).mod(step), step, meter).map { inv =>
+            val merged = m1 * step
+            ((x + m1 * (((r - x) / g * inv).mod(step))).mod(merged), merged)
+          }
       }
     }.map(_._1)
 
@@ -183,15 +202,26 @@ def factorise(n: BigInt, env: Environment): Either[NumberTheoryFailure, Vector[(
   if n < 2 then invalid("only a whole number of at least 2 has prime factors")
   else
     val meter = Meter(env)
-    if !meter.spend(SmallPrimes.size * words(n)) then Spent
-    else
-      val (rest, small) = SmallPrimes.foldLeft((n, Vector.empty[BigInt])) { case ((m, found), p) =>
-        val powers = Iterator.iterate(m)(_ / p).takeWhile(k => (k % p).signum == 0).size
-        (m / BigInt(p).pow(powers), found ++ Vector.fill(powers)(BigInt(p)))
+    val twos  = n.lowestSetBit
+    // what is left of n, and the powers found so far
+    type Split = (BigInt, Vector[(BigInt, Int)])
+    val odd: Split = (n >> twos, if twos > 0 then Vector((BigInt(2), twos)) else Vector.empty)
+    SmallPrimes.tail.foldLeft[Either[NumberTheoryFailure, Split]](Right(odd)) { (acc, p) =>
+      acc.flatMap { (m, found) =>
+        divideOut(m, p, meter).map((left, k) => (left, if k > 0 then found :+ (BigInt(p), k) else found))
       }
-      primesOf(rest, meter).map { large =>
-        (small ++ large).groupBy(identity).map((p, ps) => (p, ps.size)).toVector.sortBy(_._1)
-      }
+    }.flatMap { (rest, small) =>
+      primesOf(rest, meter).map(large => small ++ large.groupBy(identity).map((p, ps) => (p, ps.size)).toVector.sortBy(_._1))
+    }
+
+/** `n` without its factors `p`, and how many there were, by trying `p`, `p²`, `p⁴`, … in turn: a high power costs a few
+ *  divisions of its own size, not one for each factor. */
+private def divideOut(n: BigInt, p: BigInt, meter: Meter): Either[NumberTheoryFailure, (BigInt, Int)] =
+  if !meter.spend(2 * (words(n) * words(p) + Meter.Product)) then Spent
+  else if (n % p).signum != 0 then Right((n, 0))
+  else divideOut(n / p, p * p, meter).map { (rest, k) =>
+    if (rest % p).signum == 0 then (rest / p, 2 * k + 2) else (rest, 2 * k + 1)
+  }
 
 /** The primes of `n`, repeated, none of them below 1000. */
 private def primesOf(n: BigInt, meter: Meter): Either[NumberTheoryFailure, Vector[BigInt]] =

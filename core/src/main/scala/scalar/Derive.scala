@@ -91,6 +91,7 @@ private def deriveIn(e: _Expression, v: _Variable)(using t: Tier): _Expression =
 private def scalarFamily(e: _Expression): Boolean = e match
   case _: _Function | _: _Heaviside | _: _Sequence | _: _Reduction =>
     !e.children.exists(c => c.isInstanceOf[_MatrixShaped] || c.isInstanceOf[_MatrixValue])
+  case n: NumberValued => n.isNumberValued
   case _ => false
 
 /** Returns the n-th derivative of `e` with respect to `v`.

@@ -113,6 +113,17 @@ class NumberTheoryTest extends AnyFlatSpec:
     assert(refused("factorint(1000000000039*1000000000061)").contains("MaxNumberTheoryWork"))
   }
 
+  it should "divide a high power of a small prime out within the budget (F_0563)" in
+  {
+    assert(got(factorise(BigInt(2).pow(200000), env)) == Vector((BigInt(2), 200000)))
+    assert(got(factorise(BigInt(6).pow(20000) * 7, env)) == Vector((BigInt(2), 20000), (BigInt(3), 20000), (BigInt(7), 1)))
+    for k <- 1 to 40 do assert(got(factorise(BigInt(3).pow(k) * 10, env))(1) == (BigInt(3), k))
+    assert(factorise(BigInt(3).pow(200000), env).isLeft)   // what is charged now
+    assert(modularInverse(BigInt(3).pow(100000), BigInt(5).pow(70000), env).isLeft)
+    assert(modularInverse(2, BigInt(3).pow(100000), env).isLeft)   // the modulus alone sets the cost
+    assert(got(modularInverse(1, BigInt(3).pow(100000), env)) == BigInt(1))
+  }
+
   "totient" should "count the numbers coprime to n" in
   {
     assert(exactly("totient(1)") == "1" && exactly("totient(360)") == "96" && exactly("totient(2^61 - 1)") == "2305843009213693950")
@@ -125,6 +136,8 @@ class NumberTheoryTest extends AnyFlatSpec:
     assert(exactly("primepi(10^6)") == "78498" && exactly("primepi(10^9)") == "50847534")
     assert(exactly("primepi(1)") == "0" && exactly("primepi(-5)") == "0" && exactly("primepi(2)") == "1")
     assert(exactly("primepi(21/2)") == "4" && decimal("primepi(10.5)") == _Number(4))
+    assert(exactly("primepi(10*2^(1/2))") == "6" && exactly("primepi(10*pi)") == "11")   // F_0563: exact irrationals
+    assert(Parser.parse("primepi(x + 1/2)").get.eval(env).toExpression.toString == "primepi((x + 0.5))")
     val counts = (1 to 3000).scanLeft(0)((c, n) => if got(isPrime(n, env)) then c + 1 else c)
     for n <- 0 to 3000 do assert(got(primeCount(n, env)) == BigInt(counts(n)), n)
     assert(refused("primepi(10^12)").contains("MaxPrimeCount"))
@@ -143,6 +156,13 @@ class NumberTheoryTest extends AnyFlatSpec:
   {
     assert(decimal("cfrac(415/93)") == decimal("[[4, 2, 6, 7]]"))
     assert(decimal("cfrac(0.1)") == decimal("[[0, 10]]"))
+  }
+
+  it should "refuse a decimal whose quotients pass 2^53 (F_0563)" in
+  {
+    for s <- List("cfrac(1e300)", "cfrac(1e-300)") do
+      val call = Parser.parse(s).get.asInstanceOf[_NumberTheory]
+      assert(call.eval(env) == Left(call) && call.declineReason(env).exists(_.contains("exact on")), s)
   }
 
   "farey" should "list the fractions in order, each in lowest terms" in
@@ -215,6 +235,21 @@ class NumberTheoryTest extends AnyFlatSpec:
     val call = Parser.parse("isprime(2^61 - 1)").get.asInstanceOf[_NumberTheory]
     assert(call.eval(env) == Left(call))
     assert(call.declineReason(env).exists(_.contains("exact on")))
+  }
+
+  it should "be a constant to derive when the variable is not in it (F_0563)" in
+  {
+    val x = _Variable("x")
+    for s <- List("gcd(n, 6)", "crt([[1, n]], [[3, 5]])", "bell(4)") do
+      assert(scalar.derive(Parser.parse(s).get, x) == _Number(0), s)
+    val rows = Parser.parse("factorint(n)").get          // a matrix, whose derivative is not the number 0
+    assert(scalar.derive(rows, x) == scalar._Derivative(rows, x))
+  }
+
+  it should "name a long number by its length in the reason (F_0563)" in
+  {
+    val why = refused("isprime(2^521 - 1)")
+    assert(why.contains("a number of 157 digits") && why.length < 200, why)
   }
 
   it should "wait for a free name and then answer" in
