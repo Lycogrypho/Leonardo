@@ -1835,7 +1835,7 @@ Four sbt 2 behaviours shape the build and the workflows:
 - **`%%` reads the project's platform**, so a Scala.js project resolves `_sjs1_3` with it; the
   `%%%` of sbt-platform-deps is gone.
 - **Every project's output goes under the root's `target/out/<platform>/scala-<version>/<name>`**,
-  so two projects may not share a name (the aggregate is `leonardo-root`, beside core's
+  so two projects may not share a name (the aggregate is `leonardo-cas`, beside core's
   `Leonardo`), and every path something outside sbt reads is spelled from the project's base
   directory instead: `web/target/app`, `target/scala-<version>/api`, the MCP jar under
   `mcp/target/scala-<version>/`.

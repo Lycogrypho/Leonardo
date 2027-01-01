@@ -164,9 +164,14 @@ lazy val root = (project in file("."))
   .settings(
     // NOT "Leonardo", which is core's name (F_0355): sbt 2 writes each project's output under
     // target/out/<platform>/scala-<version>/<normalised name>, so two projects named alike share an
-    // output directory and the build refuses to load.  The aggregate's name reaches nothing else --
-    // unidoc's title is the explicit `-project` below.
-    name           := "leonardo-root",
+    // output directory and the build refuses to load.  The aggregate's name reaches no coordinate: it is
+    // what the IDE shows (`.idea/.name` holds the same) and what the Central Portal lists a deployment
+    // under, hence the repository's name and not `root` (F_0545).  unidoc's title is the explicit
+    // `-project` below.
+    name           := "leonardo-cas",
+    // The root uploads the bundle, so its deployment name is the one the Portal shows.  sbt's default adds
+    // the commit's hash, which a tagged version does not need.
+    sonaDeploymentName := s"${organization.value}:${name.value}:${version.value}",
     // Nothing to publish from the aggregate: the artifacts are core's and replModule's. An
     // aggregate that publishes would ship an empty jar under a third coordinate.
     publish / skip := true,
