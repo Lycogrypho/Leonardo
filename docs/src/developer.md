@@ -1840,7 +1840,7 @@ assert(math.abs(result - expected) < 1e-4)
 
 ## Build system
 
-The project uses sbt 2.1.2 (since F_0355; it was 1.13.1 before), so the build files compile as
+The project uses sbt 2.1.4 (sbt 2 since F_0355; it was 1.13.1 before), so the build files compile as
 Scala 3 and every plugin is its `_sbt2_3` artifact.  The version number is derived from git tags via
 `sbt-dynver` — do not hardcode it.
 

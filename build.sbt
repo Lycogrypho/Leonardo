@@ -461,11 +461,6 @@ lazy val docs = (project in file("docs"))
     // this is documentation machinery, not library behaviour. ci.yml names it explicitly.
     libraryDependencies += "org.scalatest" %% "scalatest" % "3.2.20" % Test,
 
-    // F_0478: mdoc 2.9.3 resolves `com.lihaoyi:sourcecode` for both Scala 3 and 2.13 onto this classpath, which
-    // sbt refuses ("conflicting cross-version suffixes"); the docs compile as Scala 3, so the 2.13 copy goes.
-    // REMOVE IT when an mdoc release resolves one suffix: an exclusion left behind hides the next conflict.
-    excludeDependencies += ExclusionRule("com.lihaoyi", "sourcecode_2.13"),
-
     // Source markdown lives in docs/src/; mdoc compiles every scala mdoc block and writes
     // verified markdown to the ROOT's target/mdoc/. Keeping the output there is load-bearing:
     // `-siteroot` below and the Jekyll `--source ../target/mdoc` in pages.yml both read that
@@ -604,18 +599,18 @@ lazy val mcp = (project in file("mcp"))
       "org.scalatest"              %% "scalatest"    % "3.2.20" % Test
     ),
     // F_0309 (audit 2026-11-06), F_0367 (audit 2026-11-21): the SDK's own Jackson carries advisories --
-    // 2.1.0 resolved 3.1.4 (nine), 2.2.0 resolves 3.2.1 (seven: GHSA-7hhh-6rmp-j9qf, GHSA-p6pp-m3f8-5c89,
+    // 2.1.0 resolved 3.1.4 (nine), 2.2.0 and 2.2.1 resolve 3.2.1 through their schema validator, whatever the
+    // SDK's own POM names (seven: GHSA-7hhh-6rmp-j9qf, GHSA-p6pp-m3f8-5c89,
     // GHSA-cxp5-3px4-pw24, GHSA-gx83-3vf8-gh7j, GHSA-q4xh-88c3-wmh7, GHSA-wjgm-6hv5-3cvf, GHSA-wv8q-qhhj-9h54;
     // parsing DoS among them, reachable since the server parses its client's JSON).  3.2.4, the latest
-    // release of the SDK's 3.2 line, carries none (osv.dev, 2026-11-21).  And the SDK 2.2.0's mcp-core asks for
-    // reactor-core 3.9.0-RC1, a release candidate; 3.9.0 is its GA.  F_0253's pattern: REMOVE each once the
-    // SDK itself depends on Jackson >= 3.2.4 and on a released Reactor, or it pins an old version.
+    // release of that 3.2 line, carries none (osv.dev, 2027-01-01).  F_0253's pattern: REMOVE them once the SDK
+    // itself resolves Jackson >= 3.2.4, or they pin an old version.  The Reactor override went with SDK 2.2.1,
+    // which depends on a released reactor-core where 2.2.0 asked for a release candidate (F_0564).
     // mcp/RuntimeVersionsTest checks what the classpath actually carries.
     dependencyOverrides ++= Seq(
       "tools.jackson.core"       % "jackson-core"            % "3.2.4",
       "tools.jackson.core"       % "jackson-databind"        % "3.2.4",
-      "tools.jackson.dataformat" % "jackson-dataformat-yaml" % "3.2.4",
-      "io.projectreactor"        % "reactor-core"            % "3.9.1"
+      "tools.jackson.dataformat" % "jackson-dataformat-yaml" % "3.2.4"
     ),
     Compile / mainClass := Some("it.grypho.scala.leonardo.mcp.leonardoMcp"),
     // The grammar resource (the cheat sheet) and the version, bundled at build time.

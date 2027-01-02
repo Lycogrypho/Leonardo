@@ -315,6 +315,8 @@ logarithm of a number that may be negative, and a complex constant, now give the
 entries near `1e15`, because rounding hides that the matrix is singular.  The REPL now says that such an answer, of `inv`,
 of a negative power or of a division by the matrix, is rounding noise, and that `exact on` decides it.
 
+**`leonardo-mcp` runs on the MCP Java SDK 2.2.1**, with Jackson 3.2.4 as before and the SDK's own Reactor 3.9.0.
+
 ## 3.9.1 — 2026-12-10
 
 A patch release, binary-compatible with 3.9.0: LaTeX for matrix operations, relations and connectives, more exact
