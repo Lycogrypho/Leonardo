@@ -8,6 +8,9 @@ nav_order: 8
 # Logic
 <div style="clear:both"></div>
 
+*New to logic at the prompt? **[R12 — Logic: true, unknown, and in between](lessons/r12.md)** takes one rule through
+all three kinds of truth value in one short lesson. This page is the reference.*
+
 The `logic` package covers [Boolean logic](https://en.wikipedia.org/wiki/Boolean_algebra),
 [three-valued](https://en.wikipedia.org/wiki/Three-valued_logic) Kleene logic, symmetric ternary and
 [fuzzy logic](https://en.wikipedia.org/wiki/Fuzzy_logic) with **one rule table**: the classical

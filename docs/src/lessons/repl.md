@@ -9,7 +9,7 @@ has_children: true
 # Lessons: at the prompt
 <div style="clear:both"></div>
 
-Would you like a calculator that also does algebra? These eleven short lessons show you how to use
+Would you like a calculator that also does algebra? These twelve short lessons show you how to use
 Leonardo as **a calculator you talk to**. You need no Scala, no build and no installation. Everything
 here runs in the [browser REPL](https://lycogrypho.github.io/Leonardo/app/): open it in another tab
 and type along.
@@ -34,6 +34,7 @@ If you would rather call Leonardo from your own Scala code, the other branch is
 | **[R9](r9.md)** | Your session | Saving, loading, sharing, and the settings worth knowing |
 | **[R10](r10.md)** | The terminal REPL | The same language offline, and the three differences |
 | **[R11](r11.md)** | An application script: finance | Loading a shipped script of functions for one field |
+| **[R12](r12.md)** | Logic: true, unknown, and in between | One rule for yes/no, `unknown` and degrees, with no conversion |
 
 ## What this branch assumes
 

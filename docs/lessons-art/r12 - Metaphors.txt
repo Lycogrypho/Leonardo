@@ -1,0 +1,85 @@
+R12 - Logic: true, unknown, and in between
+Lesson file: docs/src/lessons/r12.md
+Side material for the lesson's comic. Nothing here is published.
+
+CONCEPTS THE LESSON TEACHES
+
+- One rule (dry and not rain) is written once and never changed; only the values of its names do.
+- Three kinds of value answer it: true/false, unknown, and a degree truth(d) with d in [0, 1].
+- They are one scale: false, unknown and true are the degrees 0, 0.5 and 1, and the connectives
+  work on all of it, so there are not three logics to learn.
+- A membership curve (trapmf, trimf, truth(<formula>)) evaluates to a truth value, so it goes
+  straight into a rule with no conversion; a plain number does not.
+- defuzz turns a curve back into one number.
+
+The central idea: the question stays the same; only the kind of answer changes.
+
+THREE METAPHORS
+
+A. The three neighbours  [GENERATED]  (idea: one rule, three kinds of truth value)
+   A gardener asks three neighbours the same question: one gives a thumbs up, one shrugs, one
+   holds two fingers a little apart.
+   Why faithful: the question is the rule and the neighbours are its inputs. A plain yes, "I don't
+   know" and "a bit" are true, unknown and a degree, and the gardener asks nothing new to take
+   each of them.
+   Caption: "Same question. Three kinds of answer."
+   Prompt (second attempt, the one kept):
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd and
+   deadpan. A vegetable garden with a low wooden fence. On the left, a cheerful gardener in a
+   straw hat, a watering can in one hand, asks a question, the other hand open. On the right,
+   behind the fence, three smiling neighbours stand in a row, each with a different gesture: the
+   first gives a big thumbs up; the second shrugs, shoulders raised, both palms turned up; the
+   third, an old woman with glasses, squints at her own raised hand, thumb and index finger
+   pinched with a small gap between them, the sign for "a little bit". The gardener is speaking.
+   Below the panel, a typewritten caption, spelled exactly: "Same question. Three kinds of
+   answer." All characters smile; the one speaking has the mouth open, the others have closed
+   mouths. Muted colours, a wide frame, a plain background, a very cartoonish appearance, and no
+   other text in the image.
+
+B. The chain and its weakest link  (idea: and keeps the smaller degree)
+   A strongman proudly pulls a cart with a chain of thick iron links and one link of string.
+   Why faithful: under the default rule, a conjunction is exactly as true as its least true part;
+   strengthening any other link changes nothing.
+   Caption: "Most of it is iron."
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd and
+   deadpan. A country road. On the left, a cheerful strongman in a striped suit gets ready to pull
+   a heavy cart with a chain of huge iron links, in the middle of which one link is a small bow of
+   string. On the right, a farmer on the cart looks at the bow. The strongman is speaking. Below
+   the panel, a typewritten caption, spelled exactly: "Most of it is iron." All characters smile;
+   the one speaking has the mouth open. Muted colours, a wide frame, a plain background, a very
+   cartoonish appearance, and no other text in the image.
+
+C. The ripening tomatoes  (idea: a curve turns a measurement into a degree)
+   A farmer sorts a row of tomatoes that goes from green to red, and looks for the one where
+   "ripe" begins.
+   Why faithful: ripeness is a curve over the colour, not a border; each tomato is ripe to a
+   degree, and no single tomato is the first ripe one.
+   Caption: "Which one is the first ripe one?"
+   Prompt:
+   A single-panel newspaper cartoon, hand-inked with soft watercolour washes, slightly absurd and
+   deadpan. A market stall with one long row of ten tomatoes whose colour changes evenly from
+   green on the left, through orange, to deep red on the right. A cheerful farmer with a
+   magnifying glass bends over the middle of the row, while a customer with a basket waits. The
+   farmer is speaking. Below the panel, a typewritten caption, spelled exactly: "Which one is the
+   first ripe one?" All characters smile; the one speaking has the mouth open. Muted colours, a
+   wide frame, a plain background, a very cartoonish appearance, and no other text in the image.
+
+GENERATED
+
+Option A, saved as "r12 - Comic.png" (seed 29, 16:9). First attempt (seed 12) rejected: the third
+neighbour was to tilt a flat hand, and it read as a second shrug, so only two kinds of answer
+showed. The gesture was changed to two fingers a little apart; the second attempt is good, the
+caption is spelled correctly. Minor: the first two neighbours look like twins.
+Placed in r12.md, section "When it is a matter of degree", at the end of the section; web copy
+art/r12-comic.jpg.
+The dimmer of logic.md (a degree between off and on) is not used again here: it draws the scale,
+while this picture draws one rule taking every kind of value.
+
+WHAT THE PICTURE MUST TEACH
+
+The rule is asked once. Yes, "I don't know" and "a bit" are all answers it accepts, because they
+are truth values of one scale. The lesson's text states the same idea, so the picture supports it
+and never carries it alone.
+
+Check the generator's terms of use before publishing anything it produces.

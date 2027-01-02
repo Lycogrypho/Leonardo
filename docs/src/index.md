@@ -142,7 +142,7 @@ d.eval(env)
 
 ## New here? Start with a lesson
 
-Twenty-one short lessons, each ending in an exercise, and every example on them is executed when this
+Twenty-three short lessons, each ending in an exercise, and every example on them is executed when this
 site is built. Two branches, by what you are holding:
 
 - **[Lessons: at the prompt](lessons/repl.md)** — the REPL, in a terminal or in your browser.

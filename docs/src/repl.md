@@ -8,7 +8,7 @@ nav_order: 13
 # Interactive REPL
 <div style="clear:both"></div>
 
-*New to the REPL? **[Lessons: at the prompt](lessons/repl.md)** teaches it in eleven short lessons
+*New to the REPL? **[Lessons: at the prompt](lessons/repl.md)** teaches it in twelve short lessons
 starting in the browser, with nothing to install. This page is the reference.*
 
 ```scala mdoc:silent
